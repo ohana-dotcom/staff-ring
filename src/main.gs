@@ -15,8 +15,7 @@ function doGet(e) {
 
     if (!route) {
       // ルートが指定されていない場合はWebアプリUIを返す
-      return HtmlService.createTemplateFromFile('webapp_index')
-        .evaluate()
+      return HtmlService.createHtmlOutputFromFile('index-inline')
         .setTitle('人員配置計算システム - ONE GROUP HOME')
         .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
     }
