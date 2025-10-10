@@ -81,34 +81,34 @@ export function FacilityTable({
   }
 
   return (
-    <section className="space-y-4 mt-8 first:mt-0">
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-4 rounded-t-lg">
-        <h2 className="text-xl font-bold">{title}</h2>
+    <section className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-100">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-gray-50 to-gray-100 px-6 py-5 border-b border-gray-200">
+        <h2 className="text-xl font-bold text-gray-800">{title}</h2>
         {meta.length > 0 && (
-          <div className="flex flex-wrap gap-4 mt-2 text-sm text-blue-100">
+          <div className="flex flex-wrap gap-4 mt-3 text-sm text-gray-600">
             {meta.map((m, i) => (
-              <span key={i} className="flex items-center gap-1">
-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                </svg>
-                {m}
+              <span key={i} className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full shadow-sm">
+                <span className="text-base">{i === 0 ? '📅' : '👤'}</span>
+                <span className="font-medium">{m}</span>
               </span>
             ))}
           </div>
         )}
       </div>
 
-      <div className="overflow-hidden rounded-b-lg border border-gray-200 bg-white shadow-md">
-        <div className="grid grid-cols-12 bg-gradient-to-r from-gray-50 to-gray-100 text-xs font-semibold text-gray-700 border-b border-gray-200">
-          <div className="col-span-2 p-3">部屋番号</div>
-          <div className="col-span-4 p-3">利用者名</div>
-          <div className="col-span-2 p-3">障害支援区分</div>
-          <div className="col-span-2 p-3">利用日数<br/><span className="text-xs font-normal text-gray-500">({prevMonthLabel})</span></div>
-          <div className="col-span-2 p-3">区分変更日</div>
+      {/* Table */}
+      <div className="overflow-x-auto">
+        <div className="grid grid-cols-12 bg-gradient-to-r from-blue-50 to-indigo-50 text-xs font-bold text-gray-700 border-b-2 border-blue-200">
+          <div className="col-span-2 p-4">🏠 部屋番号</div>
+          <div className="col-span-4 p-4">👤 利用者名</div>
+          <div className="col-span-2 p-4">📊 障害支援区分</div>
+          <div className="col-span-2 p-4">📅 利用日数<br/><span className="text-xs font-normal text-gray-500">({prevMonthLabel})</span></div>
+          <div className="col-span-2 p-4">🔄 区分変更日</div>
         </div>
 
         {rows.map((r, i) => (
-          <div key={i} className="grid grid-cols-12 border-t border-gray-100 text-sm items-start hover:bg-blue-50 transition-colors">
+          <div key={i} className="grid grid-cols-12 border-b border-gray-100 text-sm items-start hover:bg-gradient-to-r hover:from-blue-50 hover:to-transparent transition-all duration-200">
             {/* 部屋 */}
             <div className="col-span-2 p-3">
               {roomOptions && roomOptions.length > 0 ? (
@@ -213,16 +213,14 @@ export function FacilityTable({
           </div>
         ))}
 
-        <div className="border-t bg-gray-50 p-3">
+        <div className="bg-gradient-to-r from-gray-50 to-white p-4 border-t-2 border-gray-100">
           <button
             type="button"
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-md transition-colors"
+            className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
             onClick={addBlankRow}
             aria-label="行を追加（部屋・利用者名）"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
+            <span className="text-lg">➕</span>
             <span>利用者を追加</span>
           </button>
         </div>
