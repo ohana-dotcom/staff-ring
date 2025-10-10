@@ -46,23 +46,93 @@ function getFacilityMeta() {
  */
 function fetchResidents(ghId, referenceDate) {
   try {
-    // TODO: 実装
-    // 利用者マスタのスプレッドシートID
     var RESIDENT_MASTER_ID = '1YGCw66XPxNs8DVH-nimFrkVE6nHLDgh9EupsNvd4q48';
     var SHEET_NAME = '利用者管理';
+    var DATA_START_ROW = 7; // 行6がヘッダー、データは行7から
 
     Logger.log('Fetching residents for ghId: ' + ghId + ', referenceDate: ' + referenceDate);
+
+    // GHメタ情報を取得してGH名を確認
+    var properties = PropertiesService.getScriptProperties();
+    var facilityMetaJson = properties.getProperty('FACILITY_META');
+    if (!facilityMetaJson) {
+      throw new Error('FACILITY_META not found. Please run setupFacilityMeta() first.');
+    }
+    var facilityMeta = JSON.parse(facilityMetaJson);
+    var facilityInfo = facilityMeta[ghId];
+    if (!facilityInfo) {
+      throw new Error('Facility not found: ' + ghId);
+    }
 
     // スプレッドシートを開く
     var ss = SpreadsheetApp.openById(RESIDENT_MASTER_ID);
     var sheet = ss.getSheetByName(SHEET_NAME);
-
     if (!sheet) {
       throw new Error('Sheet not found: ' + SHEET_NAME);
     }
 
-    // TODO: データ取得ロジックを実装
-    return [];
+    // 全データを取得（C列からAD列まで）
+    var lastRow = sheet.getLastRow();
+    if (lastRow < DATA_START_ROW) {
+      Logger.log('No data found in sheet');
+      return [];
+    }
+
+    var dataRange = sheet.getRange(DATA_START_ROW, 3, lastRow - DATA_START_ROW + 1, 29); // C列(3)からAD列(31)
+    var values = dataRange.getValues();
+
+    var residents = [];
+    var targetGhName = facilityInfo.name;
+
+    for (var i = 0; i < values.length; i++) {
+      var row = values[i];
+
+      // 列インデックス（0-based）
+      var ghName = row[0];          // C列: GH名
+      var roomNumber = row[1];      // D列: 部屋番号
+      var residentName = row[2];    // E列: 居住者名
+      var kubun = row[12];          // O列: 区分
+      var contractStart = row[15];  // R列: 契約開始
+      var contractEnd = row[16];    // S列: 契約解除
+      var exitDate = row[23];       // Z列: 退所日
+
+      // 空行をスキップ
+      if (!ghName && !residentName) {
+        continue;
+      }
+
+      // GH名でフィルタ
+      if (ghName !== targetGhName) {
+        continue;
+      }
+
+      // 退居済み判定：契約解除または退所日が参照日以前の場合は除外
+      var isExited = false;
+      if (contractEnd && contractEnd instanceof Date && contractEnd <= referenceDate) {
+        isExited = true;
+      }
+      if (exitDate && exitDate instanceof Date && exitDate <= referenceDate) {
+        isExited = true;
+      }
+
+      if (isExited) {
+        continue;
+      }
+
+      // 利用者情報を追加
+      residents.push({
+        ghName: ghName,
+        room: String(roomNumber),
+        name: residentName,
+        kubun: String(kubun),
+        contractStart: contractStart,
+        contractEnd: contractEnd,
+        exitDate: exitDate
+      });
+    }
+
+    Logger.log('Found ' + residents.length + ' residents for ' + targetGhName);
+    return residents;
 
   } catch (error) {
     Logger.log('Error in fetchResidents: ' + error.message);
@@ -80,6 +150,10 @@ function fetchTemplateData(spreadsheetId, fiscalYear) {
   try {
     Logger.log('Fetching template data for spreadsheetId: ' + spreadsheetId + ', fiscalYear: ' + fiscalYear);
 
+    if (!spreadsheetId) {
+      throw new Error('spreadsheetId is required');
+    }
+
     // スプレッドシートを開く
     var ss = SpreadsheetApp.openById(spreadsheetId);
     var sheet = ss.getSheetByName(fiscalYear);
@@ -88,8 +162,55 @@ function fetchTemplateData(spreadsheetId, fiscalYear) {
       throw new Error('Sheet not found: ' + fiscalYear);
     }
 
-    // TODO: データ取得ロジックを実装
-    return {};
+    // 月日数を取得（C8:N8）
+    var monthDaysRange = sheet.getRange('C8:N8');
+    var monthDays = monthDaysRange.getValues()[0];
+
+    // 区分別月次データを取得（C10:N15）
+    // 行10: 区分1以下, 行11: 区分2, 行12: 区分3, 行13: 区分4, 行14: 区分5, 行15: 区分6
+    var kubunDataRange = sheet.getRange('C10:N15');
+    var kubunData = kubunDataRange.getValues();
+
+    // 月ラベルを生成（4月-3月）
+    var fiscalYearNum = parseInt(fiscalYear.replace('年度', ''));
+    var months = [];
+    for (var i = 0; i < 12; i++) {
+      var month = (i + 4) % 12; // 4月から開始
+      if (month === 0) month = 12;
+      var year = i < 9 ? fiscalYearNum : fiscalYearNum + 1;
+      months.push({
+        year: year,
+        month: month,
+        days: monthDays[i] || 0
+      });
+    }
+
+    // 区分別データを整形
+    var kubunLabels = ['1以下', '2', '3', '4', '5', '6'];
+    var monthlyData = [];
+
+    for (var i = 0; i < 12; i++) {
+      var monthData = {
+        year: months[i].year,
+        month: months[i].month,
+        days: months[i].days,
+        byKubun: {}
+      };
+
+      for (var k = 0; k < 6; k++) {
+        var kubun = kubunLabels[k];
+        monthData.byKubun[kubun] = kubunData[k][i] || 0;
+      }
+
+      monthlyData.push(monthData);
+    }
+
+    Logger.log('Fetched template data for ' + monthlyData.length + ' months');
+
+    return {
+      fiscalYear: fiscalYear,
+      months: monthlyData
+    };
 
   } catch (error) {
     Logger.log('Error in fetchTemplateData: ' + error.message);
