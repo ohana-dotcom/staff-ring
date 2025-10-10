@@ -11,8 +11,10 @@ export interface Facility {
 
 export interface FacilityUnit {
   name: string;
+  unitName?: string;
   openingDate: string;
   capacity: number;
+  roomNumbers?: string[];
 }
 
 export interface GhMetaResponse {
