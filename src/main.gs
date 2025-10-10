@@ -14,9 +14,10 @@ function doGet(e) {
     const route = e.parameter.route;
 
     if (!route) {
-      // ルートが指定されていない場合はHTML UIを返す
-      return HtmlService.createHtmlOutputFromFile('index')
-        .setTitle('人員配置計算システム')
+      // ルートが指定されていない場合はWebアプリUIを返す
+      return HtmlService.createTemplateFromFile('webapp/index')
+        .evaluate()
+        .setTitle('人員配置計算システム - ONE GROUP HOME')
         .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
     }
 
@@ -244,4 +245,13 @@ function createJsonResponse(data, statusCode) {
   }
 
   return output;
+}
+
+/**
+ * include - HTMLテンプレートファイルをインクルード
+ * @param {string} filename - ファイル名
+ * @returns {string} ファイルの内容
+ */
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
