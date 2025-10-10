@@ -49,15 +49,71 @@
 - `main.gs`: エントリーポイント（HTML Service / API ルーティング）
 - `sheets.gs`: スプレッドシートアクセス層
 - `calc.gs`: 平均人数・人員配置計算ロジック
+- `setup.gs`: スクリプトプロパティ設定用ヘルパー関数
 - `ui/index.html`: React + Tailwind CSSフロントエンド
 
-### 4. デプロイ
+### 4. スクリプトプロパティの設定
+
+システムで使用するスプレッドシートIDは、スクリプトプロパティで管理します。
+
+#### 必要なプロパティ
+
+| プロパティ名 | 説明 | 例 |
+|---|---|---|
+| `RESIDENT_MASTER_SPREADSHEET_ID` | 利用者マスタのスプレッドシートID | `1YGCw66XPxNs8DVH-nimFrkVE6nHLDgh9EupsNvd4q48` |
+| `TEMPLATE_SPREADSHEET_GH_WEST` | ONE GROUP HOME 西成のテンプレートID | `(各GH用にコピーした平均利用人数計算表のID)` |
+| `TEMPLATE_SPREADSHEET_GH_EAST` | その他GH用（追加時） | `(同上)` |
+| `FACILITY_META` | GH施設情報（JSON形式） | 下記参照 |
+
+> **設計方針**: スプレッドシートIDは全て独立したスクリプトプロパティとして管理します。GH追加時は `TEMPLATE_SPREADSHEET_{GH_ID}` の形式で追加してください。
+
+#### 初期設定手順
+
+1. GASエディタで `setup.gs` を開く
+2. `setupConfig()` 関数を実行
+   - 初回実行時は権限承認が必要
+   - `RESIDENT_MASTER_SPREADSHEET_ID` が自動設定されます
+   - `FACILITY_META` の初期値が設定されます
+
+3. 各GHのテンプレートスプレッドシートIDを更新
+   ```javascript
+   // GASエディタで実行
+   updateTemplateSpreadsheetId('gh_west', '実際のスプレッドシートID');
+   ```
+
+4. 設定の確認
+   ```javascript
+   // GASエディタで実行
+   getFacilityMetaConfig();
+   ```
+
+#### FACILITY_META の構造
+
+```json
+{
+  "gh_west": {
+    "name": "ONE GROUP HOME 西成",
+    "openingDate": "2024-04-01",
+    "capacity": 4,
+    "roomNumbers": ["402", "403", "408", "502", "401", "501", "508"],
+    "units": [
+      {
+        "name": "ONE GROUP HOME 西成（追加）",
+        "openingDate": "2025-03-01",
+        "capacity": 2
+      }
+    ]
+  }
+}
+```
+
+> **注意**: テンプレートスプレッドシートIDは `FACILITY_META` には含めません。別のプロパティ `TEMPLATE_SPREADSHEET_GH_WEST` で管理します。
+
+### 5. デプロイ
 1. GASプロジェクトを「ウェブアプリとして公開」
    - 実行ユーザー: 自分
    - アクセス: リンクを知っている全員
-2. プロパティサービスに以下を設定：
-   - `FACILITY_META`: GH情報JSON（GH ID、開所日、定員、部屋番号リスト等）
-   - 認証情報（必要に応じて）
+2. Web App URLをメモしておく
 
 ---
 

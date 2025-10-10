@@ -66,28 +66,149 @@ function apiGetGhMeta() {
 function apiCalc(params) {
   try {
     var ghId = params.ghId;
-    var year = params.year;
-    var month = params.month;
+    var yearNum = parseInt(params.year);
+    var monthNum = parseInt(params.month);
 
     // パラメータ検証
-    if (!ghId || !year || !month) {
+    if (!ghId || !yearNum || !monthNum || monthNum < 1 || monthNum > 12) {
       return createJsonResponse({
-        error: 'Missing required parameters: ghId, year, month'
+        error: 'Invalid parameters: ghId, year, month required'
       }, 400);
     }
 
-    // TODO: 実装
-    var monthStr = String(month).length === 1 ? '0' + month : String(month);
-    var result = {
-      facility: { id: ghId, name: 'テスト施設' },
-      targetMonth: year + '-' + monthStr,
-      message: 'Not implemented yet'
+    // GHメタ情報を取得
+    var properties = PropertiesService.getScriptProperties();
+    var facilityMetaJson = properties.getProperty('FACILITY_META');
+    if (!facilityMetaJson) {
+      return createJsonResponse({ error: 'FACILITY_META not configured' }, 404);
+    }
+
+    var facilityMeta = JSON.parse(facilityMetaJson);
+    var facility = facilityMeta[ghId];
+    if (!facility) {
+      return createJsonResponse({ error: 'Facility not found: ' + ghId }, 404);
+    }
+
+    // 対象月と前月を計算
+    var targetMonth = new Date(yearNum, monthNum - 1, 1); // 対象月の1日
+    var prevMonthDate = new Date(yearNum, monthNum - 2, 1); // 前月の1日
+    var prevMonthEnd = new Date(yearNum, monthNum - 1, 0); // 前月末
+    var prevMonthDays = prevMonthEnd.getDate();
+
+    // パターン判定
+    var openingDate = new Date(facility.openingDate);
+    var pattern = determinePattern(openingDate, targetMonth);
+
+    // テンプレートデータを取得（パターン2,3,4用）
+    var templateData = null;
+    if (pattern >= 2) {
+      var fiscalYear = monthNum >= 4 ? yearNum + '年度' : (yearNum - 1) + '年度';
+      var templateSpreadsheetId = getTemplateSpreadsheetId(ghId);
+      templateData = fetchTemplateData(templateSpreadsheetId, fiscalYear);
+    }
+
+    // 期間月リストを生成（パターン2,3用）
+    var periodMonths = [];
+    if (pattern === 2 || pattern === 3) {
+      var lookbackMonths = pattern === 2 ? 6 : 12;
+      for (var i = lookbackMonths - 1; i >= 0; i--) {
+        var d = new Date(yearNum, monthNum - 1 - i, 1);
+        periodMonths.push({ year: d.getFullYear(), month: d.getMonth() + 1 });
+      }
+    }
+
+    // パターンコンテキストを作成
+    var patternContext = {
+      pattern: pattern,
+      capacity: facility.capacity,
+      templateData: templateData,
+      periodMonths: periodMonths
     };
 
+    // 平均利用人数を計算
+    var average = computeAverage(patternContext);
+
+    // 人員配置時間を計算
+    var staffHours = computeStaffHours(average);
+
+    // 利用者情報を取得（前月末基準）
+    var residents = fetchResidents(ghId, prevMonthEnd);
+
+    // 利用者行データを生成（簡易実装）
+    var inputRows = [];
+    for (var i = 0; i < residents.length; i++) {
+      var r = residents[i];
+      inputRows.push({
+        facilityUnit: facility.name,
+        room: r.room,
+        residentName: r.name,
+        kubun: r.kubun || '2以下',
+        days: prevMonthDays,
+        changeDate: '',
+        errors: []
+      });
+    }
+
+    // パターンラベルと期間を生成
+    var patternLabels = {
+      1: '① 開所から半年以内（定員×0.9）',
+      2: '② 直近6か月実績',
+      3: '③ 直近12か月実績',
+      4: '④ 前年度確定値'
+    };
+
+    var period = null;
+    if (pattern === 2 || pattern === 3) {
+      var fromDate = periodMonths[0];
+      var toDate = periodMonths[periodMonths.length - 1];
+      var fromMonth = new Date(fromDate.year, fromDate.month - 1, 1);
+      var toMonth = new Date(toDate.year, toDate.month, 0);
+      var totalDays = 0;
+      for (var i = 0; i < periodMonths.length; i++) {
+        var d = new Date(periodMonths[i].year, periodMonths[i].month, 0);
+        totalDays += d.getDate();
+      }
+
+      period = {
+        from: fromMonth.toISOString().split('T')[0],
+        to: toMonth.toISOString().split('T')[0],
+        days: totalDays
+      };
+    }
+
+    // レスポンスを作成
+    var monthStr = String(monthNum).length === 1 ? '0' + monthNum : String(monthNum);
+    var prevMonthStr = String(prevMonthDate.getMonth() + 1).length === 1 ? '0' + (prevMonthDate.getMonth() + 1) : String(prevMonthDate.getMonth() + 1);
+
+    var result = {
+      facility: {
+        id: ghId,
+        name: facility.name,
+        units: facility.units || []
+      },
+      targetMonth: yearNum + '-' + monthStr,
+      prevMonth: {
+        year: prevMonthDate.getFullYear(),
+        month: prevMonthDate.getMonth() + 1,
+        days: prevMonthDays
+      },
+      inputRows: inputRows,
+      average: {
+        pattern: pattern,
+        patternLabel: patternLabels[pattern],
+        period: period,
+        byKubun: average.byKubun,
+        total: average.total
+      },
+      staffHours: staffHours
+    };
+
+    Logger.log('apiCalc completed for ' + ghId + ' ' + yearNum + '-' + monthStr);
     return createJsonResponse(result);
 
   } catch (error) {
     Logger.log('Error in apiCalc: ' + error.message);
+    Logger.log(error.stack);
     return createJsonResponse({
       error: 'Failed to calculate',
       message: error.message

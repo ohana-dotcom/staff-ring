@@ -52,16 +52,15 @@ function determinePattern(openingDate, targetMonth) {
 
 /**
  * computeAverage - 区分別・合計の平均人数を算出
- * @param {Array<Object>} residentLogs - 利用者実績
  * @param {Object} patternContext - パターン情報
  * @returns {Object} 平均人数
  */
-function computeAverage(residentLogs, patternContext) {
+function computeAverage(patternContext) {
   try {
-    // TODO: 実装
-    Logger.log('Computing average for pattern: ' + patternContext.pattern);
+    var pattern = patternContext.pattern;
+    Logger.log('Computing average for pattern: ' + pattern);
 
-    return {
+    var result = {
       byKubun: {
         '1以下': 0,
         '2': 0,
@@ -72,6 +71,110 @@ function computeAverage(residentLogs, patternContext) {
       },
       total: 0
     };
+
+    // パターン1: 開所から半年以内 - 定員 × 0.9
+    if (pattern === 1) {
+      var capacity = patternContext.capacity || 0;
+      result.total = Math.round(capacity * 0.9 * 100) / 100;
+      Logger.log('Pattern 1: capacity=' + capacity + ', average=' + result.total);
+      return result;
+    }
+
+    // パターン2,3,4: テンプレートデータから計算
+    var templateData = patternContext.templateData;
+    if (!templateData || !templateData.months) {
+      throw new Error('Template data is required for pattern ' + pattern);
+    }
+
+    var periodMonths = patternContext.periodMonths || [];
+
+    // パターン4: 前年度の確定値
+    if (pattern === 4) {
+      // 前年度の3月のデータを使用
+      var lastMarch = null;
+      for (var i = 0; i < templateData.months.length; i++) {
+        var m = templateData.months[i];
+        if (m.month === 3) {
+          lastMarch = m;
+          break;
+        }
+      }
+
+      if (lastMarch) {
+        // 年度累計から平均を計算（簡易実装）
+        var yearTotal = 0;
+        var yearDays = 0;
+        for (var i = 0; i < templateData.months.length; i++) {
+          yearDays += templateData.months[i].days;
+          for (var kubun in templateData.months[i].byKubun) {
+            yearTotal += templateData.months[i].byKubun[kubun];
+          }
+        }
+
+        // 区分別に計算
+        for (var kubun in result.byKubun) {
+          var kubunTotal = 0;
+          for (var i = 0; i < templateData.months.length; i++) {
+            kubunTotal += templateData.months[i].byKubun[kubun] || 0;
+          }
+          result.byKubun[kubun] = yearDays > 0 ? Math.round((kubunTotal / yearDays) * 100) / 100 : 0;
+        }
+
+        result.total = yearDays > 0 ? Math.round((yearTotal / yearDays) * 100) / 100 : 0;
+      }
+
+      Logger.log('Pattern 4: previous fiscal year average=' + result.total);
+      return result;
+    }
+
+    // パターン2,3: 直近N か月の実績平均
+    if (pattern === 2 || pattern === 3) {
+      var totalDays = 0;
+      var kubunTotals = {
+        '1以下': 0,
+        '2': 0,
+        '3': 0,
+        '4': 0,
+        '5': 0,
+        '6': 0
+      };
+
+      // 対象期間の月データを集計
+      for (var i = 0; i < periodMonths.length; i++) {
+        var periodMonth = periodMonths[i];
+
+        // templateDataから該当月を探す
+        for (var j = 0; j < templateData.months.length; j++) {
+          var monthData = templateData.months[j];
+          if (monthData.year === periodMonth.year && monthData.month === periodMonth.month) {
+            totalDays += monthData.days;
+
+            for (var kubun in kubunTotals) {
+              kubunTotals[kubun] += monthData.byKubun[kubun] || 0;
+            }
+            break;
+          }
+        }
+      }
+
+      // 平均を計算
+      if (totalDays > 0) {
+        for (var kubun in result.byKubun) {
+          result.byKubun[kubun] = Math.round((kubunTotals[kubun] / totalDays) * 100) / 100;
+        }
+
+        var grandTotal = 0;
+        for (var kubun in kubunTotals) {
+          grandTotal += kubunTotals[kubun];
+        }
+        result.total = Math.round((grandTotal / totalDays) * 100) / 100;
+      }
+
+      Logger.log('Pattern ' + pattern + ': totalDays=' + totalDays + ', average=' + result.total);
+      return result;
+    }
+
+    throw new Error('Unsupported pattern: ' + pattern);
 
   } catch (error) {
     Logger.log('Error in computeAverage: ' + error.message);

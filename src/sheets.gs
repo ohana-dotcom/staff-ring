@@ -46,17 +46,22 @@ function getFacilityMeta() {
  */
 function fetchResidents(ghId, referenceDate) {
   try {
-    var RESIDENT_MASTER_ID = '1YGCw66XPxNs8DVH-nimFrkVE6nHLDgh9EupsNvd4q48';
+    // スプレッドシートIDをPropertiesから取得
+    var properties = PropertiesService.getScriptProperties();
+    var residentMasterId = properties.getProperty('RESIDENT_MASTER_SPREADSHEET_ID');
+    if (!residentMasterId) {
+      throw new Error('RESIDENT_MASTER_SPREADSHEET_ID not configured. Please run setupConfig() first.');
+    }
+
     var SHEET_NAME = '利用者管理';
     var DATA_START_ROW = 7; // 行6がヘッダー、データは行7から
 
     Logger.log('Fetching residents for ghId: ' + ghId + ', referenceDate: ' + referenceDate);
 
     // GHメタ情報を取得してGH名を確認
-    var properties = PropertiesService.getScriptProperties();
     var facilityMetaJson = properties.getProperty('FACILITY_META');
     if (!facilityMetaJson) {
-      throw new Error('FACILITY_META not found. Please run setupFacilityMeta() first.');
+      throw new Error('FACILITY_META not found. Please run setupConfig() first.');
     }
     var facilityMeta = JSON.parse(facilityMetaJson);
     var facilityInfo = facilityMeta[ghId];
@@ -65,7 +70,7 @@ function fetchResidents(ghId, referenceDate) {
     }
 
     // スプレッドシートを開く
-    var ss = SpreadsheetApp.openById(RESIDENT_MASTER_ID);
+    var ss = SpreadsheetApp.openById(residentMasterId);
     var sheet = ss.getSheetByName(SHEET_NAME);
     if (!sheet) {
       throw new Error('Sheet not found: ' + SHEET_NAME);
