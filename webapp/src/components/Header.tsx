@@ -1,4 +1,3 @@
-import React from 'react';
 import type { Facility } from '../types/api';
 
 interface HeaderProps {
