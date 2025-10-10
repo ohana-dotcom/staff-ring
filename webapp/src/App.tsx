@@ -1,17 +1,73 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { FacilityTable } from './components/FacilityTable';
+import { Header } from './components/Header';
 import { useGhMeta } from './hooks/useGhMeta';
+import { useResidents } from './hooks/useResidents';
 
 const queryClient = new QueryClient();
+
+interface TableRow {
+  room: number | string;
+  name: string;
+  kubun: string;
+  change: string;
+  days: string;
+}
 
 function AppContent() {
   const now = new Date();
   const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   const [calcYear, setCalcYear] = useState(next.getFullYear());
   const [calcMonth, setCalcMonth] = useState(next.getMonth() + 1);
+  const [facilityRows, setFacilityRows] = useState<Record<string, TableRow[]>>({});
+  const [showSuccessMessage, setShowSuccessMessage] = useState(false);
 
   const { data: ghMetaData, isLoading: isLoadingMeta, error: metaError } = useGhMeta();
+
+  // 最初の施設のIDを取得
+  const firstFacilityId = ghMetaData?.facilities?.[0]?.id || '';
+
+  // 利用者データを取得
+  const { data: residentsData, refetch: refetchResidents, isFetching: isFetchingResidents } = useResidents(
+    firstFacilityId,
+    calcYear,
+    calcMonth
+  );
+
+  // 利用者データが取得されたら、施設ごとのrowsを初期化
+  useEffect(() => {
+    if (residentsData && ghMetaData) {
+      const newFacilityRows: Record<string, TableRow[]> = {};
+
+      ghMetaData.facilities.forEach((facility) => {
+        facility.units?.forEach((_unit, unitIndex) => {
+          const key = `${facility.id}-${unitIndex}`;
+
+          // この施設の利用者データを取得
+          if (facility.id === residentsData.ghId && residentsData.residents.length > 0) {
+            newFacilityRows[key] = residentsData.residents;
+          } else {
+            // デフォルトで1行
+            newFacilityRows[key] = [
+              { room: '', name: '', kubun: '2以下', change: '', days: String(residentsData?.prevMonthDays || 31) }
+            ];
+          }
+        });
+      });
+
+      setFacilityRows(newFacilityRows);
+      setShowSuccessMessage(true);
+      setTimeout(() => setShowSuccessMessage(false), 3000);
+    }
+  }, [residentsData, ghMetaData]);
+
+  // 年月が変更されたら自動的に利用者データを再取得
+  useEffect(() => {
+    if (firstFacilityId) {
+      refetchResidents();
+    }
+  }, [calcYear, calcMonth, firstFacilityId]);
 
   // 利用日数は「計算月の前月」を対象
   const prevMonthLastDay = new Date(calcYear, calcMonth - 1, 0);
@@ -22,10 +78,10 @@ function AppContent() {
 
   if (isLoadingMeta) {
     return (
-      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">読み込み中...</p>
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent"></div>
+          <p className="mt-4 text-gray-600 text-sm">読み込み中...</p>
         </div>
       </div>
     );
@@ -33,12 +89,19 @@ function AppContent() {
 
   if (metaError) {
     return (
-      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
-        <div className="bg-red-50 border border-red-200 rounded-lg p-6 max-w-md">
-          <h2 className="text-red-800 font-bold text-lg mb-2">エラー</h2>
-          <p className="text-red-600">
-            {metaError instanceof Error ? metaError.message : '施設情報の取得に失敗しました'}
-          </p>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="bg-white border border-red-200 rounded-lg p-6 max-w-md shadow-sm">
+          <div className="flex items-start gap-3">
+            <svg className="w-6 h-6 text-red-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div>
+              <h2 className="text-red-900 font-medium mb-1">エラーが発生しました</h2>
+              <p className="text-red-700 text-sm">
+                {metaError instanceof Error ? metaError.message : '施設情報の取得に失敗しました'}
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -47,94 +110,114 @@ function AppContent() {
   const facilities = ghMetaData?.facilities || [];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
-      {/* Header */}
-      <div className="bg-white shadow-sm border-b border-gray-200">
-        <div className="mx-auto max-w-6xl px-6 py-6">
+    <div className="min-h-screen bg-gray-50">
+      <Header
+        calcYear={calcYear}
+        calcMonth={calcMonth}
+        years={years}
+        onYearChange={setCalcYear}
+        onMonthChange={setCalcMonth}
+      />
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Success Message */}
+        {showSuccessMessage && (
+          <div className="mb-4 bg-green-100 border-l-4 border-green-500 p-4 rounded-lg shadow-md animate-fade-in">
+            <div className="flex items-center gap-2">
+              <span className="text-2xl">✅</span>
+              <p className="text-green-800 font-medium">利用者データを読み込みました!</p>
+            </div>
+          </div>
+        )}
+
+        {/* Load Residents Button */}
+        <div className="mb-8 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl p-5 shadow-md">
           <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">人員配置計算システム</h1>
-              <p className="text-sm text-gray-600 mt-1">ONE GROUP HOME 利用者管理</p>
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <span className="text-2xl">📊</span>
+                <h3 className="text-base font-bold text-gray-800">利用者マスタ連携</h3>
+              </div>
+              <p className="text-sm text-gray-600 mt-1.5 ml-9">スプレッドシートから最新の利用者データを読み込みます</p>
             </div>
-            <div className="flex items-center gap-3 bg-blue-50 px-4 py-3 rounded-lg border border-blue-200">
-              <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <span className="text-sm font-medium text-blue-900">計算月</span>
-              <select
-                className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                value={calcYear}
-                onChange={(e) => setCalcYear(Number(e.target.value))}
-              >
-                {years.map((y) => (
-                  <option key={y} value={y}>{y}年</option>
-                ))}
-              </select>
-              <select
-                className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                value={calcMonth}
-                onChange={(e) => setCalcMonth(Number(e.target.value))}
-              >
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                  <option key={m} value={m}>{String(m).padStart(2, '0')}月</option>
-                ))}
-              </select>
-            </div>
+            <button
+              type="button"
+              className="ml-6 inline-flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              onClick={() => refetchResidents()}
+              disabled={isFetchingResidents}
+            >
+              {isFetchingResidents ? (
+                <>
+                  <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
+                  <span>読み込み中...</span>
+                </>
+              ) : (
+                <>
+                  <span className="text-lg">🔄</span>
+                  <span>データ読み込み</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
-      </div>
 
-      <div className="mx-auto max-w-6xl px-6 py-8">
+        <div className="space-y-6">
+          {facilities.map((facility) => {
+            const units = facility.units || [];
 
-      {/* 施設ごとのテーブル */}
-      {facilities.map((facility) => {
-        const units = facility.units || [];
+            return units.map((unit, unitIndex) => {
+              const key = `${facility.id}-${unitIndex}`;
+              const meta = [
+                `開所日 ${facility.openingDate}`,
+                `定員 ${unit.capacity}名`
+              ];
 
-        return units.map((unit, unitIndex) => {
-          const meta = [
-            `開所日 ${facility.openingDate}`,
-            `定員 ${unit.capacity}名`,
-            unit.roomNumbers && unit.roomNumbers.length > 0 ? `部屋番号 ${unit.roomNumbers.join(' / ')}` : '',
-          ].filter(Boolean);
+              const rows = facilityRows[key] || [
+                { room: '', name: '', kubun: '2以下', change: '', days: String(prevDays) },
+              ];
 
-          // 初期データは空行1つ
-          const initialRows = [
-            { room: '', name: '', kubun: '2以下', change: '', days: String(prevDays) },
-          ];
-
-          return (
-            <FacilityTable
-              key={`${facility.id}-${unitIndex}`}
-              title={unit.unitName || facility.name}
-              meta={meta}
-              initialRows={initialRows}
-              prevDays={prevDays}
-              prevMonthLabel={prevMonthLabel}
-              roomOptions={unit.roomNumbers}
-            />
-          );
-        });
-      })}
-
-      <div className="mt-10 sticky bottom-0 bg-white border-t border-gray-200 shadow-lg rounded-t-xl p-6">
-        <div className="flex items-center justify-between">
-          <div className="text-sm text-gray-600">
-            <p className="font-medium">データ入力が完了したら、確定ボタンを押してください</p>
-            <p className="text-xs mt-1">確定後、人員配置時間が自動計算されます</p>
-          </div>
-          <button
-            type="button"
-            className="flex items-center gap-2 px-8 py-3 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold shadow-lg hover:shadow-xl transition-all"
-            onClick={() => alert('確定処理（未実装）')}
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            確定する
-          </button>
+              return (
+                <FacilityTable
+                  key={key}
+                  title={unit.unitName || facility.name}
+                  meta={meta}
+                  initialRows={rows}
+                  prevDays={prevDays}
+                  prevMonthLabel={prevMonthLabel}
+                  roomOptions={unit.roomNumbers}
+                  onChange={(newRows) => {
+                    setFacilityRows(prev => ({
+                      ...prev,
+                      [key]: newRows
+                    }));
+                  }}
+                />
+              );
+            });
+          })}
         </div>
-      </div>
-      </div>
+
+        {/* 確定ボタン */}
+        <div className="mt-8 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl p-6 shadow-md">
+          <div className="flex items-center justify-between">
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <span className="text-2xl">✅</span>
+                <p className="text-gray-900 font-bold text-base">データ入力が完了したら、確定ボタンを押してください</p>
+              </div>
+              <p className="text-gray-600 text-sm mt-2 ml-9">確定後、人員配置時間が自動計算されます</p>
+            </div>
+            <button
+              type="button"
+              className="ml-6 inline-flex items-center gap-2 px-6 py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200"
+              onClick={() => alert('確定処理（未実装）')}
+            >
+              <span className="text-lg">✓</span>
+              <span>確定する</span>
+            </button>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }
