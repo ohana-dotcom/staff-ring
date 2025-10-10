@@ -81,33 +81,39 @@ export function FacilityTable({
   }
 
   return (
-    <section className="space-y-3 mt-10 first:mt-0">
-      <div className="flex items-center gap-3">
-        <span className="h-4 w-4 rounded border-2 border-stone-400" />
-        <h2 className="text-lg font-semibold">{title}</h2>
+    <section className="space-y-4 mt-8 first:mt-0">
+      <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-4 rounded-t-lg">
+        <h2 className="text-xl font-bold">{title}</h2>
+        {meta.length > 0 && (
+          <div className="flex flex-wrap gap-4 mt-2 text-sm text-blue-100">
+            {meta.map((m, i) => (
+              <span key={i} className="flex items-center gap-1">
+                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+                {m}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
-      {meta.length > 0 && (
-        <ul className="text-sm text-stone-700 pl-7 list-disc">
-          {meta.map((m, i) => (<li key={i}>{m}</li>))}
-        </ul>
-      )}
 
-      <div className="mt-2 overflow-hidden rounded-xl border bg-white">
-        <div className="grid grid-cols-12 bg-stone-100 text-xs font-medium">
-          <div className="col-span-2 p-2">部屋</div>
-          <div className="col-span-4 p-2">利用者名</div>
-          <div className="col-span-2 p-2">区分</div>
-          <div className="col-span-2 p-2">利用日数（前月: {prevMonthLabel}）</div>
-          <div className="col-span-2 p-2">新区分変更日（日）</div>
+      <div className="overflow-hidden rounded-b-lg border border-gray-200 bg-white shadow-md">
+        <div className="grid grid-cols-12 bg-gradient-to-r from-gray-50 to-gray-100 text-xs font-semibold text-gray-700 border-b border-gray-200">
+          <div className="col-span-2 p-3">部屋番号</div>
+          <div className="col-span-4 p-3">利用者名</div>
+          <div className="col-span-2 p-3">障害支援区分</div>
+          <div className="col-span-2 p-3">利用日数<br/><span className="text-xs font-normal text-gray-500">({prevMonthLabel})</span></div>
+          <div className="col-span-2 p-3">区分変更日</div>
         </div>
 
         {rows.map((r, i) => (
-          <div key={i} className="grid grid-cols-12 border-t text-sm items-start">
+          <div key={i} className="grid grid-cols-12 border-t border-gray-100 text-sm items-start hover:bg-blue-50 transition-colors">
             {/* 部屋 */}
-            <div className="col-span-2 p-2">
+            <div className="col-span-2 p-3">
               {roomOptions && roomOptions.length > 0 ? (
                 <select
-                  className="h-9 w-full rounded-lg border border-stone-300 bg-white px-2 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-200 focus:border-stone-500"
+                  className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   value={String(r.room ?? '')}
                   onChange={(e) => updateRow(i, 'room', e.target.value)}
                 >
@@ -118,27 +124,27 @@ export function FacilityTable({
                 </select>
               ) : (
                 <input
-                  className="h-9 w-full rounded-lg border border-stone-300 bg-white px-2 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-200 focus:border-stone-500"
-                  placeholder="部屋"
+                  className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="部屋番号"
                   value={String(r.room ?? '')}
                   onChange={(e) => updateRow(i, 'room', e.target.value)}
                 />
               )}
             </div>
             {/* 利用者名 */}
-            <div className="col-span-4 p-2">
+            <div className="col-span-4 p-3">
               <input
-                className="h-9 w-full rounded-lg border border-stone-300 bg-white px-2 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-200 focus:border-stone-500"
-                placeholder="利用者名"
+                className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="利用者名を入力"
                 value={r.name}
                 onChange={(e) => updateRow(i, 'name', e.target.value)}
               />
             </div>
             {/* 区分 + 追加ボタン */}
-            <div className="col-span-2 p-2">
+            <div className="col-span-2 p-3">
               <div className="flex items-center gap-2">
                 <select
-                  className="h-9 rounded-lg border border-stone-300 bg-white px-2 text-sm w-28 text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-200 focus:border-stone-500"
+                  className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm w-28 text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   value={r.kubun ?? ''}
                   onChange={(e) => updateRow(i, 'kubun', e.target.value)}
                 >
@@ -151,19 +157,24 @@ export function FacilityTable({
                 </select>
                 <button
                   type="button"
-                  className="text-xs px-2 py-1 border rounded hover:bg-stone-50"
+                  className="h-10 w-10 flex items-center justify-center rounded-md border border-blue-300 bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors"
                   onClick={() => addKubunRowBelow(i)}
                   aria-label="区分行を下に追加"
-                >＋</button>
+                  title="区分行を追加"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                  </svg>
+                </button>
               </div>
               {isSplitRow(i) && sameKubunAsAbove(i) && (
                 <div className="mt-1 text-xs text-red-600">エラー：上段と区分が同じです</div>
               )}
             </div>
             {/* 利用日数 */}
-            <div className="col-span-2 p-2">
+            <div className="col-span-2 p-3">
               <select
-                className="h-9 rounded-lg border border-stone-300 bg-white px-2 text-sm w-24 text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-200 focus:border-stone-500"
+                className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm w-24 text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 value={r.days ?? ''}
                 onChange={(e) => updateRow(i, 'days', e.target.value)}
               >
@@ -173,42 +184,47 @@ export function FacilityTable({
                 ))}
               </select>
               {isSplitRow(i) && pairMismatch(i) && (
-                <div className="mt-1 text-xs text-red-600">エラー：上段との合計が{prevDays}日を超えています</div>
+                <div className="mt-1 text-xs text-red-600 font-semibold">⚠ 上段との合計が{prevDays}日を超過</div>
               )}
             </div>
             {/* 変更日 + 削除二段階 */}
-            <div className="col-span-2 p-2">
+            <div className="col-span-2 p-3">
               <div className="flex items-center gap-2 flex-wrap">
                 <select
-                  className="h-9 rounded-lg border border-stone-300 bg-white px-2 text-sm w-24 text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-200 focus:border-stone-500"
+                  className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm w-24 text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   value={r.change}
                   onChange={(e) => updateRow(i, 'change', e.target.value)}
                 >
                   <option value="">—</option>
                   {Array.from({ length: prevDays }).map((_, n) => (
-                    <option key={n + 1} value={String(n + 1)}>{n + 1}</option>
+                    <option key={n + 1} value={String(n + 1)}>{n + 1}日</option>
                   ))}
                 </select>
                 {pendingDeleteIndex === i ? (
                   <div className="flex items-center gap-1">
-                    <button type="button" className="text-xs px-2 py-1 border rounded hover:bg-stone-50" onClick={() => setPendingDeleteIndex(null)}>削除しない</button>
-                    <button type="button" className="text-xs px-2 py-1 border rounded text-red-700 hover:bg-red-50" onClick={() => { deleteRow(i); setPendingDeleteIndex(null); }}>削除する</button>
+                    <button type="button" className="text-xs px-3 py-1.5 border border-gray-300 rounded-md bg-white hover:bg-gray-50" onClick={() => setPendingDeleteIndex(null)}>キャンセル</button>
+                    <button type="button" className="text-xs px-3 py-1.5 border border-red-300 rounded-md bg-red-50 text-red-700 hover:bg-red-100" onClick={() => { deleteRow(i); setPendingDeleteIndex(null); }}>削除</button>
                   </div>
                 ) : (
-                  <button type="button" className="text-xs px-2 py-1 border rounded text-red-600 hover:bg-red-50" onClick={() => setPendingDeleteIndex(i)}>削除</button>
+                  <button type="button" className="h-10 px-3 border border-red-300 rounded-md bg-red-50 text-red-600 text-sm hover:bg-red-100 transition-colors" onClick={() => setPendingDeleteIndex(i)}>削除</button>
                 )}
               </div>
             </div>
           </div>
         ))}
 
-        <div className="border-t bg-stone-50 p-3 text-right">
+        <div className="border-t bg-gray-50 p-4">
           <button
             type="button"
-            className="text-sm px-3 py-1.5 border rounded hover:bg-white"
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-gray-300 rounded-lg bg-white hover:bg-gray-50 hover:border-blue-400 text-gray-700 hover:text-blue-600 transition-all"
             onClick={addBlankRow}
             aria-label="行を追加（部屋・利用者名）"
-          >＋ 行を追加（部屋・利用者名）</button>
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            <span className="font-medium">利用者を追加</span>
+          </button>
         </div>
       </div>
     </section>
