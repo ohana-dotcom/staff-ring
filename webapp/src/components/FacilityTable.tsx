@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface TableRow {
   room: number | string;
@@ -29,6 +29,11 @@ export function FacilityTable({
 }: FacilityTableProps) {
   const [rows, setRows] = useState<TableRow[]>(initialRows);
   const [pendingDeleteIndex, setPendingDeleteIndex] = useState<number | null>(null);
+
+  // initialRowsが変更されたら、rowsを更新
+  useEffect(() => {
+    setRows(initialRows);
+  }, [initialRows]);
 
   function updateRows(newRows: TableRow[]) {
     setRows(newRows);

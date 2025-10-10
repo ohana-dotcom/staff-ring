@@ -102,23 +102,44 @@ function apiGetResidents(params) {
 
     // レスポンスデータを整形
     var residentRows = [];
+    var prevMonthStart = new Date(yearNum, monthNum - 2, 1);
+
     for (var i = 0; i < residents.length; i++) {
       var r = residents[i];
 
-      // 在籍日数を計算
+      // 在籍日数を計算（デフォルトは前月の日数）
       var daysInMonth = prevMonthDays;
 
       // 月途中入居の場合は日数を調整
       if (r.contractStart) {
         var contractStartDate = new Date(r.contractStart);
-        var prevMonthStart = new Date(yearNum, monthNum - 2, 1);
 
-        if (contractStartDate > prevMonthStart) {
-          // 月途中入居
-          var daysFromStart = prevMonthEnd.getDate() - contractStartDate.getDate() + 1;
-          if (daysFromStart > 0 && daysFromStart < prevMonthDays) {
-            daysInMonth = daysFromStart;
-          }
+        if (contractStartDate > prevMonthStart && contractStartDate <= prevMonthEnd) {
+          // 前月内での入居：利用日数 = 前月末日 - 入居日 + 1
+          daysInMonth = prevMonthEnd.getDate() - contractStartDate.getDate() + 1;
+        }
+      }
+
+      // 月途中退去の場合は日数を調整
+      if (r.exitDate) {
+        var exitDateObj = new Date(r.exitDate);
+
+        if (exitDateObj >= prevMonthStart && exitDateObj <= prevMonthEnd) {
+          // 前月内での退去：利用日数 = 退去日 - 前月初日 + 1
+          var daysUntilExit = Math.ceil((exitDateObj - prevMonthStart) / (1000 * 60 * 60 * 24)) + 1;
+
+          // 入居日と退去日の両方がある場合は、小さい方を採用
+          daysInMonth = Math.min(daysInMonth, daysUntilExit);
+        }
+      }
+
+      // 契約解除日も同様にチェック
+      if (r.contractEnd) {
+        var contractEndDate = new Date(r.contractEnd);
+
+        if (contractEndDate >= prevMonthStart && contractEndDate <= prevMonthEnd) {
+          var daysUntilEnd = Math.ceil((contractEndDate - prevMonthStart) / (1000 * 60 * 60 * 24)) + 1;
+          daysInMonth = Math.min(daysInMonth, daysUntilEnd);
         }
       }
 

@@ -111,6 +111,16 @@ function fetchResidents(ghId, referenceDate) {
         continue;
       }
 
+      // 退去者除外：利用者名に「申請前退去」「退去」などの文言が含まれる場合は除外
+      if (residentName && String(residentName).indexOf('申請前退去') !== -1) {
+        Logger.log('Skipping exited resident: ' + residentName);
+        continue;
+      }
+      if (residentName && String(residentName).indexOf('退去') !== -1) {
+        Logger.log('Skipping exited resident: ' + residentName);
+        continue;
+      }
+
       // 退居済み判定：契約解除または退所日が参照日以前の場合は除外
       var isExited = false;
       if (contractEnd && contractEnd instanceof Date && contractEnd <= referenceDate) {
@@ -124,12 +134,15 @@ function fetchResidents(ghId, referenceDate) {
         continue;
       }
 
+      // 区分が空の場合は「1以下」として扱う
+      var kubunValue = kubun ? String(kubun) : '1以下';
+
       // 利用者情報を追加
       residents.push({
         ghName: ghName,
         room: String(roomNumber),
         name: residentName,
-        kubun: String(kubun),
+        kubun: kubunValue,
         contractStart: contractStart,
         contractEnd: contractEnd,
         exitDate: exitDate

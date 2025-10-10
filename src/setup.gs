@@ -35,13 +35,13 @@ function setupConfig() {
     // 3. 施設メタ情報（テンプレートIDは含めない）
     var facilityMeta = {
       "gh_west": {
-        "name": "ONE GROUP HOME 西成",
+        "name": "ONEGROUPHOME西成",
         "openingDate": "2024-04-01",
         "capacity": 4,
         "roomNumbers": ["402", "403", "408", "502", "401", "501", "508"],
         "units": [
           {
-            "name": "ONE GROUP HOME 西成（追加）",
+            "unitName": "ONEGROUPHOME西成",
             "openingDate": "2025-03-01",
             "capacity": 2
           }
