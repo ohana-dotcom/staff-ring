@@ -88,20 +88,15 @@ function computeAverage(patternContext) {
 
     var periodMonths = patternContext.periodMonths || [];
 
-    // パターン4: 前年度の確定値
+    // パターン4: 前年度の確定値（S18セルから取得）
     if (pattern === 4) {
-      // 前年度の3月のデータを使用
-      var lastMarch = null;
-      for (var i = 0; i < templateData.months.length; i++) {
-        var m = templateData.months[i];
-        if (m.month === 3) {
-          lastMarch = m;
-          break;
-        }
-      }
+      var confirmedAverage = templateData.confirmedAverage;
 
-      if (lastMarch) {
-        // 年度累計から平均を計算（簡易実装）
+      // 確定値が未設定の場合は警告
+      if (!confirmedAverage || confirmedAverage === 0) {
+        Logger.log('WARNING: Pattern 4 confirmed average not set in S18. Falling back to calculation.');
+
+        // フォールバック：年度累計から計算
         var yearTotal = 0;
         var yearDays = 0;
         for (var i = 0; i < templateData.months.length; i++) {
@@ -121,9 +116,29 @@ function computeAverage(patternContext) {
         }
 
         result.total = yearDays > 0 ? Math.round((yearTotal / yearDays) * 100) / 100 : 0;
+      } else {
+        // S18セルの確定値を使用
+        result.total = Math.round(confirmedAverage * 100) / 100;
+
+        // 区分別も計算（参考値として）
+        var yearDays = 0;
+        for (var i = 0; i < templateData.months.length; i++) {
+          yearDays += templateData.months[i].days;
+        }
+
+        if (yearDays > 0) {
+          for (var kubun in result.byKubun) {
+            var kubunTotal = 0;
+            for (var i = 0; i < templateData.months.length; i++) {
+              kubunTotal += templateData.months[i].byKubun[kubun] || 0;
+            }
+            result.byKubun[kubun] = Math.round((kubunTotal / yearDays) * 100) / 100;
+          }
+        }
+
+        Logger.log('Pattern 4: using confirmed average from S18=' + confirmedAverage);
       }
 
-      Logger.log('Pattern 4: previous fiscal year average=' + result.total);
       return result;
     }
 

@@ -99,14 +99,6 @@ function apiCalc(params) {
     var openingDate = new Date(facility.openingDate);
     var pattern = determinePattern(openingDate, targetMonth);
 
-    // テンプレートデータを取得（パターン2,3,4用）
-    var templateData = null;
-    if (pattern >= 2) {
-      var fiscalYear = monthNum >= 4 ? yearNum + '年度' : (yearNum - 1) + '年度';
-      var templateSpreadsheetId = getTemplateSpreadsheetId(ghId);
-      templateData = fetchTemplateData(templateSpreadsheetId, fiscalYear);
-    }
-
     // 期間月リストを生成（パターン2,3用）
     var periodMonths = [];
     if (pattern === 2 || pattern === 3) {
@@ -114,6 +106,22 @@ function apiCalc(params) {
       for (var i = lookbackMonths - 1; i >= 0; i--) {
         var d = new Date(yearNum, monthNum - 1 - i, 1);
         periodMonths.push({ year: d.getFullYear(), month: d.getMonth() + 1 });
+      }
+    }
+
+    // テンプレートデータを取得（パターン2,3,4用）
+    var templateData = null;
+    var templateSpreadsheetId = null;
+    if (pattern >= 2) {
+      templateSpreadsheetId = getTemplateSpreadsheetId(ghId);
+
+      if (pattern === 2 || pattern === 3) {
+        // パターン2,3: 年度を跨ぐ可能性があるため、複数年度シートから取得
+        templateData = fetchMultiYearTemplateData(templateSpreadsheetId, periodMonths);
+      } else {
+        // パターン4: 前年度の単一年度シートから取得
+        var fiscalYear = monthNum >= 4 ? (yearNum - 1) + '年度' : (yearNum - 2) + '年度';
+        templateData = fetchTemplateData(templateSpreadsheetId, fiscalYear);
       }
     }
 

@@ -176,6 +176,11 @@ function fetchTemplateData(spreadsheetId, fiscalYear) {
     var kubunDataRange = sheet.getRange('C10:N15');
     var kubunData = kubunDataRange.getValues();
 
+    // 前年度確定平均利用人数を取得（S18）
+    var confirmedAverageCell = sheet.getRange('S18');
+    var confirmedAverage = confirmedAverageCell.getValue();
+    Logger.log('Confirmed average from S18: ' + confirmedAverage);
+
     // 月ラベルを生成（4月-3月）
     var fiscalYearNum = parseInt(fiscalYear.replace('年度', ''));
     var months = [];
@@ -214,11 +219,69 @@ function fetchTemplateData(spreadsheetId, fiscalYear) {
 
     return {
       fiscalYear: fiscalYear,
-      months: monthlyData
+      months: monthlyData,
+      confirmedAverage: confirmedAverage || null
     };
 
   } catch (error) {
     Logger.log('Error in fetchTemplateData: ' + error.message);
     throw new Error('Failed to fetch template data: ' + error.message);
+  }
+}
+
+/**
+ * fetchMultiYearTemplateData - 複数年度シートから月次データを取得（年度跨ぎ対応）
+ * @param {string} spreadsheetId - スプレッドシートID
+ * @param {Array<Object>} periodMonths - 対象月リスト [{year, month}, ...]
+ * @returns {Object} 統合されたテンプレートデータ
+ */
+function fetchMultiYearTemplateData(spreadsheetId, periodMonths) {
+  try {
+    Logger.log('Fetching multi-year template data for ' + periodMonths.length + ' months');
+
+    if (!spreadsheetId || !periodMonths || periodMonths.length === 0) {
+      throw new Error('spreadsheetId and periodMonths are required');
+    }
+
+    // 必要な年度シートを判定
+    var fiscalYearsNeeded = {};
+    for (var i = 0; i < periodMonths.length; i++) {
+      var pm = periodMonths[i];
+      // 4月〜3月が年度区切りなので、1〜3月は前年度
+      var fiscalYear = pm.month >= 4 ? pm.year : pm.year - 1;
+      fiscalYearsNeeded[fiscalYear] = true;
+    }
+
+    Logger.log('Fiscal years needed: ' + Object.keys(fiscalYearsNeeded).join(', '));
+
+    // 各年度シートからデータを取得
+    var allMonthData = [];
+    for (var fiscalYear in fiscalYearsNeeded) {
+      var fiscalYearStr = fiscalYear + '年度';
+      var yearData = fetchTemplateData(spreadsheetId, fiscalYearStr);
+
+      // 必要な月だけをフィルタ
+      for (var i = 0; i < yearData.months.length; i++) {
+        var monthData = yearData.months[i];
+        // periodMonthsに含まれているか確認
+        for (var j = 0; j < periodMonths.length; j++) {
+          if (monthData.year === periodMonths[j].year && monthData.month === periodMonths[j].month) {
+            allMonthData.push(monthData);
+            break;
+          }
+        }
+      }
+    }
+
+    Logger.log('Fetched ' + allMonthData.length + ' months across fiscal years');
+
+    return {
+      months: allMonthData,
+      confirmedAverage: null // 複数年度の場合は確定値なし
+    };
+
+  } catch (error) {
+    Logger.log('Error in fetchMultiYearTemplateData: ' + error.message);
+    throw new Error('Failed to fetch multi-year template data: ' + error.message);
   }
 }
