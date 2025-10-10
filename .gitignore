@@ -1,3 +1,23 @@
 ﻿参考資料/
 templates/~$*
 
+# Node
+node_modules/
+package-lock.json
+.npm
+
+# Clasp
+.clasp.json
+.claspignore
+
+# Build
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
