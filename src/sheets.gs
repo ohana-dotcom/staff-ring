@@ -176,10 +176,10 @@ function fetchTemplateData(spreadsheetId, fiscalYear) {
     var kubunDataRange = sheet.getRange('C10:N15');
     var kubunData = kubunDataRange.getValues();
 
-    // 前年度確定平均利用人数を取得（S18）
-    var confirmedAverageCell = sheet.getRange('S18');
+    // 年度確定平均利用人数を取得（S16: 合計行の平均）
+    var confirmedAverageCell = sheet.getRange('S16');
     var confirmedAverage = confirmedAverageCell.getValue();
-    Logger.log('Confirmed average from S18: ' + confirmedAverage);
+    Logger.log('Confirmed average from S16: ' + confirmedAverage);
 
     // 月ラベルを生成（4月-3月）
     var fiscalYearNum = parseInt(fiscalYear.replace('年度', ''));

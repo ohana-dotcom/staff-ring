@@ -94,7 +94,7 @@ function computeAverage(patternContext) {
 
       // 確定値が未設定の場合は警告
       if (!confirmedAverage || confirmedAverage === 0) {
-        Logger.log('WARNING: Pattern 4 confirmed average not set in S18. Falling back to calculation.');
+        Logger.log('WARNING: Pattern 4 confirmed average not set in S16. Falling back to calculation.');
 
         // フォールバック：年度累計から計算
         var yearTotal = 0;
@@ -136,7 +136,7 @@ function computeAverage(patternContext) {
           }
         }
 
-        Logger.log('Pattern 4: using confirmed average from S18=' + confirmedAverage);
+        Logger.log('Pattern 4: using confirmed average from S16=' + confirmedAverage);
       }
 
       return result;
