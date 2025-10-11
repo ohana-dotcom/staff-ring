@@ -3,7 +3,6 @@ import {
   Paper,
   Typography,
   Box,
-  Grid,
   Card,
   CardContent,
   Divider,
@@ -12,14 +11,10 @@ import {
   Alert,
   Snackbar,
   Stack,
-  Chip,
   Slider,
-  TextField,
-  IconButton,
   Tooltip
 } from '@mui/material';
 import {
-  Save as SaveIcon,
   CheckCircle as CheckCircleIcon,
   OpenInNew as OpenInNewIcon,
   Info as InfoIcon,
@@ -42,9 +37,6 @@ export function StaffingResult({
   rows,
   prevMonthDays,
   prevMonthLabel,
-  ghId,
-  targetYear,
-  targetMonth,
   spreadsheetUrl,
   spreadsheetName
 }: StaffingResultProps) {
@@ -127,22 +119,20 @@ export function StaffingResult({
             <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
               区分別延べ人数
             </Typography>
-            <Grid container spacing={2}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr' }, gap: 2 }}>
               {Object.entries(kubunTotals).map(([kubun, total]) => (
-                <Grid item xs={12} sm={6} md={4} key={kubun}>
-                  <Card variant="outlined">
-                    <CardContent>
-                      <Typography variant="body2" color="text.secondary" gutterBottom>
-                        区分 {kubun}
-                      </Typography>
-                      <Typography variant="h5" component="div" sx={{ fontWeight: 600 }}>
-                        {total} <Typography component="span" variant="body2" color="text.secondary">人日</Typography>
-                      </Typography>
-                    </CardContent>
-                  </Card>
-                </Grid>
+                <Card variant="outlined" key={kubun}>
+                  <CardContent>
+                    <Typography variant="body2" color="text.secondary" gutterBottom>
+                      区分 {kubun}
+                    </Typography>
+                    <Typography variant="h5" component="div" sx={{ fontWeight: 600 }}>
+                      {total} <Typography component="span" variant="body2" color="text.secondary">人日</Typography>
+                    </Typography>
+                  </CardContent>
+                </Card>
               ))}
-            </Grid>
+            </Box>
           </Box>
 
           <Divider />
@@ -154,23 +144,21 @@ export function StaffingResult({
             </Typography>
             <Card variant="outlined" sx={{ bgcolor: 'grey.50' }}>
               <CardContent>
-                <Grid container spacing={2} sx={{ mb: 2 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr 1fr' }, gap: 2, mb: 2 }}>
                   {Object.entries(average.byKubun).map(([kubun, avg]) => (
-                    <Grid item xs={6} sm={3} key={kubun}>
-                      <Box textAlign="center">
-                        <Typography variant="caption" color="text.secondary">
-                          区分 {kubun}
-                        </Typography>
-                        <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                          {avg.toFixed(2)}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          人
-                        </Typography>
-                      </Box>
-                    </Grid>
+                    <Box textAlign="center" key={kubun}>
+                      <Typography variant="caption" color="text.secondary">
+                        区分 {kubun}
+                      </Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                        {avg.toFixed(2)}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        人
+                      </Typography>
+                    </Box>
                   ))}
-                </Grid>
+                </Box>
                 <Divider sx={{ my: 2 }} />
                 <Box textAlign="center">
                   <Typography variant="body2" color="text.secondary" gutterBottom>
@@ -299,38 +287,34 @@ export function StaffingResult({
                   <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
                     配分結果
                   </Typography>
-                  <Grid container spacing={2}>
-                    <Grid item xs={6}>
-                      <Card variant="outlined" sx={{ bgcolor: 'white' }}>
-                        <CardContent>
-                          <Typography variant="caption" color="text.secondary">
-                            世話人へ配分
-                          </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                            {customAllocation.sewanin} 時間
-                          </Typography>
-                          <Typography variant="caption" color="success.main">
-                            {sewaninAllocation}%
-                          </Typography>
-                        </CardContent>
-                      </Card>
-                    </Grid>
-                    <Grid item xs={6}>
-                      <Card variant="outlined" sx={{ bgcolor: 'white' }}>
-                        <CardContent>
-                          <Typography variant="caption" color="text.secondary">
-                            生活支援員へ配分
-                          </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                            {customAllocation.seikatsu} 時間
-                          </Typography>
-                          <Typography variant="caption" color="info.main">
-                            {100 - sewaninAllocation}%
-                          </Typography>
-                        </CardContent>
-                      </Card>
-                    </Grid>
-                  </Grid>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+                    <Card variant="outlined" sx={{ bgcolor: 'white' }}>
+                      <CardContent>
+                        <Typography variant="caption" color="text.secondary">
+                          世話人へ配分
+                        </Typography>
+                        <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                          {customAllocation.sewanin} 時間
+                        </Typography>
+                        <Typography variant="caption" color="success.main">
+                          {sewaninAllocation}%
+                        </Typography>
+                      </CardContent>
+                    </Card>
+                    <Card variant="outlined" sx={{ bgcolor: 'white' }}>
+                      <CardContent>
+                        <Typography variant="caption" color="text.secondary">
+                          生活支援員へ配分
+                        </Typography>
+                        <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                          {customAllocation.seikatsu} 時間
+                        </Typography>
+                        <Typography variant="caption" color="info.main">
+                          {100 - sewaninAllocation}%
+                        </Typography>
+                      </CardContent>
+                    </Card>
+                  </Box>
                 </CardContent>
               </Card>
             </Stack>

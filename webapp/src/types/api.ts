@@ -3,6 +3,7 @@
 export interface Facility {
   id: string;
   name: string;
+  url?: string;
   openingDate: string;
   capacity: number;
   roomNumbers: string[];
@@ -18,6 +19,8 @@ export interface FacilityUnit {
 }
 
 export interface GhMetaResponse {
+  spreadsheetUrl?: string;
+  spreadsheetName?: string;
   facilities: Facility[];
 }
 

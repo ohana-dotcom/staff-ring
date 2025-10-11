@@ -17,14 +17,12 @@ import {
   Chip,
   Stack,
   FormControl,
-  InputLabel,
   Alert
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import {
   Add as AddIcon,
-  Delete as DeleteIcon,
-  ContentCopy as ContentCopyIcon
+  Delete as DeleteIcon
 } from '@mui/icons-material';
 
 interface TableRow {
