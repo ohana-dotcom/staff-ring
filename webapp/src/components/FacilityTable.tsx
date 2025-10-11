@@ -41,7 +41,7 @@ export function FacilityTable({
   }
 
   function addKubunRowBelow(index: number) {
-    const newRow: TableRow = { room: '', name: '', kubun: '2以下', change: '', days: '' };
+    const newRow: TableRow = { room: '', name: '', kubun: '1以下', change: '', days: '' };
     const copy = [...rows];
     copy.splice(index + 1, 0, newRow);
     updateRows(copy);
@@ -52,7 +52,7 @@ export function FacilityTable({
   }
 
   function addBlankRow() {
-    const newRow: TableRow = { room: '', name: '', kubun: '2以下', change: '', days: String(prevDays) };
+    const newRow: TableRow = { room: '', name: '', kubun: '1以下', change: '', days: String(prevDays) };
     updateRows([...rows, newRow]);
   }
 
@@ -154,7 +154,8 @@ export function FacilityTable({
                   onChange={(e) => updateRow(i, 'kubun', e.target.value)}
                 >
                   <option value="">選択</option>
-                  <option value="2以下">2以下</option>
+                  <option value="1以下">1以下</option>
+                  <option value="2">2</option>
                   <option value="3">3</option>
                   <option value="4">4</option>
                   <option value="5">5</option>

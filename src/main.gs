@@ -143,10 +143,21 @@ function apiGetResidents(params) {
         }
       }
 
+      // 区分を正規化: 「区分２」→「2」、「1以下」はそのまま
+      var normalizedKubun = r.kubun || '1以下';
+      if (normalizedKubun.indexOf('区分') !== -1) {
+        // 「区分２」→「２」を抽出
+        var numberPart = normalizedKubun.replace('区分', '').trim();
+        // 全角数字を半角に変換
+        normalizedKubun = numberPart.replace(/[０-９]/g, function(s) {
+          return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+        });
+      }
+
       residentRows.push({
         room: r.room || '',
         name: r.name || '',
-        kubun: r.kubun || '2以下',
+        kubun: normalizedKubun,
         change: '',
         days: String(daysInMonth)
       });
@@ -263,7 +274,7 @@ function apiCalc(params) {
         facilityUnit: facility.name,
         room: r.room,
         residentName: r.name,
-        kubun: r.kubun || '2以下',
+        kubun: r.kubun || '1以下',
         days: prevMonthDays,
         changeDate: '',
         errors: []
