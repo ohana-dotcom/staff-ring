@@ -21,6 +21,7 @@ import {
   TableChart as TableChartIcon
 } from '@mui/icons-material';
 import { calculateStaffing, type TableRow } from '../utils/staffingCalc';
+import { apiClient } from '../lib/api';
 
 interface StaffingResultProps {
   rows: TableRow[];
@@ -37,6 +38,9 @@ export function StaffingResult({
   rows,
   prevMonthDays,
   prevMonthLabel,
+  ghId,
+  targetYear,
+  targetMonth,
   spreadsheetUrl,
   spreadsheetName
 }: StaffingResultProps) {
@@ -66,8 +70,28 @@ export function StaffingResult({
     setError(null);
 
     try {
-      // TODO: 実際のAPIエンドポイントに保存
-      await new Promise(resolve => setTimeout(resolve, 1000)); // 仮の遅延
+      // 計算結果をAPIに保存
+      await apiClient.saveResults({
+        ghId,
+        targetYear,
+        targetMonth,
+        results: {
+          average: {
+            byKubun: kubunTotals,
+            total: average.total
+          },
+          staffHours: {
+            sewanin: staffHours.sewanin,
+            seikatsu: staffHours.seikatsu,
+            kasanTotal: staffHours.kasanTotal
+          },
+          allocation: {
+            sewanin: customAllocation.sewanin,
+            seikatsu: customAllocation.seikatsu
+          }
+        }
+      });
+
       setShowSuccess(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : '保存に失敗しました');

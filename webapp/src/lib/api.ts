@@ -36,6 +36,42 @@ export class ApiClient {
 
     return data;
   }
+
+  async saveResults(params: {
+    ghId: string;
+    targetYear: number;
+    targetMonth: number;
+    results: {
+      average: {
+        byKubun: Record<string, number>;
+        total: number;
+      };
+      staffHours: {
+        sewanin: number;
+        seikatsu: number;
+        kasanTotal: number;
+      };
+      allocation?: {
+        sewanin: number;
+        seikatsu: number;
+      };
+    };
+  }): Promise<{ success: boolean; spreadsheetId: string; sheetName: string; savedAt: string }> {
+    const url = `${this.baseUrl}?route=api/saveResults&ghId=${params.ghId}&targetYear=${params.targetYear}&targetMonth=${params.targetMonth}&results=${encodeURIComponent(JSON.stringify(params.results))}`;
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (data.error) {
+      throw new Error(data.message || data.error);
+    }
+
+    return data;
+  }
 }
 
 export const apiClient = new ApiClient();
