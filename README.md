@@ -12,9 +12,17 @@
 - **主な機能**:
   - 区分別平均利用人数の自動計算（4パターン対応）
   - 世話人・生活支援員の必要配置時間の算出
-  - 人員配置体制加算の配分調整
+  - 人員配置体制加算の配分調整（スライダーUI）
   - 月途中の区分変更・入退去に対応
-- **技術スタック**: Google Apps Script (GAS) + React + Tailwind CSS
+  - 利用者マスタからのデータ自動読み込み
+  - 計算結果のスプレッドシート保存機能
+  - GH間のクイックナビゲーション
+- **技術スタック**:
+  - バックエンド: Google Apps Script (GAS)
+  - フロントエンド: React 19 + TypeScript + Material-UI v7 + Vite
+  - データ管理: TanStack Query (React Query)
+  - デプロイ: Vercel (本番環境)
+  - 開発環境: ローカル開発サーバー（モックデータ対応）
 
 ---
 
@@ -24,6 +32,10 @@
 |---|---|
 | **system-spec.md** | 完全な機能・技術仕様書。業務要件、計算ロジック、API契約、UI設計を網羅 |
 | **templates/平均利用人数計算表_新テンプレ.xlsx** | 施設ごと・年度ごとに使用するExcelテンプレート |
+| **src/** | Google Apps Script (GAS) のバックエンドコード |
+| **webapp/** | React + TypeScript + Material-UI のフロントエンドアプリ |
+| **webapp/README.md** | Webアプリの詳細ドキュメント（開発・デプロイ手順） |
+| **webapp/DEPLOY.md** | デプロイガイド（Vercel推奨） |
 | **.gitignore** | Git除外設定（一時ファイル、OS固有ファイル等） |
 
 ---
@@ -110,10 +122,45 @@
 > **注意**: テンプレートスプレッドシートIDは `FACILITY_META` には含めません。別のプロパティ `TEMPLATE_SPREADSHEET_GH_WEST` で管理します。
 
 ### 5. デプロイ
+
+#### フロントエンド（Vercel）
+
+1. **前提条件**
+   - GitHubリポジトリにコードがプッシュ済み
+   - Vercelアカウント（GitHubで認証）
+
+2. **デプロイ手順**
+   ```bash
+   # webappディレクトリに移動
+   cd webapp
+
+   # ローカルビルドテスト
+   npm run build
+
+   # Vercelにデプロイ（初回のみ設定が必要）
+   # https://vercel.com でGitHubリポジトリをインポート
+   ```
+
+3. **Vercel設定**
+   - Framework Preset: `Vite`
+   - Root Directory: `webapp`
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+   - 環境変数:
+     - `VITE_API_BASE_URL`: GASのWeb App URL
+     - `VITE_USE_MOCK`: `false`（本番環境）
+
+4. **本番URL**
+   - https://one-gh-staffing-planner-git-main-vexum-ais-projects.vercel.app/
+
+詳細は `webapp/README.md` と `webapp/DEPLOY.md` を参照してください。
+
+#### バックエンド（GAS）
+
 1. GASプロジェクトを「ウェブアプリとして公開」
    - 実行ユーザー: 自分
    - アクセス: リンクを知っている全員
-2. Web App URLをメモしておく
+2. Web App URLをメモしてVercelの環境変数に設定
 
 ---
 
@@ -166,13 +213,50 @@
 
 ---
 
+## ✅ 実装済み機能（2025年10月現在）
+
+### フロントエンド（React + Material-UI）
+- ✅ Material Design 3 による洗練されたUI
+- ✅ レスポンシブデザイン（PC/タブレット/モバイル対応）
+- ✅ 利用者マスタ連携（スプレッドシートから自動読み込み）
+- ✅ 利用者データ入力フォーム（部屋番号、名前、区分、利用日数）
+- ✅ 月途中の区分変更対応（区分行追加機能）
+- ✅ リアルタイム計算結果表示
+  - 区分別延べ人数
+  - 平均利用人数（区分別・合計）
+  - 人員配置時間（世話人・生活支援員・加算）
+- ✅ 加算配分調整スライダー（0-100%, 5%刻み）
+- ✅ 計算結果のスプレッドシート保存機能
+- ✅ GH選択クイックリンク（複数施設間の移動）
+- ✅ モックデータモード（ローカル開発用）
+
+### バックエンド（GAS）
+- ✅ RESTful API（GET方式）
+  - `/api/ghMeta` - 施設メタ情報取得
+  - `/api/residents` - 利用者データ取得
+  - `/api/calc` - 計算実行
+  - `/api/saveResults` - 計算結果保存
+- ✅ 利用者マスタ連携
+- ✅ スプレッドシート読み書き機能
+
+### デプロイ・インフラ
+- ✅ Vercelによる本番環境デプロイ
+- ✅ 自動デプロイ（mainブランチへのpushで自動更新）
+- ✅ プレビューデプロイ（各ブランチごと）
+
+### 開発環境
+- ✅ Viteによる高速開発サーバー
+- ✅ TypeScript型定義完備
+- ✅ TanStack Query（React Query）によるデータキャッシング
+- ✅ Git/GitHubによるバージョン管理
+
 ## 📝 今後の開発候補
 
-1. シートへの書き戻し機能（平均値・人員配置結果・配分結果）
-2. 年度シートの自動生成
-3. Google Workspaceドメイン認証
-4. 履歴管理・コメント・承認ワークフロー
-5. テスト自動化とCI/CDパイプライン
+1. 年度シートの自動生成
+2. Google Workspaceドメイン認証
+3. 履歴管理・コメント・承認ワークフロー
+4. テスト自動化とCI/CDパイプライン
+5. パフォーマンス最適化（コード分割、遅延読み込み）
 
 ---
 
