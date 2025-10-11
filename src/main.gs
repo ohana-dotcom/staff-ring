@@ -33,6 +33,10 @@ function doGet(e) {
       return apiGetResidents(e.parameter);
     }
 
+    if (route === 'api/saveResults') {
+      return apiSaveResults(e.parameter);
+    }
+
     // 未知のルート
     return createJsonResponse({ error: 'Unknown route' }, 404);
 
@@ -343,6 +347,51 @@ function apiCalc(params) {
     Logger.log(error.stack);
     return createJsonResponse({
       error: 'Failed to calculate',
+      message: error.message
+    }, 500);
+  }
+}
+
+/**
+ * apiSaveResults - 計算結果をスプレッドシートに保存
+ * @param {Object} params - リクエストパラメータ
+ * @returns {TextOutput} JSON応答
+ */
+function apiSaveResults(params) {
+  try {
+    var ghId = params.ghId;
+    var targetYear = parseInt(params.targetYear);
+    var targetMonth = parseInt(params.targetMonth);
+    var resultsJson = params.results;
+
+    // パラメータ検証
+    if (!ghId || !targetYear || !targetMonth) {
+      return createJsonResponse({
+        error: 'Invalid parameters: ghId, targetYear, targetMonth required'
+      }, 400);
+    }
+
+    // results が JSON文字列の場合はパース
+    var results = typeof resultsJson === 'string' ? JSON.parse(resultsJson) : resultsJson;
+
+    // 保存処理を実行
+    var saveParams = {
+      ghId: ghId,
+      targetYear: targetYear,
+      targetMonth: targetMonth,
+      results: results
+    };
+
+    var result = saveResults(saveParams);
+
+    Logger.log('apiSaveResults completed for ' + ghId + ' ' + targetYear + '-' + targetMonth);
+    return createJsonResponse(result);
+
+  } catch (error) {
+    Logger.log('Error in apiSaveResults: ' + error.message);
+    Logger.log(error.stack);
+    return createJsonResponse({
+      error: 'Failed to save results',
       message: error.message
     }, 500);
   }
