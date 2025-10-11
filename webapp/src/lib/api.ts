@@ -43,7 +43,14 @@ export class ApiClient {
     targetMonth: number;
     results: {
       average: {
-        byKubun: Record<string, number>;
+        byKubun: {
+          '1以下': number;
+          '2': number;
+          '3': number;
+          '4': number;
+          '5': number;
+          '6': number;
+        };
         total: number;
       };
       staffHours: {
