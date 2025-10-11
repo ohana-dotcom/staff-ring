@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
+import { mockResidents } from '../mocks/mockData';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 interface ResidentRow {
   room: string;
@@ -21,6 +23,12 @@ export function useResidents(ghId: string, year: number, month: number) {
   return useQuery({
     queryKey: ['residents', ghId, year, month],
     queryFn: async (): Promise<ResidentsResponse> => {
+      if (USE_MOCK) {
+        // モックデータを使用
+        await new Promise(resolve => setTimeout(resolve, 500));
+        return mockResidents;
+      }
+
       const url = `${API_BASE}?route=api/residents&ghId=${ghId}&year=${year}&month=${month}`;
       const response = await fetch(url);
 

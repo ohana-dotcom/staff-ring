@@ -1,12 +1,89 @@
 import { useState, useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  ThemeProvider,
+  createTheme,
+  CssBaseline,
+  AppBar,
+  Toolbar,
+  Typography,
+  Container,
+  Box,
+  MenuItem,
+  Select,
+  FormControl,
+  InputLabel,
+  Button,
+  Alert,
+  Snackbar,
+  Paper,
+  Stack
+} from '@mui/material';
+import type { SelectChangeEvent } from '@mui/material/Select';
+import {
+  Groups as GroupsIcon,
+  Refresh as RefreshIcon,
+  Calculate as CalculateIcon,
+  OpenInNew as OpenInNewIcon
+} from '@mui/icons-material';
 import { FacilityTable } from './components/FacilityTable';
-import { Header } from './components/Header';
 import { StaffingResult } from './components/StaffingResult';
 import { useGhMeta } from './hooks/useGhMeta';
 import { useResidents } from './hooks/useResidents';
 
 const queryClient = new QueryClient();
+
+// Material Design 3 テーマ
+const theme = createTheme({
+  palette: {
+    mode: 'light',
+    primary: {
+      main: '#1976d2', // Google Blueに近い色
+    },
+    secondary: {
+      main: '#dc004e',
+    },
+    background: {
+      default: '#f5f5f5',
+      paper: '#ffffff',
+    },
+  },
+  typography: {
+    fontFamily: [
+      '-apple-system',
+      'BlinkMacSystemFont',
+      '"Segoe UI"',
+      'Roboto',
+      '"Helvetica Neue"',
+      'Arial',
+      'sans-serif',
+    ].join(','),
+  },
+  components: {
+    MuiButton: {
+      styleOverrides: {
+        root: {
+          textTransform: 'none',
+          borderRadius: 8,
+        },
+      },
+    },
+    MuiPaper: {
+      styleOverrides: {
+        root: {
+          borderRadius: 12,
+        },
+      },
+    },
+    MuiAppBar: {
+      styleOverrides: {
+        root: {
+          borderRadius: 0,
+        },
+      },
+    },
+  },
+});
 
 interface TableRow {
   room: number | string;
@@ -27,17 +104,14 @@ function AppContent() {
 
   const { data: ghMetaData, isLoading: isLoadingMeta, error: metaError } = useGhMeta();
 
-  // 最初の施設のIDを取得
   const firstFacilityId = ghMetaData?.facilities?.[0]?.id || '';
 
-  // 利用者データを取得
   const { data: residentsData, refetch: refetchResidents, isFetching: isFetchingResidents } = useResidents(
     firstFacilityId,
     calcYear,
     calcMonth
   );
 
-  // 利用者データが取得されたら、施設ごとのrowsを初期化
   useEffect(() => {
     if (residentsData && ghMetaData) {
       const newFacilityRows: Record<string, TableRow[]> = {};
@@ -46,11 +120,9 @@ function AppContent() {
         facility.units?.forEach((_unit, unitIndex) => {
           const key = `${facility.id}-${unitIndex}`;
 
-          // この施設の利用者データを取得
           if (facility.id === residentsData.ghId && residentsData.residents.length > 0) {
             newFacilityRows[key] = residentsData.residents;
           } else {
-            // デフォルトで1行
             newFacilityRows[key] = [
               { room: '', name: '', kubun: '1以下', change: '', days: String(residentsData?.prevMonthDays || 31) }
             ];
@@ -60,110 +132,145 @@ function AppContent() {
 
       setFacilityRows(newFacilityRows);
       setShowSuccessMessage(true);
-      setTimeout(() => setShowSuccessMessage(false), 3000);
     }
   }, [residentsData, ghMetaData]);
 
-  // 年月が変更されたら自動的に利用者データを再取得
   useEffect(() => {
     if (firstFacilityId) {
       refetchResidents();
     }
   }, [calcYear, calcMonth, firstFacilityId]);
 
-  // 利用日数は「計算月の前月」を対象
   const prevMonthLastDay = new Date(calcYear, calcMonth - 1, 0);
   const prevDays = prevMonthLastDay.getDate();
   const prevMonthLabel = `${prevMonthLastDay.getFullYear()}年${String(prevMonthLastDay.getMonth() + 1).padStart(2, '0')}月`;
 
   const years = Array.from({ length: 5 }, (_, i) => next.getFullYear() - 1 + i);
+  const months = Array.from({ length: 12 }, (_, i) => i + 1);
 
   if (isLoadingMeta) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent"></div>
-          <p className="mt-4 text-gray-600 text-sm">読み込み中...</p>
-        </div>
-      </div>
+      <Box display="flex" justifyContent="center" alignItems="center" minHeight="100vh" bgcolor="background.default">
+        <Stack spacing={2} alignItems="center">
+          <RefreshIcon sx={{ fontSize: 48, color: 'primary.main', animation: 'spin 1s linear infinite' }} />
+          <Typography variant="body1" color="text.secondary">読み込み中...</Typography>
+        </Stack>
+      </Box>
     );
   }
 
   if (metaError) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <div className="bg-white border border-red-200 rounded-lg p-6 max-w-md shadow-sm">
-          <div className="flex items-start gap-3">
-            <svg className="w-6 h-6 text-red-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <div>
-              <h2 className="text-red-900 font-medium mb-1">エラーが発生しました</h2>
-              <p className="text-red-700 text-sm">
-                {metaError instanceof Error ? metaError.message : '施設情報の取得に失敗しました'}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+      <Box display="flex" justifyContent="center" alignItems="center" minHeight="100vh" bgcolor="background.default" p={3}>
+        <Alert severity="error" sx={{ maxWidth: 'md' }}>
+          <Typography variant="h6" gutterBottom>エラーが発生しました</Typography>
+          <Typography variant="body2">
+            {metaError instanceof Error ? metaError.message : '施設情報の取得に失敗しました'}
+          </Typography>
+        </Alert>
+      </Box>
     );
   }
 
   const facilities = ghMetaData?.facilities || [];
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header
-        calcYear={calcYear}
-        calcMonth={calcMonth}
-        years={years}
-        onYearChange={setCalcYear}
-        onMonthChange={setCalcMonth}
-      />
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', bgcolor: 'background.default' }}>
+      {/* ヘッダー */}
+      <AppBar position="sticky" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        <Toolbar>
+          <GroupsIcon sx={{ mr: 2 }} />
+          <Box sx={{ flexGrow: 1 }}>
+            <Typography variant="h6" component="div">
+              人員配置計算システム
+            </Typography>
+            <Typography variant="caption" color="inherit" sx={{ opacity: 0.7 }}>
+              ONE GROUP HOME
+            </Typography>
+          </Box>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Success Message */}
-        {showSuccessMessage && (
-          <div className="mb-4 bg-green-100 border-l-4 border-green-500 p-4 rounded-lg shadow-md animate-fade-in">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">✅</span>
-              <p className="text-green-800 font-medium">利用者データを読み込みました!</p>
-            </div>
-          </div>
-        )}
+          {/* 年月セレクター */}
+          <Stack direction="row" spacing={1.5}>
+            <FormControl size="small" sx={{ minWidth: 100 }}>
+              <InputLabel>年</InputLabel>
+              <Select
+                value={calcYear}
+                label="年"
+                onChange={(e: SelectChangeEvent<number>) => setCalcYear(Number(e.target.value))}
+                sx={{ bgcolor: 'white' }}
+              >
+                {years.map((y) => (
+                  <MenuItem key={y} value={y}>{y}年</MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <FormControl size="small" sx={{ minWidth: 80 }}>
+              <InputLabel>月</InputLabel>
+              <Select
+                value={calcMonth}
+                label="月"
+                onChange={(e: SelectChangeEvent<number>) => setCalcMonth(Number(e.target.value))}
+                sx={{ bgcolor: 'white' }}
+              >
+                {months.map((m) => (
+                  <MenuItem key={m} value={m}>{m}月</MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Stack>
+        </Toolbar>
+      </AppBar>
 
-        {/* Load Residents Button */}
-        <div className="mb-8 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl p-5 shadow-md">
-          <div className="flex items-center justify-between">
-            <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">📊</span>
-                <h3 className="text-base font-bold text-gray-800">利用者マスタ連携</h3>
-              </div>
-              <p className="text-sm text-gray-600 mt-1.5 ml-9">スプレッドシートから最新の利用者データを読み込みます</p>
-            </div>
-            <button
-              type="button"
-              className="ml-6 inline-flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-              onClick={() => refetchResidents()}
-              disabled={isFetchingResidents}
-            >
-              {isFetchingResidents ? (
-                <>
-                  <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
-                  <span>読み込み中...</span>
-                </>
-              ) : (
-                <>
-                  <span className="text-lg">🔄</span>
-                  <span>データ読み込み</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
+      {/* メインコンテンツ */}
+      <Container maxWidth="xl" sx={{ py: 4, flexGrow: 1 }}>
+        <Stack spacing={3}>
+          {/* GH選択リンク */}
+          {facilities.length > 1 && (
+            <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
+              <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600, mb: 1.5 }}>
+                グループホーム一覧
+              </Typography>
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                {facilities.map((facility) => (
+                  <Button
+                    key={facility.id}
+                    variant={facility.id === firstFacilityId ? 'contained' : 'outlined'}
+                    size="small"
+                    href={facility.url || '#'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    endIcon={<OpenInNewIcon fontSize="small" />}
+                    sx={{ mb: 1 }}
+                  >
+                    {facility.name}
+                  </Button>
+                ))}
+              </Stack>
+            </Paper>
+          )}
 
-        <div className="space-y-6">
+          {/* 利用者マスタ連携カード */}
+          <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider' }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center">
+              <Box>
+                <Typography variant="h6" gutterBottom>利用者マスタ連携</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  スプレッドシートから最新の利用者データを読み込みます
+                </Typography>
+              </Box>
+              <Button
+                variant="contained"
+                startIcon={isFetchingResidents ? <RefreshIcon className="animate-spin" /> : <RefreshIcon />}
+                onClick={() => refetchResidents()}
+                disabled={isFetchingResidents}
+                size="large"
+              >
+                {isFetchingResidents ? '読み込み中...' : 'データ読み込み'}
+              </Button>
+            </Stack>
+          </Paper>
+
+          {/* 施設テーブル */}
           {facilities.map((facility) => {
             const units = facility.units || [];
 
@@ -197,89 +304,89 @@ function AppContent() {
               );
             });
           })}
-        </div>
 
-        {/* 確定ボタン */}
-        <div className="mt-8 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl p-6 shadow-md">
-          <div className="flex items-center justify-between">
-            <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">✅</span>
-                <p className="text-gray-900 font-bold text-base">データ入力が完了したら、確定ボタンを押してください</p>
-              </div>
-              <p className="text-gray-600 text-sm mt-2 ml-9">確定後、人員配置時間が自動計算されます</p>
-            </div>
-            <button
-              type="button"
-              className="ml-6 inline-flex items-center gap-2 px-6 py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200"
-              onClick={() => {
-                console.log('=== 確定ボタンクリック ===');
-                console.log('showResults (before):', showResults);
-                console.log('facilityRows:', facilityRows);
-                console.log('facilities:', facilities);
-                setShowResults(true);
-                console.log('setShowResults(true) called');
+          {/* 確定ボタン */}
+          <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider' }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center">
+              <Box>
+                <Typography variant="h6" gutterBottom>データ入力が完了したら、確定ボタンを押してください</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  確定後、人員配置時間が自動計算されます
+                </Typography>
+              </Box>
+              <Button
+                variant="contained"
+                startIcon={<CalculateIcon />}
+                onClick={() => setShowResults(true)}
+                size="large"
+                color="primary"
+              >
+                確定する
+              </Button>
+            </Stack>
+          </Paper>
 
-                // 状態更新後の確認用（次のレンダリングサイクルで実行）
-                setTimeout(() => {
-                  console.log('showResults (after timeout):', showResults);
-                }, 100);
-              }}
-            >
-              <span className="text-lg">✓</span>
-              <span>確定する</span>
-            </button>
-          </div>
-        </div>
-
-        {/* 計算結果 */}
-        {(() => {
-          console.log('=== 計算結果レンダリング ===');
-          console.log('showResults:', showResults);
-
-          if (!showResults) {
-            console.log('showResults is false, not rendering results');
-            return null;
-          }
-
-          console.log('Rendering results for facilities:', facilities.length);
-
-          return facilities.map((facility) => {
+          {/* 計算結果 */}
+          {showResults && facilities.map((facility) => {
             const units = facility.units || [];
-            console.log(`Facility ${facility.id} has ${units.length} units`);
 
             return units.map((_unit, unitIndex) => {
               const key = `${facility.id}-${unitIndex}`;
               const rows = facilityRows[key] || [];
 
-              console.log(`Unit ${key}: ${rows.length} rows`);
+              if (rows.length === 0) return null;
 
-              if (rows.length === 0) {
-                console.log(`Skipping ${key} - no rows`);
-                return null;
-              }
-
-              console.log(`Rendering StaffingResult for ${key}`);
               return (
                 <StaffingResult
                   key={`result-${key}`}
                   rows={rows}
                   prevMonthDays={prevDays}
                   prevMonthLabel={prevMonthLabel}
+                  ghId={facility.id}
+                  targetYear={calcYear}
+                  targetMonth={calcMonth}
+                  spreadsheetUrl={ghMetaData?.spreadsheetUrl}
+                  spreadsheetName={ghMetaData?.spreadsheetName}
                 />
               );
             });
-          });
-        })()}
-      </main>
-    </div>
+          })}
+        </Stack>
+      </Container>
+
+      {/* 成功通知 */}
+      <Snackbar
+        open={showSuccessMessage}
+        autoHideDuration={3000}
+        onClose={() => setShowSuccessMessage(false)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert onClose={() => setShowSuccessMessage(false)} severity="success" sx={{ width: '100%' }}>
+          利用者データを読み込みました
+        </Alert>
+      </Snackbar>
+
+      {/* アニメーション */}
+      <style>{`
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .animate-spin {
+          animation: spin 1s linear infinite;
+        }
+      `}</style>
+    </Box>
   );
 }
 
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AppContent />
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <AppContent />
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

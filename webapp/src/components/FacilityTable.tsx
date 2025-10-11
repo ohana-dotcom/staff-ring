@@ -1,4 +1,31 @@
 import { useState, useEffect } from 'react';
+import {
+  Paper,
+  Typography,
+  Box,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Select,
+  MenuItem,
+  IconButton,
+  Button,
+  Chip,
+  Stack,
+  FormControl,
+  InputLabel,
+  Alert
+} from '@mui/material';
+import type { SelectChangeEvent } from '@mui/material/Select';
+import {
+  Add as AddIcon,
+  Delete as DeleteIcon,
+  ContentCopy as ContentCopyIcon
+} from '@mui/icons-material';
 
 interface TableRow {
   room: number | string;
@@ -28,9 +55,7 @@ export function FacilityTable({
   onChange,
 }: FacilityTableProps) {
   const [rows, setRows] = useState<TableRow[]>(initialRows);
-  const [pendingDeleteIndex, setPendingDeleteIndex] = useState<number | null>(null);
 
-  // initialRowsが変更されたら、rowsを更新
   useEffect(() => {
     setRows(initialRows);
   }, [initialRows]);
@@ -86,151 +111,176 @@ export function FacilityTable({
   }
 
   return (
-    <section className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-100">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-gray-50 to-gray-100 px-6 py-5 border-b border-gray-200">
-        <h2 className="text-xl font-bold text-gray-800">{title}</h2>
+    <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', overflow: 'hidden' }}>
+      {/* ヘッダー */}
+      <Box sx={{ bgcolor: 'grey.50', p: 2, borderBottom: 1, borderColor: 'divider' }}>
+        <Typography variant="h6" gutterBottom>{title}</Typography>
         {meta.length > 0 && (
-          <div className="flex flex-wrap gap-4 mt-3 text-sm text-gray-600">
+          <Stack direction="row" spacing={2} flexWrap="wrap">
             {meta.map((m, i) => (
-              <span key={i} className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full shadow-sm">
-                <span className="text-base">{i === 0 ? '📅' : '👤'}</span>
-                <span className="font-medium">{m}</span>
-              </span>
+              <Chip key={i} label={m} size="small" variant="outlined" />
             ))}
-          </div>
+          </Stack>
         )}
-      </div>
+      </Box>
 
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <div className="grid grid-cols-12 bg-gradient-to-r from-blue-50 to-indigo-50 text-xs font-bold text-gray-700 border-b-2 border-blue-200">
-          <div className="col-span-2 p-4">🏠 部屋番号</div>
-          <div className="col-span-4 p-4">👤 利用者名</div>
-          <div className="col-span-2 p-4">📊 障害支援区分</div>
-          <div className="col-span-2 p-4">📅 利用日数<br/><span className="text-xs font-normal text-gray-500">({prevMonthLabel})</span></div>
-          <div className="col-span-2 p-4">🔄 区分変更日</div>
-        </div>
+      {/* テーブル */}
+      <TableContainer>
+        <Table size="small">
+          <TableHead>
+            <TableRow sx={{ bgcolor: 'grey.50' }}>
+              <TableCell width="15%">部屋番号</TableCell>
+              <TableCell width="30%">利用者名</TableCell>
+              <TableCell width="20%">障害支援区分</TableCell>
+              <TableCell width="15%">
+                利用日数
+                <Typography variant="caption" display="block" color="text.secondary">
+                  ({prevMonthLabel})
+                </Typography>
+              </TableCell>
+              <TableCell width="15%">区分変更日</TableCell>
+              <TableCell width="5%" align="center">操作</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.map((r, i) => (
+              <TableRow key={i} hover>
+                {/* 部屋番号 */}
+                <TableCell>
+                  {roomOptions && roomOptions.length > 0 ? (
+                    <FormControl fullWidth size="small">
+                      <Select
+                        value={String(r.room ?? '')}
+                        onChange={(e: SelectChangeEvent) => updateRow(i, 'room', e.target.value)}
+                        displayEmpty
+                      >
+                        <MenuItem value="">選択</MenuItem>
+                        {roomOptions.map((opt, idx) => (
+                          <MenuItem key={idx} value={String(opt)}>{opt}</MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                  ) : (
+                    <TextField
+                      fullWidth
+                      size="small"
+                      placeholder="部屋番号"
+                      value={String(r.room ?? '')}
+                      onChange={(e) => updateRow(i, 'room', e.target.value)}
+                    />
+                  )}
+                </TableCell>
 
-        {rows.map((r, i) => (
-          <div key={i} className="grid grid-cols-12 border-b border-gray-100 text-sm items-start hover:bg-gradient-to-r hover:from-blue-50 hover:to-transparent transition-all duration-200">
-            {/* 部屋 */}
-            <div className="col-span-2 p-3">
-              {roomOptions && roomOptions.length > 0 ? (
-                <select
-                  className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  value={String(r.room ?? '')}
-                  onChange={(e) => updateRow(i, 'room', e.target.value)}
-                >
-                  <option value="">選択</option>
-                  {roomOptions.map((opt, idx) => (
-                    <option key={idx} value={String(opt)}>{opt}</option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="部屋番号"
-                  value={String(r.room ?? '')}
-                  onChange={(e) => updateRow(i, 'room', e.target.value)}
-                />
-              )}
-            </div>
-            {/* 利用者名 */}
-            <div className="col-span-4 p-3">
-              <input
-                className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                placeholder="利用者名を入力"
-                value={r.name}
-                onChange={(e) => updateRow(i, 'name', e.target.value)}
-              />
-            </div>
-            {/* 区分 + 追加ボタン */}
-            <div className="col-span-2 p-3">
-              <div className="flex items-center gap-2">
-                <select
-                  className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm w-28 text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  value={r.kubun ?? ''}
-                  onChange={(e) => updateRow(i, 'kubun', e.target.value)}
-                >
-                  <option value="">選択</option>
-                  <option value="1以下">1以下</option>
-                  <option value="2">2</option>
-                  <option value="3">3</option>
-                  <option value="4">4</option>
-                  <option value="5">5</option>
-                  <option value="6">6</option>
-                </select>
-                <button
-                  type="button"
-                  className="h-10 w-10 flex items-center justify-center rounded-md border border-blue-300 bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors"
-                  onClick={() => addKubunRowBelow(i)}
-                  aria-label="区分行を下に追加"
-                  title="区分行を追加"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                  </svg>
-                </button>
-              </div>
-              {isSplitRow(i) && sameKubunAsAbove(i) && (
-                <div className="mt-1 text-xs text-red-600">エラー：上段と区分が同じです</div>
-              )}
-            </div>
-            {/* 利用日数 */}
-            <div className="col-span-2 p-3">
-              <select
-                className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm w-24 text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                value={r.days ?? ''}
-                onChange={(e) => updateRow(i, 'days', e.target.value)}
-              >
-                <option value="">選択</option>
-                {Array.from({ length: prevDays + 1 }).map((_, n) => (
-                  <option key={n} value={String(n)}>{n}</option>
-                ))}
-              </select>
-              {isSplitRow(i) && pairMismatch(i) && (
-                <div className="mt-1 text-xs text-red-600 font-semibold">⚠ 上段との合計が{prevDays}日を超過</div>
-              )}
-            </div>
-            {/* 変更日 + 削除二段階 */}
-            <div className="col-span-2 p-3">
-              <div className="flex items-center gap-2 flex-wrap">
-                <select
-                  className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm w-24 text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  value={r.change}
-                  onChange={(e) => updateRow(i, 'change', e.target.value)}
-                >
-                  <option value="">—</option>
-                  {Array.from({ length: prevDays }).map((_, n) => (
-                    <option key={n + 1} value={String(n + 1)}>{n + 1}日</option>
-                  ))}
-                </select>
-                {pendingDeleteIndex === i ? (
-                  <div className="flex items-center gap-1">
-                    <button type="button" className="text-xs px-3 py-1.5 border border-gray-300 rounded-md bg-white hover:bg-gray-50" onClick={() => setPendingDeleteIndex(null)}>キャンセル</button>
-                    <button type="button" className="text-xs px-3 py-1.5 border border-red-300 rounded-md bg-red-50 text-red-700 hover:bg-red-100" onClick={() => { deleteRow(i); setPendingDeleteIndex(null); }}>削除</button>
-                  </div>
-                ) : (
-                  <button type="button" className="h-10 px-3 border border-red-300 rounded-md bg-red-50 text-red-600 text-sm hover:bg-red-100 transition-colors" onClick={() => setPendingDeleteIndex(i)}>削除</button>
-                )}
-              </div>
-            </div>
-          </div>
-        ))}
+                {/* 利用者名 */}
+                <TableCell>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    placeholder="利用者名を入力"
+                    value={r.name}
+                    onChange={(e) => updateRow(i, 'name', e.target.value)}
+                  />
+                </TableCell>
 
-        <div className="bg-gradient-to-r from-gray-50 to-white p-4 border-t-2 border-gray-100">
-          <button
-            type="button"
-            className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
-            onClick={addBlankRow}
-            aria-label="行を追加（部屋・利用者名）"
-          >
-            <span className="text-lg">➕</span>
-            <span>利用者を追加</span>
-          </button>
-        </div>
-      </div>
-    </section>
+                {/* 障害支援区分 */}
+                <TableCell>
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <FormControl size="small" sx={{ minWidth: 100 }}>
+                      <Select
+                        value={r.kubun ?? ''}
+                        onChange={(e: SelectChangeEvent) => updateRow(i, 'kubun', e.target.value)}
+                        displayEmpty
+                      >
+                        <MenuItem value="">選択</MenuItem>
+                        <MenuItem value="1以下">1以下</MenuItem>
+                        <MenuItem value="2">2</MenuItem>
+                        <MenuItem value="3">3</MenuItem>
+                        <MenuItem value="4">4</MenuItem>
+                        <MenuItem value="5">5</MenuItem>
+                        <MenuItem value="6">6</MenuItem>
+                      </Select>
+                    </FormControl>
+                    <IconButton
+                      size="small"
+                      color="primary"
+                      onClick={() => addKubunRowBelow(i)}
+                      title="区分行を追加"
+                    >
+                      <AddIcon fontSize="small" />
+                    </IconButton>
+                  </Stack>
+                  {isSplitRow(i) && sameKubunAsAbove(i) && (
+                    <Alert severity="error" sx={{ mt: 1, py: 0 }}>
+                      上段と区分が同じです
+                    </Alert>
+                  )}
+                </TableCell>
+
+                {/* 利用日数 */}
+                <TableCell>
+                  <FormControl fullWidth size="small">
+                    <Select
+                      value={r.days ?? ''}
+                      onChange={(e: SelectChangeEvent) => updateRow(i, 'days', e.target.value)}
+                      displayEmpty
+                    >
+                      <MenuItem value="">選択</MenuItem>
+                      {Array.from({ length: prevDays + 1 }).map((_, n) => (
+                        <MenuItem key={n} value={String(n)}>{n}</MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  {isSplitRow(i) && pairMismatch(i) && (
+                    <Alert severity="warning" sx={{ mt: 1, py: 0 }}>
+                      上段との合計が{prevDays}日を超過
+                    </Alert>
+                  )}
+                </TableCell>
+
+                {/* 区分変更日 */}
+                <TableCell>
+                  <FormControl fullWidth size="small">
+                    <Select
+                      value={r.change}
+                      onChange={(e: SelectChangeEvent) => updateRow(i, 'change', e.target.value)}
+                      displayEmpty
+                    >
+                      <MenuItem value="">—</MenuItem>
+                      {Array.from({ length: prevDays }).map((_, n) => (
+                        <MenuItem key={n + 1} value={String(n + 1)}>{n + 1}日</MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </TableCell>
+
+                {/* 削除ボタン */}
+                <TableCell align="center">
+                  <IconButton
+                    size="small"
+                    color="error"
+                    onClick={() => deleteRow(i)}
+                    title="行を削除"
+                  >
+                    <DeleteIcon fontSize="small" />
+                  </IconButton>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      {/* フッター - 行追加ボタン */}
+      <Box sx={{ p: 2, bgcolor: 'grey.50', borderTop: 1, borderColor: 'divider' }}>
+        <Button
+          startIcon={<AddIcon />}
+          onClick={addBlankRow}
+          variant="outlined"
+          size="small"
+        >
+          利用者を追加
+        </Button>
+      </Box>
+    </Paper>
   );
 }
