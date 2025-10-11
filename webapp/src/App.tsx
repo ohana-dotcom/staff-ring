@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { FacilityTable } from './components/FacilityTable';
 import { Header } from './components/Header';
+import { StaffingResult } from './components/StaffingResult';
 import { useGhMeta } from './hooks/useGhMeta';
 import { useResidents } from './hooks/useResidents';
 
@@ -22,6 +23,7 @@ function AppContent() {
   const [calcMonth, setCalcMonth] = useState(next.getMonth() + 1);
   const [facilityRows, setFacilityRows] = useState<Record<string, TableRow[]>>({});
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+  const [showResults, setShowResults] = useState(false);
 
   const { data: ghMetaData, isLoading: isLoadingMeta, error: metaError } = useGhMeta();
 
@@ -50,7 +52,7 @@ function AppContent() {
           } else {
             // デフォルトで1行
             newFacilityRows[key] = [
-              { room: '', name: '', kubun: '2以下', change: '', days: String(residentsData?.prevMonthDays || 31) }
+              { room: '', name: '', kubun: '1以下', change: '', days: String(residentsData?.prevMonthDays || 31) }
             ];
           }
         });
@@ -173,7 +175,7 @@ function AppContent() {
               ];
 
               const rows = facilityRows[key] || [
-                { room: '', name: '', kubun: '2以下', change: '', days: String(prevDays) },
+                { room: '', name: '', kubun: '1以下', change: '', days: String(prevDays) },
               ];
 
               return (
@@ -210,13 +212,65 @@ function AppContent() {
             <button
               type="button"
               className="ml-6 inline-flex items-center gap-2 px-6 py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200"
-              onClick={() => alert('確定処理（未実装）')}
+              onClick={() => {
+                console.log('=== 確定ボタンクリック ===');
+                console.log('showResults (before):', showResults);
+                console.log('facilityRows:', facilityRows);
+                console.log('facilities:', facilities);
+                setShowResults(true);
+                console.log('setShowResults(true) called');
+
+                // 状態更新後の確認用（次のレンダリングサイクルで実行）
+                setTimeout(() => {
+                  console.log('showResults (after timeout):', showResults);
+                }, 100);
+              }}
             >
               <span className="text-lg">✓</span>
               <span>確定する</span>
             </button>
           </div>
         </div>
+
+        {/* 計算結果 */}
+        {(() => {
+          console.log('=== 計算結果レンダリング ===');
+          console.log('showResults:', showResults);
+
+          if (!showResults) {
+            console.log('showResults is false, not rendering results');
+            return null;
+          }
+
+          console.log('Rendering results for facilities:', facilities.length);
+
+          return facilities.map((facility) => {
+            const units = facility.units || [];
+            console.log(`Facility ${facility.id} has ${units.length} units`);
+
+            return units.map((_unit, unitIndex) => {
+              const key = `${facility.id}-${unitIndex}`;
+              const rows = facilityRows[key] || [];
+
+              console.log(`Unit ${key}: ${rows.length} rows`);
+
+              if (rows.length === 0) {
+                console.log(`Skipping ${key} - no rows`);
+                return null;
+              }
+
+              console.log(`Rendering StaffingResult for ${key}`);
+              return (
+                <StaffingResult
+                  key={`result-${key}`}
+                  rows={rows}
+                  prevMonthDays={prevDays}
+                  prevMonthLabel={prevMonthLabel}
+                />
+              );
+            });
+          });
+        })()}
       </main>
     </div>
   );
