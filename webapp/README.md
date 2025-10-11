@@ -1,73 +1,105 @@
-# React + TypeScript + Vite
+# 人員配置計算システム - Webアプリ
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Material-UIを使用したモダンなReactアプリケーション
 
-Currently, two official plugins are available:
+## 特徴
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- ✨ Material Design 3
+- 🎨 洗練されたUI/UX
+- 📱 レスポンシブデザイン
+- 🔄 リアルタイム計算
+- 📊 グラフィカルな結果表示
+- 🎛️ 配分調整スライダー
 
-## React Compiler
+## 技術スタック
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **React 19** - UIライブラリ
+- **Material-UI v7** - コンポーネントライブラリ
+- **TypeScript** - 型安全性
+- **Vite** - 高速ビルドツール
+- **TanStack Query** - データフェッチング
 
-## Expanding the ESLint configuration
+## ローカル開発
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+```bash
+# 依存関係のインストール
+npm install
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+# 開発サーバー起動
+npm run dev
+# http://localhost:5173 でアクセス
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+# ビルド
+npm run build
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+# プレビュー
+npm run preview
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## 環境変数
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+`.env`ファイルを作成:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```env
+VITE_API_BASE_URL=<GASのURL>
+VITE_USE_MOCK=false  # モックデータを使う場合はtrue
 ```
+
+## デプロイ
+
+### Vercel (推奨)
+
+1. [Vercel](https://vercel.com) にアクセス
+2. GitHubでログイン
+3. リポジトリをインポート
+4. 設定:
+   - Root Directory: `webapp`
+   - Framework: Vite
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+5. 環境変数を設定
+6. Deploy!
+
+### 手動デプロイ
+
+```bash
+# ビルド
+npm run build
+
+# distフォルダの内容を任意のホスティングサービスにアップロード
+```
+
+## プロジェクト構成
+
+```
+webapp/
+├── src/
+│   ├── components/     # UIコンポーネント
+│   │   ├── App.tsx
+│   │   ├── FacilityTable.tsx
+│   │   └── StaffingResult.tsx
+│   ├── hooks/          # カスタムフック
+│   │   ├── useGhMeta.ts
+│   │   └── useResidents.ts
+│   ├── mocks/          # モックデータ
+│   │   └── mockData.ts
+│   ├── types/          # TypeScript型定義
+│   │   └── api.ts
+│   └── utils/          # ユーティリティ関数
+│       └── staffingCalc.ts
+├── public/             # 静的ファイル
+├── dist/               # ビルド出力
+└── vercel.json         # Vercel設定
+```
+
+## API連携
+
+バックエンド（GAS）のエンドポイント:
+
+- `GET ?route=api/ghMeta` - 施設メタ情報取得
+- `GET ?route=api/residents&ghId=xxx&year=2024&month=10` - 利用者データ取得
+- `GET ?route=api/calc&ghId=xxx&year=2024&month=10` - 計算実行
+
+## ライセンス
+
+Private

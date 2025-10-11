@@ -25,7 +25,9 @@ if (cssMatch) {
 const jsMatch = html.match(/<script[^>]+src="([^"]+)"[^>]*><\/script>/);
 if (jsMatch) {
   const jsPath = join(distDir, jsMatch[1]);
-  const js = readFileSync(jsPath, 'utf-8');
+  let js = readFileSync(jsPath, 'utf-8');
+  // </script> タグをエスケープ（GASのHTMLパーサー対策）
+  js = js.replace(/<\/script>/gi, '<\\/script>');
   html = html.replace(jsMatch[0], `<script type="module">${js}</script>`);
 }
 
