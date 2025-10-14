@@ -23,8 +23,7 @@ import type { SelectChangeEvent } from '@mui/material/Select';
 import {
   Groups as GroupsIcon,
   Refresh as RefreshIcon,
-  Calculate as CalculateIcon,
-  OpenInNew as OpenInNewIcon
+  Calculate as CalculateIcon
 } from '@mui/icons-material';
 import { FacilityTable } from './components/FacilityTable';
 import { StaffingResult } from './components/StaffingResult';
@@ -224,7 +223,7 @@ function AppContent() {
       {/* メインコンテンツ */}
       <Container maxWidth="xl" sx={{ py: 4, flexGrow: 1 }}>
         <Stack spacing={3}>
-          {/* GH選択リンク */}
+          {/* GH一覧表示 */}
           {facilities.length > 1 && (
             <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
               <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600, mb: 1.5 }}>
@@ -232,18 +231,22 @@ function AppContent() {
               </Typography>
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 {facilities.map((facility) => (
-                  <Button
+                  <Box
                     key={facility.id}
-                    variant={facility.id === firstFacilityId ? 'contained' : 'outlined'}
-                    size="small"
-                    href={facility.url || '#'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    endIcon={<OpenInNewIcon fontSize="small" />}
-                    sx={{ mb: 1 }}
+                    sx={{
+                      px: 2,
+                      py: 0.75,
+                      borderRadius: 1,
+                      bgcolor: 'white',
+                      border: 1,
+                      borderColor: 'divider',
+                      mb: 1
+                    }}
                   >
-                    {facility.name}
-                  </Button>
+                    <Typography variant="body2" color="text.primary">
+                      {facility.name}
+                    </Typography>
+                  </Box>
                 ))}
               </Stack>
             </Paper>
