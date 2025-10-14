@@ -411,50 +411,34 @@ function fetchResidents(ghCode, referenceDate) {
         continue;
       }
 
-      // GH名を正規化（(追加)を除去）
+      // ステップ1: GH名を正規化して、このGHグループの利用者かどうかを判定
       var normalizedGhName = normalizeGhName(ghName);
-      var ghNameTrimmed = String(ghName).trim();
-
-      // ステップ1: GH名が対象GHコードのいずれかのユニット名と一致するかチェック
-      // 正規化後のGH名で比較する（(追加)の有無を区別するため、正規化前も確認）
       var ghNameMatches = false;
-      for (var j = 0; j < relatedUnits.length; j++) {
-        var unitNameTrimmed = String(relatedUnits[j].unitName).trim();
-        var unitNameNormalized = relatedUnits[j].normalizedName;
 
-        // まず完全一致でチェック（(追加)の有無を区別）
-        if (ghNameTrimmed === unitNameTrimmed) {
+      for (var j = 0; j < relatedUnits.length; j++) {
+        var unitNameNormalized = relatedUnits[j].normalizedName;
+        if (normalizedGhName === unitNameNormalized) {
           ghNameMatches = true;
           break;
-        }
-
-        // 完全一致しない場合、正規化後で比較
-        // ただし、利用者管理表のGH名が「(追加)」なしの場合のみ
-        // 正規化後の比較を許可（追加ユニットには入らない）
-        if (normalizedGhName === unitNameNormalized) {
-          // 利用者管理表のGH名に(追加)が含まれていない場合のみマッチを許可
-          var residentHasAdditional = ghNameTrimmed.indexOf('(追加)') !== -1 || ghNameTrimmed.indexOf('（追加）') !== -1;
-          if (!residentHasAdditional) {
-            ghNameMatches = true;
-            break;
-          }
         }
       }
 
       // GH名が一致しない場合はスキップ（異なるGHの利用者は除外）
       if (!ghNameMatches) {
-        Logger.log('GH name mismatch for resident: ' + residentName + ' (GH: ' + ghName + ') - skipping');
+        Logger.log('GH name mismatch for resident: ' + residentName + ' (GH: ' + ghName + ', normalized: ' + normalizedGhName + ') - skipping');
         continue;
       }
 
-      // ステップ2: 部屋番号でユニットを判定
+      // ステップ2: 部屋番号でユニット（本館 or 追加）を判定
       var matchedUnit = findUnitByRoomNumber(roomNumber, relatedUnits);
 
       // マッチするユニットが見つからない場合はスキップ
       if (!matchedUnit) {
-        Logger.log('No matching unit for resident: ' + residentName + ' (room: ' + roomNumber + ', GH: ' + ghName + ')');
+        Logger.log('No matching unit for resident: ' + residentName + ' (room: ' + roomNumber + ', GH: ' + ghName + ') - skipping');
         continue;
       }
+
+      Logger.log('Matched resident: ' + residentName + ' (room: ' + roomNumber + ') to unit: ' + matchedUnit.unitName);
 
       // 区分が空の場合は「1以下」として扱う
       var kubunValue = kubun ? String(kubun) : '1以下';
