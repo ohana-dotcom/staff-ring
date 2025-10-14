@@ -29,10 +29,30 @@ export class ApiClient {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
 
-    const data = await response.json();
+    const rawData = await response.json();
 
-    // GAS側で既に変換済みのデータをそのまま返す
-    return data;
+    // GASから返されるデータ構造: {facilities: [{ghCode, displayName, units: [...]}]}
+    // フロントエンドが期待する構造: {facilities: [{id, name, openingDate, capacity, roomNumbers, units}]}
+    const transformedData: GhMetaResponse = {
+      spreadsheetUrl: rawData.spreadsheetUrl,
+      spreadsheetName: rawData.spreadsheetName,
+      facilities: rawData.facilities.map((facility: any) => {
+        // メインユニット（isAdditional: false）の情報を取得
+        const mainUnit = facility.units?.find((u: any) => !u.isAdditional) || facility.units?.[0];
+
+        return {
+          id: facility.ghCode,
+          name: facility.displayName,
+          url: facility.url || '',
+          openingDate: mainUnit?.openingDate || '',
+          capacity: mainUnit?.capacity || 0,
+          roomNumbers: mainUnit?.roomNumbers || [],
+          units: facility.units || []
+        };
+      })
+    };
+
+    return transformedData;
   }
 
   async fetchCalc(ghId: string, year: number, month: number): Promise<CalcResponse> {
