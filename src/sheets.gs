@@ -292,16 +292,16 @@ function fetchResidents(ghCode, referenceDate) {
     for (var i = 0; i < values.length; i++) {
       var row = values[i];
 
-      // デバッグ：最初の数行で列の内容を確認
-      if (i < 2) {
-        Logger.log('Row ' + (i + DATA_START_ROW) + ' column check:');
-        Logger.log('  row[0] (C列): ' + row[0]);
-        Logger.log('  row[1] (D列): ' + row[1]);
-        Logger.log('  row[2] (E列): ' + row[2]);
-        Logger.log('  row[12] (O列): ' + row[12]);
-        Logger.log('  row[15] (R列): ' + row[15]);
-        Logger.log('  row[16] (S列): ' + row[16]);
-        Logger.log('  row[23] (Z列): ' + row[23]);
+      // デバッグ：全行で列の内容を確認（退居日がある行のみ）
+      if (row[23]) {
+        Logger.log('=== Row ' + (i + DATA_START_ROW) + ' ===');
+        Logger.log('  Name (E列): ' + row[2]);
+        Logger.log('  ExitDate (Z列): ' + row[23] + ' (type: ' + typeof row[23] + ')');
+        if (row[23] instanceof Date) {
+          Logger.log('  ExitDate ISO: ' + row[23].toISOString());
+          Logger.log('  PrevMonthStart: ' + prevMonthStart.toISOString());
+          Logger.log('  Compare: exitDate < prevMonthStart = ' + (row[23] < prevMonthStart));
+        }
       }
 
       // 列インデックス（0-based、C列からの相対位置）
@@ -370,24 +370,42 @@ function fetchResidents(ghCode, referenceDate) {
       var isExitedBeforePrevMonth = false;
 
       if (contractEnd) {
+        var contractEndObj = null;
+
         if (contractEnd instanceof Date) {
-          if (contractEnd < prevMonthStart) {
-            Logger.log('Excluding (contractEnd before prevMonth): ' + residentName + ', contractEnd: ' + contractEnd.toISOString());
+          contractEndObj = contractEnd;
+        } else if (typeof contractEnd === 'string' || typeof contractEnd === 'number') {
+          // 文字列または数値の場合は日付にパース
+          contractEndObj = new Date(contractEnd);
+        }
+
+        if (contractEndObj && !isNaN(contractEndObj.getTime())) {
+          if (contractEndObj < prevMonthStart) {
+            Logger.log('Excluding (contractEnd before prevMonth): ' + residentName + ', contractEnd: ' + contractEndObj.toISOString());
             isExitedBeforePrevMonth = true;
           }
         } else {
-          Logger.log('WARNING: contractEnd is not Date type for ' + residentName + ', type: ' + typeof contractEnd);
+          Logger.log('WARNING: Cannot parse contractEnd for ' + residentName + ', type: ' + typeof contractEnd + ', value: ' + contractEnd);
         }
       }
 
       if (exitDate) {
+        var exitDateObj = null;
+
         if (exitDate instanceof Date) {
-          if (exitDate < prevMonthStart) {
-            Logger.log('Excluding (exitDate before prevMonth): ' + residentName + ', exitDate: ' + exitDate.toISOString());
+          exitDateObj = exitDate;
+        } else if (typeof exitDate === 'string' || typeof exitDate === 'number') {
+          // 文字列または数値の場合は日付にパース
+          exitDateObj = new Date(exitDate);
+        }
+
+        if (exitDateObj && !isNaN(exitDateObj.getTime())) {
+          if (exitDateObj < prevMonthStart) {
+            Logger.log('Excluding (exitDate before prevMonth): ' + residentName + ', exitDate: ' + exitDateObj.toISOString());
             isExitedBeforePrevMonth = true;
           }
         } else {
-          Logger.log('WARNING: exitDate is not Date type for ' + residentName + ', type: ' + typeof exitDate + ', value: ' + exitDate);
+          Logger.log('WARNING: Cannot parse exitDate for ' + residentName + ', type: ' + typeof exitDate + ', value: ' + exitDate);
         }
       }
 
