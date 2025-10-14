@@ -4,32 +4,117 @@
  */
 
 /**
- * getFacilityMeta - GHメタ情報を取得
- * @returns {Array<Object>} 施設情報の配列
+ * getFacilityMeta - GH管理表からGHメタ情報を取得
+ * @returns {Array<Object>} 施設情報の配列（GHコード単位でグルーピング）
  */
 function getFacilityMeta() {
   try {
     // PropertiesServiceから設定を取得
     var properties = PropertiesService.getScriptProperties();
-    var facilityMetaJson = properties.getProperty('FACILITY_META');
+    var managementSpreadsheetId = properties.getProperty('GH_MANAGEMENT_SPREADSHEET_ID');
 
-    if (!facilityMetaJson) {
-      Logger.log('FACILITY_META not found in script properties');
+    if (!managementSpreadsheetId) {
+      Logger.log('GH_MANAGEMENT_SPREADSHEET_ID not found in script properties');
       return [];
     }
 
-    var facilityMeta = JSON.parse(facilityMetaJson);
-    var facilities = [];
+    Logger.log('Fetching GH metadata from spreadsheet: ' + managementSpreadsheetId);
 
-    // オブジェクトを配列に変換
-    for (var ghId in facilityMeta) {
-      if (facilityMeta.hasOwnProperty(ghId)) {
-        var facility = facilityMeta[ghId];
-        facility.id = ghId;
+    // スプレッドシートを開く
+    var ss = SpreadsheetApp.openById(managementSpreadsheetId);
+    var sheet = ss.getSheets()[0]; // 最初のシートを使用
+
+    // データを取得（A2:E から最終行まで）
+    var lastRow = sheet.getLastRow();
+    if (lastRow < 2) {
+      Logger.log('No data found in GH management sheet');
+      return [];
+    }
+
+    var dataRange = sheet.getRange('A2:E' + lastRow);
+    var values = dataRange.getValues();
+
+    // GHコードでグルーピング
+    var ghMap = {};
+
+    for (var i = 0; i < values.length; i++) {
+      var row = values[i];
+      var ghName = row[0];        // A列: GH名
+      var ghCode = row[1];        // B列: GHコード
+      var openingDate = row[2];   // C列: 開所日
+      var capacity = row[3];      // D列: 定員
+      var roomNumbers = row[4];   // E列: 部屋番号一覧
+
+      // 空行をスキップ
+      if (!ghName || !ghCode) {
+        continue;
+      }
+
+      // 開所日をDate型に変換
+      var openingDateStr = '';
+      if (openingDate instanceof Date) {
+        openingDateStr = Utilities.formatDate(openingDate, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+      } else if (openingDate) {
+        openingDateStr = String(openingDate);
+      }
+
+      // 定員を数値に変換
+      var capacityNum = parseInt(capacity) || 0;
+
+      // 部屋番号一覧を配列に変換
+      var roomNumbersArray = [];
+      if (roomNumbers) {
+        var roomNumbersStr = String(roomNumbers).trim();
+        if (roomNumbersStr) {
+          roomNumbersArray = roomNumbersStr.split('/').map(function(r) { return r.trim(); });
+        }
+      }
+
+      // GH名に「（追加）」が含まれているかチェック
+      var isAdditional = ghName.indexOf('（追加）') !== -1 || ghName.indexOf('(追加)') !== -1;
+
+      // ユニット情報を作成
+      var unit = {
+        name: ghName,
+        openingDate: openingDateStr,
+        capacity: capacityNum,
+        isAdditional: isAdditional,
+        roomNumbers: roomNumbersArray
+      };
+
+      // GHコードでグルーピング
+      if (!ghMap[ghCode]) {
+        ghMap[ghCode] = {
+          ghCode: ghCode,
+          displayName: '', // 後で本館の名前で上書き
+          units: []
+        };
+      }
+
+      ghMap[ghCode].units.push(unit);
+
+      // 本館（非追加ユニット）の名前をdisplayNameとして使用
+      if (!isAdditional && !ghMap[ghCode].displayName) {
+        ghMap[ghCode].displayName = ghName;
+      }
+    }
+
+    // 配列に変換
+    var facilities = [];
+    for (var ghCode in ghMap) {
+      if (ghMap.hasOwnProperty(ghCode)) {
+        var facility = ghMap[ghCode];
+
+        // displayNameが設定されていない場合（本館がない場合）は最初のユニット名を使用
+        if (!facility.displayName && facility.units.length > 0) {
+          facility.displayName = facility.units[0].name;
+        }
+
         facilities.push(facility);
       }
     }
 
+    Logger.log('Fetched ' + facilities.length + ' facilities from GH management sheet');
     return facilities;
 
   } catch (error) {
@@ -39,12 +124,111 @@ function getFacilityMeta() {
 }
 
 /**
- * fetchResidents - 利用者マスタから対象GHの在籍者を取得
- * @param {string} ghId - GH ID
- * @param {Date} referenceDate - 参照日（前月末日）
- * @returns {Array<Object>} 利用者情報の配列
+ * getTemplateSpreadsheetId - GHコードに対応するテンプレートスプレッドシートIDを取得
+ * @param {string} ghCode - GHコード（例：gh_nishinari）
+ * @returns {string} スプレッドシートID
  */
-function fetchResidents(ghId, referenceDate) {
+function getTemplateSpreadsheetId(ghCode) {
+  try {
+    var properties = PropertiesService.getScriptProperties();
+
+    // GHコードを大文字に変換してプロパティキーを生成
+    // 例: gh_nishinari → TEMPLATE_SPREADSHEET_GH_NISHINARI
+    var propertyKey = 'TEMPLATE_SPREADSHEET_' + ghCode.toUpperCase().replace(/-/g, '_');
+    var spreadsheetId = properties.getProperty(propertyKey);
+
+    if (!spreadsheetId) {
+      Logger.log('Template spreadsheet ID not found for: ' + ghCode + ' (property: ' + propertyKey + ')');
+      return null;
+    }
+
+    return spreadsheetId;
+
+  } catch (error) {
+    Logger.log('Error in getTemplateSpreadsheetId: ' + error.message);
+    throw new Error('Failed to get template spreadsheet ID: ' + error.message);
+  }
+}
+
+/**
+ * getBaseGhCode - GHコードから基本コードを取得（追加ユニット判定用）
+ * @param {string} ghCode - GHコード（例：gh_nishinari_ex）
+ * @returns {string} 基本コード（例：gh_nishinari）
+ *
+ * 命名規則：
+ * - 本館: gh_nishinari
+ * - 追加: gh_nishinari_ex (または gh_nishinari_additional)
+ */
+function getBaseGhCode(ghCode) {
+  if (!ghCode) return '';
+
+  // _ex または _additional を削除
+  return ghCode.replace(/_ex$/, '').replace(/_additional$/, '');
+}
+
+/**
+ * areRelatedGhs - 2つのGHコードが同じGHグループか判断
+ * @param {string} ghCode1 - GHコード1
+ * @param {string} ghCode2 - GHコード2
+ * @returns {boolean} 同じGHグループならtrue
+ *
+ * 使用例：
+ * areRelatedGhs("gh_nishinari", "gh_nishinari_ex") → true
+ * areRelatedGhs("gh_nishinari", "gh_higashiosaka") → false
+ */
+function areRelatedGhs(ghCode1, ghCode2) {
+  if (!ghCode1 || !ghCode2) return false;
+
+  return getBaseGhCode(ghCode1) === getBaseGhCode(ghCode2);
+}
+
+/**
+ * getAllRelatedGhs - 関連する全GHコードを取得
+ * @param {string} ghCode - GHコード
+ * @returns {Array<string>} 関連GHコードの配列
+ *
+ * 使用例：
+ * getAllRelatedGhs("gh_nishinari") → ["gh_nishinari", "gh_nishinari_ex"]
+ */
+function getAllRelatedGhs(ghCode) {
+  try {
+    var facilities = getFacilityMeta();
+    var baseCode = getBaseGhCode(ghCode);
+    var related = [];
+
+    for (var i = 0; i < facilities.length; i++) {
+      if (getBaseGhCode(facilities[i].ghCode) === baseCode) {
+        related.push(facilities[i].ghCode);
+      }
+    }
+
+    Logger.log('Found ' + related.length + ' related GHs for base code: ' + baseCode);
+    return related;
+
+  } catch (error) {
+    Logger.log('Error in getAllRelatedGhs: ' + error.message);
+    throw new Error('Failed to get related GHs: ' + error.message);
+  }
+}
+
+/**
+ * isAdditionalUnit - GHコードが追加ユニットかどうか判定
+ * @param {string} ghCode - GHコード
+ * @returns {boolean} 追加ユニットならtrue
+ */
+function isAdditionalUnit(ghCode) {
+  if (!ghCode) return false;
+
+  return ghCode.endsWith('_ex') || ghCode.endsWith('_additional');
+}
+
+/**
+ * fetchResidents - 利用者マスタから対象GHの在籍者を取得（全ユニット対応）
+ * @param {string} ghCode - GHコード
+ * @param {Date} referenceDate - 参照日（前月末日）
+ * @returns {Array<Object>} 利用者情報の配列（unitName を含む）
+ */
+function fetchResidents(ghCode, referenceDate) {
   try {
     // スプレッドシートIDをPropertiesから取得
     var properties = PropertiesService.getScriptProperties();
@@ -56,17 +240,24 @@ function fetchResidents(ghId, referenceDate) {
     var SHEET_NAME = '利用者管理';
     var DATA_START_ROW = 7; // 行6がヘッダー、データは行7から
 
-    Logger.log('Fetching residents for ghId: ' + ghId + ', referenceDate: ' + referenceDate);
+    Logger.log('Fetching residents for ghCode: ' + ghCode + ', referenceDate: ' + referenceDate);
 
-    // GHメタ情報を取得してGH名を確認
-    var facilityMetaJson = properties.getProperty('FACILITY_META');
-    if (!facilityMetaJson) {
-      throw new Error('FACILITY_META not found. Please run setupConfig() first.');
+    // 前月の開始日を計算（referenceDate = 前月末日）
+    var prevMonthStart = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1);
+
+    // GH管理表からGH情報を取得
+    var facilities = getFacilityMeta();
+    var targetFacility = null;
+
+    for (var i = 0; i < facilities.length; i++) {
+      if (facilities[i].ghCode === ghCode) {
+        targetFacility = facilities[i];
+        break;
+      }
     }
-    var facilityMeta = JSON.parse(facilityMetaJson);
-    var facilityInfo = facilityMeta[ghId];
-    if (!facilityInfo) {
-      throw new Error('Facility not found: ' + ghId);
+
+    if (!targetFacility) {
+      throw new Error('Facility not found: ' + ghCode);
     }
 
     // スプレッドシートを開く
@@ -87,27 +278,80 @@ function fetchResidents(ghId, referenceDate) {
     var values = dataRange.getValues();
 
     var residents = [];
-    var targetGhName = facilityInfo.name;
+
+    // 全ユニット名と部屋番号のマッピングを作成
+    var unitMappings = [];
+    for (var i = 0; i < targetFacility.units.length; i++) {
+      var unit = targetFacility.units[i];
+      unitMappings.push({
+        name: unit.name,
+        roomNumbers: unit.roomNumbers || []
+      });
+    }
 
     for (var i = 0; i < values.length; i++) {
       var row = values[i];
 
-      // 列インデックス（0-based）
+      // デバッグ：最初の数行で列の内容を確認
+      if (i < 2) {
+        Logger.log('Row ' + (i + DATA_START_ROW) + ' column check:');
+        Logger.log('  row[0] (C列): ' + row[0]);
+        Logger.log('  row[1] (D列): ' + row[1]);
+        Logger.log('  row[2] (E列): ' + row[2]);
+        Logger.log('  row[12] (O列): ' + row[12]);
+        Logger.log('  row[15] (R列): ' + row[15]);
+        Logger.log('  row[16] (S列): ' + row[16]);
+        Logger.log('  row[23] (Z列): ' + row[23]);
+      }
+
+      // 列インデックス（0-based、C列からの相対位置）
       var ghName = row[0];          // C列: GH名
       var roomNumber = row[1];      // D列: 部屋番号
       var residentName = row[2];    // E列: 居住者名
-      var kubun = row[12];          // O列: 区分
-      var contractStart = row[15];  // R列: 契約開始
-      var contractEnd = row[16];    // S列: 契約解除
-      var exitDate = row[23];       // Z列: 退所日
+      var kubun = row[12];          // O列: 区分（C列から12列目）
+      var contractStart = row[15];  // R列: 契約開始（C列から15列目）
+      var contractEnd = row[16];    // S列: 契約解除（C列から16列目）
+      var exitDate = row[23];       // Z列: 退所日（C列から23列目）
 
       // 空行をスキップ
       if (!ghName && !residentName) {
         continue;
       }
 
-      // GH名でフィルタ
-      if (ghName !== targetGhName) {
+      // デバッグ：退居日の確認
+      if (exitDate) {
+        Logger.log('Resident: ' + residentName + ', exitDate: ' + exitDate + ', type: ' + typeof exitDate + ', isDate: ' + (exitDate instanceof Date));
+        if (exitDate instanceof Date) {
+          Logger.log('  exitDate details: ' + exitDate.toISOString() + ', prevMonthStart: ' + prevMonthStart.toISOString());
+        }
+      }
+
+      // 部屋番号からユニットを判定（優先）
+      var matchedUnitName = null;
+      var roomNumberStr = String(roomNumber).trim();
+
+      for (var j = 0; j < unitMappings.length; j++) {
+        var mapping = unitMappings[j];
+
+        // 部屋番号で判定
+        if (roomNumberStr && mapping.roomNumbers.length > 0) {
+          for (var k = 0; k < mapping.roomNumbers.length; k++) {
+            if (roomNumberStr === mapping.roomNumbers[k]) {
+              matchedUnitName = mapping.name;
+              break;
+            }
+          }
+          if (matchedUnitName) break;
+        }
+
+        // 部屋番号での判定ができなかった場合はGH名で判定（フォールバック）
+        if (!matchedUnitName && ghName === mapping.name) {
+          matchedUnitName = mapping.name;
+          break;
+        }
+      }
+
+      if (!matchedUnitName) {
         continue;
       }
 
@@ -121,16 +365,33 @@ function fetchResidents(ghId, referenceDate) {
         continue;
       }
 
-      // 退居済み判定：契約解除または退所日が参照日以前の場合は除外
-      var isExited = false;
-      if (contractEnd && contractEnd instanceof Date && contractEnd <= referenceDate) {
-        isExited = true;
-      }
-      if (exitDate && exitDate instanceof Date && exitDate <= referenceDate) {
-        isExited = true;
+      // 退居済み判定：契約解除または退所日が前月開始日より前の場合は除外
+      // 前月内に退居した場合は含める（日数計算は呼び出し側で行う）
+      var isExitedBeforePrevMonth = false;
+
+      if (contractEnd) {
+        if (contractEnd instanceof Date) {
+          if (contractEnd < prevMonthStart) {
+            Logger.log('Excluding (contractEnd before prevMonth): ' + residentName + ', contractEnd: ' + contractEnd.toISOString());
+            isExitedBeforePrevMonth = true;
+          }
+        } else {
+          Logger.log('WARNING: contractEnd is not Date type for ' + residentName + ', type: ' + typeof contractEnd);
+        }
       }
 
-      if (isExited) {
+      if (exitDate) {
+        if (exitDate instanceof Date) {
+          if (exitDate < prevMonthStart) {
+            Logger.log('Excluding (exitDate before prevMonth): ' + residentName + ', exitDate: ' + exitDate.toISOString());
+            isExitedBeforePrevMonth = true;
+          }
+        } else {
+          Logger.log('WARNING: exitDate is not Date type for ' + residentName + ', type: ' + typeof exitDate + ', value: ' + exitDate);
+        }
+      }
+
+      if (isExitedBeforePrevMonth) {
         continue;
       }
 
@@ -139,7 +400,7 @@ function fetchResidents(ghId, referenceDate) {
 
       // 利用者情報を追加
       residents.push({
-        ghName: ghName,
+        unitName: matchedUnitName,
         room: String(roomNumber),
         name: residentName,
         kubun: kubunValue,
@@ -149,7 +410,7 @@ function fetchResidents(ghId, referenceDate) {
       });
     }
 
-    Logger.log('Found ' + residents.length + ' residents for ' + targetGhName);
+    Logger.log('Found ' + residents.length + ' residents for ' + ghCode);
     return residents;
 
   } catch (error) {

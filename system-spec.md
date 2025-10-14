@@ -124,7 +124,41 @@
 - 9 行構成（ヘッダー・区分6行・合計）。ブロック終端に 1 行空白。
 - 12 室分繰り返す（2号室は行 37 から開始、同様処理）。
 
-### 3.3 GH メタ情報
+### 3.3 GH 管理表（スプレッドシート）
+- 参照 URL: （別途指定）
+- データ開始セル: `A2`。ヘッダーは行 1。列構成は以下表のとおり。
+
+| 列 | 項目名 | 説明 | 型 | 必須 | 備考 |
+| --- | --- | --- | --- | --- | --- |
+| A | GH名 | GH の表示名。増床時は末尾に「（追加）」を付ける。 | 文字列 | ◯ | 例：ONE GROUP HOME 西成、ONE GROUP HOME 西成（追加） |
+| B | GHコード | GH を一意に識別するコード。本館と追加ユニットで同一。 | 文字列 | ◯ | 例：gh_west。同じGHコードの行は同一GHの異なるユニット。 |
+| C | 開所日 | ユニットの開所日。 | 日付 | ◯ | 増床ユニットの場合は追加開所日。 |
+| D | 定員 | ユニットの定員。 | 数値 | ◯ | 増床の場合は追加された定員のみ。 |
+| E | 部屋番号一覧 | ユニットに属する部屋番号の一覧。/ 区切りで複数指定。 | 文字列 | △ | 例：402/403/408/502。利用者マスタの部屋番号と照合してユニット判定に使用。 |
+
+**GAS 取得ルール**
+1. 範囲 `A2:E` を配列で取得。空行（A〜E が全部空）を除外。
+2. GHコードでグルーピング：
+   - 同一 GHコード の行をグループ化し、1つの GH エンティティとして扱う。
+   - GH名に「（追加）」が含まれる行は追加ユニット（増床）として識別。
+3. 部屋番号のパース：
+   - E列の文字列を `/` で分割し、前後の空白をトリムして配列化。
+   - 例：`"402/403/408/502"` → `["402", "403", "408", "502"]`
+   - 空文字列や空白のみのエントリは除外。
+   - パース結果は各ユニットの `roomNumbers` プロパティに格納。
+4. GH エンティティの構成：
+   - **本館**：GH名に「（追加）」が含まれない最初の行。
+   - **追加ユニット**：GH名に「（追加）」が含まれる行（複数可）。
+   - 各ユニットは個別の `openingDate`、`capacity`、`roomNumbers` を持つ。
+5. テンプレートファイル ID：
+   - 各 GHコード に対応するスプレッドシート ID は、Apps Script Properties に `TEMPLATE_SPREADSHEET_{GHコード}` の形式で登録。
+   - 例：`TEMPLATE_SPREADSHEET_gh_west`
+
+**処理分離の原則**
+- **利用者実績の確定・スプシ記入**：各ユニット（本館 / 追加）ごとに個別に処理し、それぞれのテンプレートシートの該当セクションに保存。
+- **人員配置時間の計算**：各ユニットごとに個別に計算（パターン判定・平均人数算出）し、最終的に同一 GH の全ユニットを合算して画面表示。
+- **画面表示**：GHコード単位で表示し、各ユニットの内訳と合算結果を併記。
+
 ### 3.4 前年度確定平均の参照セル
 - 年度シートには区分集計テーブルの行16（合計行）のS列に年度平均利用人数が自動計算される。
 - パターン④（年度経験済み）では、**S16セル**の値をその年度の平均利用人数として採用し、12か月間の計算で固定値として扱う。
@@ -137,15 +171,10 @@
   - O16/Q16で年間平均利用人数を算出し、小数第2位で切り上げ
 - GAS側のfetchTemplateData()は**S16セル**の値（数式の計算結果）をそのまま読み取る。
 
-- 画面左上**設定例**: `src/setup.gs` の `setupConfig()` で `FACILITY_META` とテンプレートIDをスクリプトプロパティに登録しており、`gh_west` の基本設定（名称・開所日・定員・部屋一覧・追加ユニット）がサンプルとして含まれている。実環境ではここに各GHのメタ情報を追加・更新する。
-の GH セレクタに表示する情報は以下。設定ファイル（Apps Script Properties など）で管理する。
-  - GH ID（英数字）
-  - 表示名（例：ONE GROUP HOME 西成）
-  - 開所日 (`openingDate`)
-  - 定員 (`capacity`)
-  - 対象テンプレートファイル ID（Google ドライブのスプレッドシート ID）
-  - 追加ユニット情報（`[{name, openingDate, capacity}]`）
-  - 部屋番号リスト（`["402","403",...]`）
+**GH管理表との連携**
+- GH管理表から取得した GHコード / GH名 / 開所日 / 定員 の情報を元に、GH セレクタに表示する選択肢を動的生成。
+- `src/setup.gs` の `setupConfig()` で `GH_MANAGEMENT_SPREADSHEET_ID` を登録し、GH管理表のスプレッドシート ID を指定。
+- テンプレートファイル ID は、Apps Script Properties に `TEMPLATE_SPREADSHEET_{GHコード}` の形式で登録（例：`TEMPLATE_SPREADSHEET_gh_west`）。
 
 ## 4. ビジネスルール
 ### 4.1 平均利用人数の 4 パターン
@@ -168,9 +197,18 @@
 - 集計期間における月日数はテンプレートシートのC8:N8に設定された自動計算式により、うるう年を含む正確な日数が取得される（詳細は3.2(1)参照）。GAS側はこの値をそのまま読み取る。
 - 直近6か月・12か月の実績を取得する際は、対象月から遡って必要な月数ぶん年度シートを跨ぎながら読み込む。例えば 2025/06 の計算では `2025年度` シート（4〜6月）と `2024年度` シート（12〜3月）を連結して合計値を求める。
 - シート名は `YYYY年度` の命名規則とし、GAS側で対象年月から参照シートを決定する。テンプレート側に追加の集約シートを用意する必要はない。
-
 - 区分別延べ人数はテンプレの月別入力値を合計し算出。
-- パターン判定は追加ユニット（増床）単位で個別に行い、結果を合算。
+
+**追加ユニット（増床）の処理**
+- パターン判定は**ユニット単位**で個別に実行：
+  - 本館と追加ユニットは開所日が異なるため、それぞれ独立してパターン①〜④を判定。
+  - 例：本館がパターン④（年度経験済み）でも、追加ユニットはパターン①（開所から半年以内）となる場合がある。
+- 平均利用人数の計算も**ユニット単位**で個別に算出：
+  - 各ユニットの区分別平均人数と合計平均人数を独立して計算。
+- 人員配置時間の計算：
+  - 各ユニットの平均利用人数から世話人 / 生活支援員 / 加算の週時間を個別に算出。
+  - **最終表示時に同一 GHコード の全ユニットを合算**し、GH 全体の配置時間として表示。
+  - 画面上では、本館と追加ユニットの内訳も併記（オプション）。
 
 ### 4.2 月途中の区分変更・入退去
 - 入退去（契約開始・契約解除）の日数計算:
@@ -244,22 +282,34 @@
   - `doGet(e)`: `e.parameter.route` が存在しない場合は HTML を返す。`route=api/...` の場合は JSON を返却。
   - JSON 応答は `ContentService.createTextOutput(JSON.stringify(payload)).setMimeType(ContentService.MimeType.JSON)`。
 - `sheets.gs`
-  - `getFacilityMeta()` : GAS Properties で管理する JSON を返す。例:
-    ```json
-    {
-      "gh_west": {
-        "name": "ONE GROUP HOME 西成",
-        "openingDate": "2024-04-01",
-        "capacity": 4,
-        "templateSpreadsheetId": "...",
-        "roomNumbers": ["402","403","408","502","401","501","508"],
+  - `getFacilityMeta()` : GH管理表スプレッドシートから GH 情報を取得し、GHコード単位でグルーピング。戻り値の配列形式は以下:
+    ```javascript
+    [
+      {
+        "ghCode": "gh_west",
         "units": [
-          {"name": "ONE GROUP HOME 西成（追加）", "openingDate": "2025-03-01", "capacity": 2}
+          {
+            "name": "ONE GROUP HOME 西成",
+            "openingDate": "2024-04-01",
+            "capacity": 4,
+            "isAdditional": false
+          },
+          {
+            "name": "ONE GROUP HOME 西成（追加）",
+            "openingDate": "2025-03-01",
+            "capacity": 2,
+            "isAdditional": true
+          }
         ]
       }
-    }
+    ]
     ```
-  - `fetchResidents(ghId, referenceDate)` : 利用者マスタから対象 GH の在籍者を抽出。`referenceDate` は前月末日。
+  - `getTemplateSpreadsheetId(ghCode)` : Apps Script Properties から `TEMPLATE_SPREADSHEET_{ghCode}` 形式でテンプレート ID を取得。
+  - `fetchResidents(ghCode, referenceDate)` : 利用者マスタから対象 GH の在籍者を抽出。`referenceDate` は前月末日。
+    - ユニット判定ロジック：
+      1. **優先度1**：部屋番号で照合。GH管理表の E列に登録された部屋番号一覧と、利用者マスタの部屋番号（B列）を照合。
+      2. **フォールバック**：部屋番号でマッチしない場合は、利用者マスタの GH名（C列）と GH管理表の GH名（A列）で照合。
+    - 各レコードに `unitName` プロパティを追加し、判定されたユニット名を格納。
   - `fetchTemplateData(spreadsheetId, fiscalYear)` : 年度シートから月次延べ人数を取得。
 - `calc.gs`
   - `determinePattern(openingDate, targetMonth)` : 上記 4 パターンの判定を返す。
@@ -270,44 +320,45 @@
 
 ### 6.3 API 契約
 - **GET `/api/ghMeta`**
+  - 説明: GH管理表から全GH情報を取得。
   - レスポンス例:
     ```json
     {
       "facilities": [
         {
-          "id": "gh_west",
-          "name": "ONE GROUP HOME 西成",
-          "openingDate": "2024-04-01",
-          "capacity": 4,
-          "roomNumbers": ["402","403","408","502","401","501","508"],
+          "ghCode": "gh_west",
+          "displayName": "ONE GROUP HOME 西成",
           "units": [
-            {"name": "ONE GROUP HOME 西成（追加）", "openingDate": "2025-03-01", "capacity": 2}
+            {
+              "name": "ONE GROUP HOME 西成",
+              "openingDate": "2024-04-01",
+              "capacity": 4,
+              "isAdditional": false,
+              "roomNumbers": ["402", "403", "408", "502"]
+            },
+            {
+              "name": "ONE GROUP HOME 西成（追加）",
+              "openingDate": "2025-03-01",
+              "capacity": 2,
+              "isAdditional": true,
+              "roomNumbers": ["501", "508"]
+            }
           ]
         }
       ]
     }
     ```
+  - `displayName` は本館（最初の非追加ユニット）の名称を使用。
 
-- **GET `/api/calc?ghId=gh_west&year=2025&month=7`**
-  - 入力: `ghId`（必須）、`year`（西暦）、`month`（1〜12）。
+- **GET `/api/calc?ghCode=gh_west&year=2025&month=7`**
+  - 入力: `ghCode`（必須、GHコード）、`year`（西暦）、`month`（1〜12）。
+  - 出力構造: 同一GHコードの全ユニットを個別計算し、合算結果を返す。
   - 出力（例）:
     ```json
     {
       "facility": {
-        "id": "gh_west",
-        "name": "ONE GROUP HOME 西成",
-        "units": [
-          {
-            "name": "本館",
-            "openingDate": "2024-04-01",
-            "capacity": 4
-          },
-          {
-            "name": "本館（追加）",
-            "openingDate": "2025-03-01",
-            "capacity": 2
-          }
-        ]
+        "ghCode": "gh_west",
+        "displayName": "ONE GROUP HOME 西成"
       },
       "targetMonth": "2025-07",
       "prevMonth": {
@@ -315,45 +366,57 @@
         "month": 6,
         "days": 30
       },
-      "inputRows": [
+      "unitResults": [
         {
-          "facilityUnit": "本館",
-          "room": "402",
-          "residentName": "田中 太郎",
-          "kubun": "2以下",
-          "days": 30,
-          "changeDate": "",
-          "errors": []
+          "unitName": "ONE GROUP HOME 西成",
+          "openingDate": "2024-04-01",
+          "capacity": 4,
+          "isAdditional": false,
+          "pattern": 4,
+          "patternLabel": "④ 前年度確定値",
+          "average": {
+            "byKubun": {
+              "1以下": 1.00,
+              "2": 1.50,
+              "3": 0.50,
+              "4": 0.00,
+              "5": 0.00,
+              "6": 0.00
+            },
+            "total": 3.00
+          },
+          "staffHours": {
+            "sewanin": 20.0,
+            "seikatsu": 3.3,
+            "kasanTotal": 10.0
+          }
         },
         {
-          "facilityUnit": "本館",
-          "room": "402",
-          "residentName": "田中 太郎",
-          "kubun": "3",
-          "days": 0,
-          "changeDate": "15",
-          "errors": ["区分変更行の区分が重複"]
+          "unitName": "ONE GROUP HOME 西成（追加）",
+          "openingDate": "2025-03-01",
+          "capacity": 2,
+          "isAdditional": true,
+          "pattern": 1,
+          "patternLabel": "① 開所から半年以内（定員×0.9）",
+          "average": {
+            "byKubun": {
+              "1以下": 0.20,
+              "2": 0.30,
+              "3": 0.00,
+              "4": 0.10,
+              "5": 0.00,
+              "6": 0.00
+            },
+            "total": 0.60
+          },
+          "staffHours": {
+            "sewanin": 4.0,
+            "seikatsu": 0.7,
+            "kasanTotal": 2.0
+          }
         }
       ],
-      "average": {
-        "pattern": 2,
-        "patternLabel": "② 直近6か月実績",
-        "period": {
-          "from": "2025-01-01",
-          "to": "2025-06-30",
-          "days": 181
-        },
-        "byKubun": {
-          "1以下": 1.20,
-          "2": 1.80,
-          "3": 0.50,
-          "4": 0.10,
-          "5": 0.00,
-          "6": 0.00
-        },
-        "total": 3.60
-      },
-      "staffHours": {
+      "totalStaffHours": {
         "sewanin": 24.0,
         "seikatsu": 4.0,
         "kasanTotal": 12.0,
@@ -362,61 +425,146 @@
           "seikatsu": 12.0,
           "status": "OK"
         }
-      }
+      },
+      "inputRows": [
+        {
+          "unitName": "ONE GROUP HOME 西成",
+          "room": "402",
+          "residentName": "田中 太郎",
+          "kubun": "2",
+          "days": 30,
+          "changeDate": "",
+          "errors": []
+        }
+      ]
     }
     ```
+  - `unitResults`: 各ユニットの個別計算結果（パターン判定・平均人数・人員配置時間）。
+  - `totalStaffHours`: 全ユニットを合算した最終的な人員配置時間。
+  - `inputRows`: 前月の利用者実績入力データ（全ユニット統合）。
   - エラー時: 400 (パラメータ不正), 404 (GH 未設定 or シート未発見), 500 (内部エラー)。
 
-- **GET `/api/saveResults?ghId=gh_west&targetYear=2025&targetMonth=11&results={JSON}`**
+- **GET `/api/saveResults?ghCode=gh_west&targetYear=2025&targetMonth=11&results={JSON}`**
   - 入力:
-    - `ghId`（必須）: GH ID
+    - `ghCode`（必須）: GHコード
     - `targetYear`（必須）: 対象年（西暦）
     - `targetMonth`（必須）: 対象月（1〜12）
     - `results`（必須）: 計算結果のJSON文字列（URLエンコード済み）
-  - results構造（例）:
+  - results構造: ユニット別の保存データと合算結果を含む。
     ```json
     {
-      "average": {
-        "byKubun": {
-          "1以下": 155,
-          "2": 62,
-          "3": 93,
-          "4": 0,
-          "5": 0,
-          "6": 0
+      "unitResults": [
+        {
+          "unitName": "ONE GROUP HOME 西成",
+          "isAdditional": false,
+          "average": {
+            "byKubun": {
+              "1以下": 120,
+              "2": 50,
+              "3": 80,
+              "4": 0,
+              "5": 0,
+              "6": 0
+            },
+            "total": 8.33
+          },
+          "staffHours": {
+            "sewanin": 55.5,
+            "seikatsu": 11.1,
+            "kasanTotal": 27.8
+          }
         },
-        "total": 10
-      },
-      "staffHours": {
-        "sewanin": 66.7,
+        {
+          "unitName": "ONE GROUP HOME 西成（追加）",
+          "isAdditional": true,
+          "average": {
+            "byKubun": {
+              "1以下": 35,
+              "2": 12,
+              "3": 13,
+              "4": 0,
+              "5": 0,
+              "6": 0
+            },
+            "total": 2.00
+          },
+          "staffHours": {
+            "sewanin": 13.3,
+            "seikatsu": 2.2,
+            "kasanTotal": 6.7
+          }
+        }
+      ],
+      "totalStaffHours": {
+        "sewanin": 68.8,
         "seikatsu": 13.3,
-        "kasanTotal": 33.3
+        "kasanTotal": 34.5
       },
       "allocation": {
-        "sewanin": 16.65,
-        "seikatsu": 16.65
+        "sewanin": 17.25,
+        "seikatsu": 17.25
       }
     }
     ```
+  - 保存処理: ユニットごとに対応するテンプレートシートの部屋別明細ブロックに保存。
   - 出力（例）:
     ```json
     {
       "success": true,
-      "spreadsheetId": "1mLNQ1n4qtRCo7HgCkYTvbXLaRdVNjw8R7PHzSqKH-Nk",
-      "sheetName": "2025年度",
-      "savedAt": "2025-10-11T19:23:26.756Z"
+      "savedUnits": [
+        {
+          "unitName": "ONE GROUP HOME 西成",
+          "spreadsheetId": "1mLNQ1n4qtRCo7HgCkYTvbXLaRdVNjw8R7PHzSqKH-Nk",
+          "sheetName": "2025年度",
+          "savedAt": "2025-10-11T19:23:26.756Z"
+        },
+        {
+          "unitName": "ONE GROUP HOME 西成（追加）",
+          "spreadsheetId": "1mLNQ1n4qtRCo7HgCkYTvbXLaRdVNjw8R7PHzSqKH-Nk",
+          "sheetName": "2025年度",
+          "savedAt": "2025-10-11T19:23:26.780Z"
+        }
+      ]
     }
     ```
-  - 保存先:
+  - 保存先（各ユニット）:
     - 年度シートの該当月列（4月=C列、5月=D列、...、3月=N列）
-    - 行10-15: 区分別延べ人数（区分1以下、2、3、4、5、6）
-    - 行16: 合計平均利用人数
-    - 行19: 世話人配置時間
-    - 行20: 生活支援員配置時間
-    - 行21: 加算配置時間
-    - 行22: 加算配分（世話人）
-    - 行23: 加算配分（生活支援員）
+    - 区分集計テーブル行10-15: 区分別延べ人数（区分1以下、2、3、4、5、6）
+    - 該当する部屋別明細ブロックにユニット固有データを保存
   - エラー時: 400 (パラメータ不正), 404 (スプレッドシート未設定), 500 (保存失敗)。
+
+- **GET `/api/residents?ghCode=gh_west&year=2025&month=7`**
+  - 説明: 前月の利用者実績入力データを取得（初期表示用）。
+  - 入力: `ghCode`（必須）、`year`（西暦）、`month`（1〜12）。
+  - 出力（例）:
+    ```json
+    {
+      "ghCode": "gh_west",
+      "targetMonth": "2025-07",
+      "prevMonthDays": 30,
+      "residents": [
+        {
+          "unitName": "ONE GROUP HOME 西成",
+          "room": "402",
+          "name": "田中 太郎",
+          "kubun": "2",
+          "days": "30",
+          "change": ""
+        },
+        {
+          "unitName": "ONE GROUP HOME 西成（追加）",
+          "room": "501",
+          "name": "佐藤 花子",
+          "kubun": "3",
+          "days": "15",
+          "change": ""
+        }
+      ]
+    }
+    ```
+  - `days`: 在籍日数を自動計算（契約開始・契約解除を考慮）。
+  - `kubun`: 利用者マスタの区分を正規化（「区分２」→「2」、空欄→「1以下」）。
+  - エラー時: 400 (パラメータ不正), 404 (GH 未設定), 500 (内部エラー)。
 
 ## 7. フロントエンド実装要件
 ### 7.1 技術スタック
@@ -449,18 +597,30 @@
 | ERR_NO_DATA | 「利用実績が取得できません」 | マスタ又はテンプレからデータ取得不能 | GH 設定を確認 |
 
 ## 9. デプロイ・設定手順（初期リリース）
-1. Google Apps Script プロジェクトを作成し、`clasp` またはエディタで本仕様のファイル構成を作成。
-2. プロパティサービスに以下を登録:
-   - `FACILITY_META` : 上記 JSON。
-   - `SERVICE_ACCOUNT` 等の認証情報（必要に応じて）。
-3. `templates/平均利用人数計算表_新テンプレ.xlsx` を Google スプレッドシートにアップロードし、各 GH 用に複製。シート名を年度名に変更。
-  - `setupConfig()` を実行して `FACILITY_META`（GH メタ情報）と各テンプレートID (`TEMPLATE_SPREADSHEET_{GH_ID}`) を登録する。登録済みのサンプルは `src/setup.gs` を参照。
-4. 公開: `Publish > Deploy as web app > Execute as: Me, Who has access: Anyone with the link`。
-5. React バンドルを `ui/index.html` に埋め込む。Tailwind CSS は `@apply` 用にビルド。
+1. **Google Apps Script プロジェクトを作成**し、`clasp` またはエディタで本仕様のファイル構成を作成。
+2. **GH管理表スプレッドシートを作成**:
+   - A列: GH名、B列: GHコード、C列: 開所日、D列: 定員
+   - 1行目はヘッダー、2行目以降にデータを入力
+   - 増床ユニットはGH名の末尾に「（追加）」を付け、GHコードは本館と同一にする
+3. **プロパティサービスに以下を登録**（`src/setup.gs` の `setupConfig()` を実行）:
+   - `GH_MANAGEMENT_SPREADSHEET_ID` : GH管理表のスプレッドシート ID
+   - `RESIDENT_MASTER_SPREADSHEET_ID` : 利用者マスタのスプレッドシート ID
+   - `TEMPLATE_SPREADSHEET_{GHコード}` : 各GH用テンプレートのスプレッドシート ID（例: `TEMPLATE_SPREADSHEET_gh_west`）
+   - `SERVICE_ACCOUNT` 等の認証情報（必要に応じて）
+4. **テンプレートシートを各GHごとに作成**:
+   - `templates/平均利用人数計算表_新テンプレ.xlsx` を Google スプレッドシートにアップロード
+   - 各 GH 用に複製し、年度シート（例: `2024年度`, `2025年度`）を作成
+   - 各GHコードに対応するテンプレート ID を Apps Script Properties に登録
+5. **公開**: `Publish > Deploy as web app > Execute as: Me, Who has access: Anyone with the link`
+6. **React バンドルのビルドとデプロイ**:
+   - `cd webapp && npm run build:gas` でGAS用HTMLを生成
+   - `clasp push` で GAS 環境にデプロイ
 
 ## 10. 受け入れテスト観点
 1. **正常系**
    - 各パターン①〜④が正しく判定されるか（想定GHを用意）。
+   - **ユニット別計算**: 本館と追加ユニットが個別にパターン判定・平均人数算出されるか。
+   - **合算計算**: 同一GHコードの全ユニットの人員配置時間が正しく合算されるか。
    - 区分別平均・合計平均・週時間がテンプレ手計算と一致するか。
    - 加算配分を変更するとチェックが即時更新されるか。
 2. **異常系**
@@ -469,7 +629,11 @@
    - サービスアカウント権限不足でエラーが発生した場合、ユーザーフレンドリーなメッセージを表示。
 3. **UI**
    - 行追加／削除が正しく動作し、日数初期値が設定されるか。
+   - ユニット別の計算結果と合算結果が画面上で区別して表示されるか。
    - モバイル／タブレットサイズでも主要 UI が崩れないか（レスポンシブ確認）。
+4. **データ保存**
+   - ユニット別にスプレッドシートの該当セクションに正しく保存されるか。
+   - 複数ユニットのGHで、各ユニットの保存が正しく分離されているか。
 
 ## 11. 今後の開発候補
 1. 保存履歴の表示（いつ、誰が保存したかの記録）。

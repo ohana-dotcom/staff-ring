@@ -68,33 +68,20 @@ function apiGetGhMeta() {
 
 /**
  * apiGetResidents - 利用者マスタから対象GHの在籍者を取得
- * @param {Object} params - リクエストパラメータ (ghId, year, month)
+ * @param {Object} params - リクエストパラメータ (ghCode, year, month)
  * @returns {TextOutput} JSON応答
  */
 function apiGetResidents(params) {
   try {
-    var ghId = params.ghId;
+    var ghCode = params.ghCode;
     var yearNum = parseInt(params.year);
     var monthNum = parseInt(params.month);
 
     // パラメータ検証
-    if (!ghId || !yearNum || !monthNum || monthNum < 1 || monthNum > 12) {
+    if (!ghCode || !yearNum || !monthNum || monthNum < 1 || monthNum > 12) {
       return createJsonResponse({
-        error: 'Invalid parameters: ghId, year, month required'
+        error: 'Invalid parameters: ghCode, year, month required'
       }, 400);
-    }
-
-    // GHメタ情報を取得
-    var properties = PropertiesService.getScriptProperties();
-    var facilityMetaJson = properties.getProperty('FACILITY_META');
-    if (!facilityMetaJson) {
-      return createJsonResponse({ error: 'FACILITY_META not configured' }, 404);
-    }
-
-    var facilityMeta = JSON.parse(facilityMetaJson);
-    var facility = facilityMeta[ghId];
-    if (!facility) {
-      return createJsonResponse({ error: 'Facility not found: ' + ghId }, 404);
     }
 
     // 前月末を計算
@@ -102,7 +89,7 @@ function apiGetResidents(params) {
     var prevMonthDays = prevMonthEnd.getDate();
 
     // 利用者情報を取得
-    var residents = fetchResidents(ghId, prevMonthEnd);
+    var residents = fetchResidents(ghCode, prevMonthEnd);
 
     // レスポンスデータを整形
     var residentRows = [];
@@ -129,8 +116,8 @@ function apiGetResidents(params) {
         var exitDateObj = new Date(r.exitDate);
 
         if (exitDateObj >= prevMonthStart && exitDateObj <= prevMonthEnd) {
-          // 前月内での退去：利用日数 = 退去日 - 前月初日 + 1
-          var daysUntilExit = Math.ceil((exitDateObj - prevMonthStart) / (1000 * 60 * 60 * 24)) + 1;
+          // 前月内での退去：利用日数 = 1日から退去日までの日数
+          var daysUntilExit = exitDateObj.getDate(); // 退去日の日（1-31）
 
           // 入居日と退去日の両方がある場合は、小さい方を採用
           daysInMonth = Math.min(daysInMonth, daysUntilExit);
@@ -142,7 +129,8 @@ function apiGetResidents(params) {
         var contractEndDate = new Date(r.contractEnd);
 
         if (contractEndDate >= prevMonthStart && contractEndDate <= prevMonthEnd) {
-          var daysUntilEnd = Math.ceil((contractEndDate - prevMonthStart) / (1000 * 60 * 60 * 24)) + 1;
+          // 前月内での契約解除：利用日数 = 1日から契約解除日までの日数
+          var daysUntilEnd = contractEndDate.getDate();
           daysInMonth = Math.min(daysInMonth, daysUntilEnd);
         }
       }
@@ -159,6 +147,7 @@ function apiGetResidents(params) {
       }
 
       residentRows.push({
+        unitName: r.unitName || '',
         room: r.room || '',
         name: r.name || '',
         kubun: normalizedKubun,
@@ -167,10 +156,10 @@ function apiGetResidents(params) {
       });
     }
 
-    Logger.log('apiGetResidents completed for ' + ghId + ' - found ' + residentRows.length + ' residents');
+    Logger.log('apiGetResidents completed for ' + ghCode + ' - found ' + residentRows.length + ' residents');
 
     return createJsonResponse({
-      ghId: ghId,
+      ghCode: ghCode,
       targetMonth: yearNum + '-' + String(monthNum).padStart(2, '0'),
       prevMonthDays: prevMonthDays,
       residents: residentRows

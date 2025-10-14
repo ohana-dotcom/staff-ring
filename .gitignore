@@ -13,6 +13,11 @@ package-lock.json
 # Build
 dist/
 build/
+src/webapp/webapp_index.html
+
+# Environment
+.env
+.env.local
 
 # IDE
 .vscode/
