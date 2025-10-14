@@ -7,9 +7,21 @@ export class ApiClient {
 
   constructor(baseUrl: string = API_BASE_URL) {
     this.baseUrl = baseUrl;
+
+    // 環境変数が設定されているか確認
+    if (!this.baseUrl) {
+      console.error('VITE_API_BASE_URL が設定されていません。Vercel の環境変数を確認してください。');
+    }
   }
 
   async fetchGhMeta(): Promise<GhMetaResponse> {
+    if (!this.baseUrl) {
+      throw new Error(
+        'API設定エラー: VITE_API_BASE_URL環境変数が設定されていません。\n' +
+        'Vercelダッシュボードで環境変数を設定し、再デプロイしてください。'
+      );
+    }
+
     const url = `${this.baseUrl}?route=api/ghMeta`;
     const response = await fetch(url);
 
@@ -21,6 +33,13 @@ export class ApiClient {
   }
 
   async fetchCalc(ghId: string, year: number, month: number): Promise<CalcResponse> {
+    if (!this.baseUrl) {
+      throw new Error(
+        'API設定エラー: VITE_API_BASE_URL環境変数が設定されていません。\n' +
+        'Vercelダッシュボードで環境変数を設定し、再デプロイしてください。'
+      );
+    }
+
     const url = `${this.baseUrl}?route=api/calc&ghId=${ghId}&year=${year}&month=${month}`;
     const response = await fetch(url);
 
@@ -64,6 +83,13 @@ export class ApiClient {
       };
     };
   }): Promise<{ success: boolean; spreadsheetId: string; sheetName: string; savedAt: string }> {
+    if (!this.baseUrl) {
+      throw new Error(
+        'API設定エラー: VITE_API_BASE_URL環境変数が設定されていません。\n' +
+        'Vercelダッシュボードで環境変数を設定し、再デプロイしてください。'
+      );
+    }
+
     const url = `${this.baseUrl}?route=api/saveResults&ghId=${params.ghId}&targetYear=${params.targetYear}&targetMonth=${params.targetMonth}&results=${encodeURIComponent(JSON.stringify(params.results))}`;
     const response = await fetch(url);
 

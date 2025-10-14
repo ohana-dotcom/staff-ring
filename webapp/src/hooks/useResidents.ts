@@ -29,6 +29,13 @@ export function useResidents(ghId: string, year: number, month: number) {
         return mockResidents;
       }
 
+      if (!API_BASE) {
+        throw new Error(
+          'API設定エラー: VITE_API_BASE_URL環境変数が設定されていません。\n' +
+          'Vercelダッシュボードで環境変数を設定し、再デプロイしてください。'
+        );
+      }
+
       const url = `${API_BASE}?route=api/residents&ghId=${ghId}&year=${year}&month=${month}`;
       const response = await fetch(url);
 
