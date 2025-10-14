@@ -223,6 +223,93 @@ function isAdditionalUnit(ghCode) {
 }
 
 /**
+ * normalizeGhName - GH名を正規化（「(追加)」「（追加）」を除去、空白除去）
+ * @param {string} ghName - GH名
+ * @returns {string} 正規化されたGH名
+ */
+function normalizeGhName(ghName) {
+  if (!ghName) return '';
+
+  return String(ghName)
+    .replace(/\(追加\)/g, '')
+    .replace(/（追加）/g, '')
+    .replace(/\s+/g, '')
+    .trim();
+}
+
+/**
+ * getAllRelatedUnits - 指定されたGHコードに属するユニット情報のみを取得
+ * @param {string} ghCode - GHコード
+ * @param {Array} allFacilities - 全施設情報（getFacilityMeta()の戻り値）
+ * @returns {Array<Object>} ユニット情報の配列 [{ghCode, unitName, roomNumbers, normalizedName}, ...]
+ */
+function getAllRelatedUnits(ghCode, allFacilities) {
+  var relatedUnits = [];
+
+  Logger.log('getAllRelatedUnits: ghCode=' + ghCode);
+
+  // 指定されたGHコードに完全一致する施設のみを検索
+  for (var i = 0; i < allFacilities.length; i++) {
+    var facility = allFacilities[i];
+
+    Logger.log('  Checking facility: ' + facility.ghCode + ', match=' + (facility.ghCode === ghCode));
+
+    // 完全一致のみ（関連するGHではなく、指定されたGHコードのみ）
+    if (facility.ghCode === ghCode) {
+      for (var j = 0; j < facility.units.length; j++) {
+        var unit = facility.units[j];
+        var unitInfo = {
+          ghCode: facility.ghCode,
+          unitName: unit.name,
+          roomNumbers: unit.roomNumbers || [],
+          normalizedName: normalizeGhName(unit.name)
+        };
+        relatedUnits.push(unitInfo);
+        Logger.log('    Added unit: ' + unit.name + ', rooms=' + JSON.stringify(unit.roomNumbers));
+      }
+    }
+  }
+
+  Logger.log('Found ' + relatedUnits.length + ' units for ghCode: ' + ghCode);
+  return relatedUnits;
+}
+
+/**
+ * findUnitByRoomNumber - 部屋番号から該当ユニットを検索
+ * @param {string} roomNumber - 部屋番号
+ * @param {Array<Object>} unitMappings - ユニットマッピング情報
+ * @returns {Object|null} マッチしたユニット情報 {ghCode, unitName} または null
+ */
+function findUnitByRoomNumber(roomNumber, unitMappings) {
+  if (!roomNumber) return null;
+
+  var roomNumberStr = String(roomNumber).trim();
+  Logger.log('findUnitByRoomNumber: searching for room ' + roomNumberStr);
+
+  for (var i = 0; i < unitMappings.length; i++) {
+    var mapping = unitMappings[i];
+    Logger.log('  Checking unit: ' + mapping.unitName + ', rooms: ' + JSON.stringify(mapping.roomNumbers));
+
+    if (mapping.roomNumbers && mapping.roomNumbers.length > 0) {
+      for (var j = 0; j < mapping.roomNumbers.length; j++) {
+        var mappingRoom = String(mapping.roomNumbers[j]).trim();
+        Logger.log('    Comparing "' + roomNumberStr + '" === "' + mappingRoom + '"');
+        if (roomNumberStr === mappingRoom) {
+          Logger.log('    MATCH! Returning unit: ' + mapping.unitName);
+          return {
+            ghCode: mapping.ghCode,
+            unitName: mapping.unitName
+          };
+        }
+      }
+    }
+  }
+
+  Logger.log('  No match found for room ' + roomNumberStr);
+  return null;
+}
+
+/**
  * fetchResidents - 利用者マスタから対象GHの在籍者を取得（全ユニット対応）
  * @param {string} ghCode - GHコード
  * @param {Date} referenceDate - 参照日（前月末日）
@@ -245,20 +332,17 @@ function fetchResidents(ghCode, referenceDate) {
     // 前月の開始日を計算（referenceDate = 前月末日）
     var prevMonthStart = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1);
 
-    // GH管理表からGH情報を取得
-    var facilities = getFacilityMeta();
-    var targetFacility = null;
+    // GH管理表から全施設情報を取得
+    var allFacilities = getFacilityMeta();
 
-    for (var i = 0; i < facilities.length; i++) {
-      if (facilities[i].ghCode === ghCode) {
-        targetFacility = facilities[i];
-        break;
-      }
+    // 指定されたGHコードに属するユニット情報のみを取得
+    var relatedUnits = getAllRelatedUnits(ghCode, allFacilities);
+
+    if (relatedUnits.length === 0) {
+      throw new Error('No units found for ghCode: ' + ghCode);
     }
 
-    if (!targetFacility) {
-      throw new Error('Facility not found: ' + ghCode);
-    }
+    Logger.log('Found ' + relatedUnits.length + ' units for ' + ghCode);
 
     // スプレッドシートを開く
     var ss = SpreadsheetApp.openById(residentMasterId);
@@ -279,30 +363,9 @@ function fetchResidents(ghCode, referenceDate) {
 
     var residents = [];
 
-    // 全ユニット名と部屋番号のマッピングを作成
-    var unitMappings = [];
-    for (var i = 0; i < targetFacility.units.length; i++) {
-      var unit = targetFacility.units[i];
-      unitMappings.push({
-        name: unit.name,
-        roomNumbers: unit.roomNumbers || []
-      });
-    }
-
+    // 利用者マスタの各行を処理
     for (var i = 0; i < values.length; i++) {
       var row = values[i];
-
-      // デバッグ：全行で列の内容を確認（退居日がある行のみ）
-      if (row[23]) {
-        Logger.log('=== Row ' + (i + DATA_START_ROW) + ' ===');
-        Logger.log('  Name (E列): ' + row[2]);
-        Logger.log('  ExitDate (Z列): ' + row[23] + ' (type: ' + typeof row[23] + ')');
-        if (row[23] instanceof Date) {
-          Logger.log('  ExitDate ISO: ' + row[23].toISOString());
-          Logger.log('  PrevMonthStart: ' + prevMonthStart.toISOString());
-          Logger.log('  Compare: exitDate < prevMonthStart = ' + (row[23] < prevMonthStart));
-        }
-      }
 
       // 列インデックス（0-based、C列からの相対位置）
       var ghName = row[0];          // C列: GH名
@@ -310,7 +373,6 @@ function fetchResidents(ghCode, referenceDate) {
       var residentName = row[2];    // E列: 居住者名
       var kubun = row[12];          // O列: 区分（C列から12列目）
       var contractStart = row[15];  // R列: 契約開始（C列から15列目）
-      var contractEnd = row[16];    // S列: 契約解除（C列から16列目）
       var exitDate = row[23];       // Z列: 退所日（C列から23列目）
 
       // 空行をスキップ
@@ -318,76 +380,16 @@ function fetchResidents(ghCode, referenceDate) {
         continue;
       }
 
-      // デバッグ：退居日の確認
-      if (exitDate) {
-        Logger.log('Resident: ' + residentName + ', exitDate: ' + exitDate + ', type: ' + typeof exitDate + ', isDate: ' + (exitDate instanceof Date));
-        if (exitDate instanceof Date) {
-          Logger.log('  exitDate details: ' + exitDate.toISOString() + ', prevMonthStart: ' + prevMonthStart.toISOString());
-        }
-      }
-
-      // 部屋番号からユニットを判定（優先）
-      var matchedUnitName = null;
-      var roomNumberStr = String(roomNumber).trim();
-
-      for (var j = 0; j < unitMappings.length; j++) {
-        var mapping = unitMappings[j];
-
-        // 部屋番号で判定
-        if (roomNumberStr && mapping.roomNumbers.length > 0) {
-          for (var k = 0; k < mapping.roomNumbers.length; k++) {
-            if (roomNumberStr === mapping.roomNumbers[k]) {
-              matchedUnitName = mapping.name;
-              break;
-            }
-          }
-          if (matchedUnitName) break;
-        }
-
-        // 部屋番号での判定ができなかった場合はGH名で判定（フォールバック）
-        if (!matchedUnitName && ghName === mapping.name) {
-          matchedUnitName = mapping.name;
-          break;
-        }
-      }
-
-      if (!matchedUnitName) {
-        continue;
-      }
-
       // 退去者除外：利用者名に「申請前退去」「退去」などの文言が含まれる場合は除外
       if (residentName && String(residentName).indexOf('申請前退去') !== -1) {
-        Logger.log('Skipping exited resident: ' + residentName);
         continue;
       }
       if (residentName && String(residentName).indexOf('退去') !== -1) {
-        Logger.log('Skipping exited resident: ' + residentName);
         continue;
       }
 
-      // 退居済み判定：契約解除または退所日が前月開始日より前の場合は除外
-      // 前月内に退居した場合は含める（日数計算は呼び出し側で行う）
+      // 退居済み判定：退所日が前月開始日より前の場合は除外
       var isExitedBeforePrevMonth = false;
-
-      if (contractEnd) {
-        var contractEndObj = null;
-
-        if (contractEnd instanceof Date) {
-          contractEndObj = contractEnd;
-        } else if (typeof contractEnd === 'string' || typeof contractEnd === 'number') {
-          // 文字列または数値の場合は日付にパース
-          contractEndObj = new Date(contractEnd);
-        }
-
-        if (contractEndObj && !isNaN(contractEndObj.getTime())) {
-          if (contractEndObj < prevMonthStart) {
-            Logger.log('Excluding (contractEnd before prevMonth): ' + residentName + ', contractEnd: ' + contractEndObj.toISOString());
-            isExitedBeforePrevMonth = true;
-          }
-        } else {
-          Logger.log('WARNING: Cannot parse contractEnd for ' + residentName + ', type: ' + typeof contractEnd + ', value: ' + contractEnd);
-        }
-      }
 
       if (exitDate) {
         var exitDateObj = null;
@@ -395,21 +397,62 @@ function fetchResidents(ghCode, referenceDate) {
         if (exitDate instanceof Date) {
           exitDateObj = exitDate;
         } else if (typeof exitDate === 'string' || typeof exitDate === 'number') {
-          // 文字列または数値の場合は日付にパース
           exitDateObj = new Date(exitDate);
         }
 
         if (exitDateObj && !isNaN(exitDateObj.getTime())) {
           if (exitDateObj < prevMonthStart) {
-            Logger.log('Excluding (exitDate before prevMonth): ' + residentName + ', exitDate: ' + exitDateObj.toISOString());
             isExitedBeforePrevMonth = true;
           }
-        } else {
-          Logger.log('WARNING: Cannot parse exitDate for ' + residentName + ', type: ' + typeof exitDate + ', value: ' + exitDate);
         }
       }
 
       if (isExitedBeforePrevMonth) {
+        continue;
+      }
+
+      // GH名を正規化（(追加)を除去）
+      var normalizedGhName = normalizeGhName(ghName);
+      var ghNameTrimmed = String(ghName).trim();
+
+      // ステップ1: GH名が対象GHコードのいずれかのユニット名と一致するかチェック
+      // 正規化後のGH名で比較する（(追加)の有無を区別するため、正規化前も確認）
+      var ghNameMatches = false;
+      for (var j = 0; j < relatedUnits.length; j++) {
+        var unitNameTrimmed = String(relatedUnits[j].unitName).trim();
+        var unitNameNormalized = relatedUnits[j].normalizedName;
+
+        // まず完全一致でチェック（(追加)の有無を区別）
+        if (ghNameTrimmed === unitNameTrimmed) {
+          ghNameMatches = true;
+          break;
+        }
+
+        // 完全一致しない場合、正規化後で比較
+        // ただし、利用者管理表のGH名が「(追加)」なしの場合のみ
+        // 正規化後の比較を許可（追加ユニットには入らない）
+        if (normalizedGhName === unitNameNormalized) {
+          // 利用者管理表のGH名に(追加)が含まれていない場合のみマッチを許可
+          var residentHasAdditional = ghNameTrimmed.indexOf('(追加)') !== -1 || ghNameTrimmed.indexOf('（追加）') !== -1;
+          if (!residentHasAdditional) {
+            ghNameMatches = true;
+            break;
+          }
+        }
+      }
+
+      // GH名が一致しない場合はスキップ（異なるGHの利用者は除外）
+      if (!ghNameMatches) {
+        Logger.log('GH name mismatch for resident: ' + residentName + ' (GH: ' + ghName + ') - skipping');
+        continue;
+      }
+
+      // ステップ2: 部屋番号でユニットを判定
+      var matchedUnit = findUnitByRoomNumber(roomNumber, relatedUnits);
+
+      // マッチするユニットが見つからない場合はスキップ
+      if (!matchedUnit) {
+        Logger.log('No matching unit for resident: ' + residentName + ' (room: ' + roomNumber + ', GH: ' + ghName + ')');
         continue;
       }
 
@@ -418,12 +461,11 @@ function fetchResidents(ghCode, referenceDate) {
 
       // 利用者情報を追加
       residents.push({
-        unitName: matchedUnitName,
+        unitName: matchedUnit.unitName,
         room: String(roomNumber),
         name: residentName,
         kubun: kubunValue,
         contractStart: contractStart,
-        contractEnd: contractEnd,
         exitDate: exitDate
       });
     }

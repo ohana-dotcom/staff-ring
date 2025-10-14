@@ -12,7 +12,7 @@ export interface Facility {
 
 export interface FacilityUnit {
   name: string;
-  unitName?: string;
+  unitName: string; // 完全なユニット名（必須）
   openingDate: string;
   capacity: number;
   roomNumbers?: string[];

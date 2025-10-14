@@ -47,7 +47,13 @@ export class ApiClient {
           openingDate: mainUnit?.openingDate || '',
           capacity: mainUnit?.capacity || 0,
           roomNumbers: mainUnit?.roomNumbers || [],
-          units: facility.units || []
+          units: facility.units?.map((u: any) => ({
+            name: u.name,
+            unitName: u.name, // 完全なユニット名を保持（例: "ONE GROUP HOME 西成（追加）"）
+            openingDate: u.openingDate,
+            capacity: u.capacity,
+            roomNumbers: u.roomNumbers || []
+          })) || []
         };
       })
     };

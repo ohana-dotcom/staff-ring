@@ -5,6 +5,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL;
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 interface ResidentRow {
+  unitName: string;
   room: string;
   name: string;
   kubun: string;
@@ -13,7 +14,7 @@ interface ResidentRow {
 }
 
 interface ResidentsResponse {
-  ghId: string;
+  ghCode: string;
   targetMonth: string;
   prevMonthDays: number;
   residents: ResidentRow[];
@@ -36,7 +37,7 @@ export function useResidents(ghId: string, year: number, month: number) {
         );
       }
 
-      const url = `${API_BASE}?route=api/residents&ghId=${ghId}&year=${year}&month=${month}`;
+      const url = `${API_BASE}?route=api/residents&ghCode=${ghId}&year=${year}&month=${month}`;
       const response = await fetch(url);
 
       if (!response.ok) {

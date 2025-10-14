@@ -28,7 +28,6 @@ import {
 import { FacilityTable } from './components/FacilityTable';
 import { StaffingResult } from './components/StaffingResult';
 import { useGhMeta } from './hooks/useGhMeta';
-import { useResidents } from './hooks/useResidents';
 
 const queryClient = new QueryClient();
 
@@ -100,30 +99,82 @@ function AppContent() {
   const [facilityRows, setFacilityRows] = useState<Record<string, TableRow[]>>({});
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
   const [showResults, setShowResults] = useState(false);
+  const [allResidentsData, setAllResidentsData] = useState<Map<string, any>>(new Map());
+  const [isFetchingAll, setIsFetchingAll] = useState(false);
 
   const { data: ghMetaData, isLoading: isLoadingMeta, error: metaError } = useGhMeta();
 
-  const firstFacilityId = ghMetaData?.facilities?.[0]?.id || '';
+  // Fetch residents for all GH codes (including _ex units)
+  const fetchAllResidents = async () => {
+    if (!ghMetaData || ghMetaData.facilities.length === 0) return;
 
-  const { data: residentsData, refetch: refetchResidents, isFetching: isFetchingResidents } = useResidents(
-    firstFacilityId,
-    calcYear,
-    calcMonth
-  );
+    setIsFetchingAll(true);
+    const newAllResidentsData = new Map();
+
+    try {
+      // Fetch data for all GH codes (including _ex units)
+      for (const facility of ghMetaData.facilities) {
+        const ghCode = facility.id;
+        const API_BASE = import.meta.env.VITE_API_BASE_URL;
+        const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
+
+        if (USE_MOCK) {
+          continue; // Skip mock for now
+        }
+
+        if (!API_BASE) {
+          throw new Error('API設定エラー: VITE_API_BASE_URL環境変数が設定されていません。');
+        }
+
+        const url = `${API_BASE}?route=api/residents&ghCode=${ghCode}&year=${calcYear}&month=${calcMonth}`;
+        const response = await fetch(url);
+
+        if (response.ok) {
+          const data = await response.json();
+          if (!data.error) {
+            newAllResidentsData.set(ghCode, data);
+          }
+        }
+      }
+
+      setAllResidentsData(newAllResidentsData);
+    } catch (error) {
+      console.error('Failed to fetch residents:', error);
+    } finally {
+      setIsFetchingAll(false);
+    }
+  };
 
   useEffect(() => {
-    if (residentsData && ghMetaData) {
+    if (allResidentsData.size > 0 && ghMetaData) {
       const newFacilityRows: Record<string, TableRow[]> = {};
+      const prevMonthDays = allResidentsData.values().next().value?.prevMonthDays || 31;
 
       ghMetaData.facilities.forEach((facility) => {
-        facility.units?.forEach((_unit, unitIndex) => {
+        facility.units?.forEach((unit, unitIndex) => {
           const key = `${facility.id}-${unitIndex}`;
+          // Use the facility's own GH code (not the base code)
+          const residentsForGh = allResidentsData.get(facility.id);
 
-          if (facility.id === residentsData.ghId && residentsData.residents.length > 0) {
-            newFacilityRows[key] = residentsData.residents;
+          if (residentsForGh && residentsForGh.residents.length > 0) {
+            // Filter residents by unitName matching (完全一致で比較)
+            const matchingResidents = residentsForGh.residents.filter((r: any) => {
+              const residentUnitName = r.unitName || '';
+              const currentUnitName = unit.unitName || '';
+
+              return residentUnitName === currentUnitName;
+            });
+
+            if (matchingResidents.length > 0) {
+              newFacilityRows[key] = matchingResidents;
+            } else {
+              newFacilityRows[key] = [
+                { room: '', name: '', kubun: '1以下', change: '', days: String(prevMonthDays) }
+              ];
+            }
           } else {
             newFacilityRows[key] = [
-              { room: '', name: '', kubun: '1以下', change: '', days: String(residentsData?.prevMonthDays || 31) }
+              { room: '', name: '', kubun: '1以下', change: '', days: String(prevMonthDays) }
             ];
           }
         });
@@ -132,13 +183,13 @@ function AppContent() {
       setFacilityRows(newFacilityRows);
       setShowSuccessMessage(true);
     }
-  }, [residentsData, ghMetaData]);
+  }, [allResidentsData, ghMetaData]);
 
   useEffect(() => {
-    if (firstFacilityId) {
-      refetchResidents();
+    if (ghMetaData && ghMetaData.facilities.length > 0) {
+      fetchAllResidents();
     }
-  }, [calcYear, calcMonth, firstFacilityId]);
+  }, [calcYear, calcMonth, ghMetaData]);
 
   const prevMonthLastDay = new Date(calcYear, calcMonth - 1, 0);
   const prevDays = prevMonthLastDay.getDate();
@@ -263,12 +314,12 @@ function AppContent() {
               </Box>
               <Button
                 variant="contained"
-                startIcon={isFetchingResidents ? <RefreshIcon className="animate-spin" /> : <RefreshIcon />}
-                onClick={() => refetchResidents()}
-                disabled={isFetchingResidents}
+                startIcon={isFetchingAll ? <RefreshIcon className="animate-spin" /> : <RefreshIcon />}
+                onClick={() => fetchAllResidents()}
+                disabled={isFetchingAll}
                 size="large"
               >
-                {isFetchingResidents ? '読み込み中...' : 'データ読み込み'}
+                {isFetchingAll ? '読み込み中...' : 'データ読み込み'}
               </Button>
             </Stack>
           </Paper>

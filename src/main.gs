@@ -124,17 +124,6 @@ function apiGetResidents(params) {
         }
       }
 
-      // 契約解除日も同様にチェック
-      if (r.contractEnd) {
-        var contractEndDate = new Date(r.contractEnd);
-
-        if (contractEndDate >= prevMonthStart && contractEndDate <= prevMonthEnd) {
-          // 前月内での契約解除：利用日数 = 1日から契約解除日までの日数
-          var daysUntilEnd = contractEndDate.getDate();
-          daysInMonth = Math.min(daysInMonth, daysUntilEnd);
-        }
-      }
-
       // 区分を正規化: 「区分２」→「2」、「1以下」はそのまま
       var normalizedKubun = r.kubun || '1以下';
       if (normalizedKubun.indexOf('区分') !== -1) {
