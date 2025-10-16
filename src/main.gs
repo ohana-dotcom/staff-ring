@@ -9,6 +9,11 @@
  * @returns {HtmlOutput|TextOutput} HTMLまたはJSON応答
  */
 function doGet(e) {
+  // CORSプリフライトリクエストに対応
+  if (e.requestMethod === 'OPTIONS') {
+    return handleCorsPreflight();
+  }
+
   try {
     // APIルーティング
     const route = e.parameter.route;
@@ -51,6 +56,11 @@ function doGet(e) {
  * @returns {TextOutput} JSON応答
  */
 function doPost(e) {
+  // CORSプリフライトリクエストに対応
+  if (e.requestMethod === 'OPTIONS') {
+    return handleCorsPreflight();
+  }
+
   try {
     const route = e.parameter.route;
 
@@ -71,6 +81,26 @@ function doPost(e) {
       message: error.message
     }, 500);
   }
+}
+
+/**
+ * handleCorsPreflight - CORSプリフライトリクエストを処理する
+ * @returns {TextOutput} ヘッダー付きの空の応答
+ */
+function handleCorsPreflight() {
+  const response = ContentService.createTextOutput();
+  response.setMimeType(ContentService.MimeType.TEXT);
+  response.setContent('OK'); // Content is optional but good practice
+  const headers = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+  };
+  // Apps ScriptのTextOutputは一度にすべてのヘッダーを設定できないため、ループで設定
+  for (const key in headers) {
+    response.addHeader(key, headers[key]);
+  }
+  return response;
 }
 
 /**
@@ -125,9 +155,10 @@ function apiGetResidents(params) {
       // 在籍日数を計算（デフォルトは前月の日数）
       var daysInMonth = prevMonthDays;
 
-      // 月途中入居の場合は日数を調整
-      if (r.contractStart) {
-        var contractStartDate = parseDate(r.contractStart);
+      // 月途中入居の場合は日数を調整（利用開始日Y列を考慮）
+      var startDate = r.usageStart;
+      if (startDate) {
+        var contractStartDate = parseDate(startDate);
 
         if (contractStartDate && contractStartDate > prevMonthStart && contractStartDate <= prevMonthEnd) {
           // 前月内での入居：利用日数 = 前月末日 - 入居日 + 1
