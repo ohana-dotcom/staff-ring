@@ -545,6 +545,9 @@ function createJsonResponse(data, statusCode) {
   var output = ContentService.createTextOutput(JSON.stringify(data));
   output.setMimeType(ContentService.MimeType.JSON);
 
+  // CORSヘッダーを追加
+  output.addHeader('Access-Control-Allow-Origin', '*');
+
   // ステータスコードをレスポンスに含める（GASではHTTPステータスコードを直接設定できない）
   if (statusCode !== 200) {
     Logger.log('Response status: ' + statusCode);
