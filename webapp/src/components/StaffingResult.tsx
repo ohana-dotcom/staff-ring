@@ -7,7 +7,6 @@ import {
   CardContent,
   Divider,
   Button,
-  CircularProgress,
   Alert,
   Snackbar,
   Stack,
@@ -19,7 +18,6 @@ import {
   CheckCircle as CheckCircleIcon,
   OpenInNew as OpenInNewIcon,
   Info as InfoIcon,
-  TableChart as TableChartIcon,
   Apartment as ApartmentIcon,
   People as PeopleIcon,
   AccessTime as AccessTimeIcon
@@ -34,7 +32,6 @@ interface StaffingResultProps {
 }
 
 export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }: StaffingResultProps) {
-  const [saving, setSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sewaninAllocation, setSewaninAllocation] = useState(50); // 世話人への配分率（%）
