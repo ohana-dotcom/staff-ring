@@ -101,6 +101,7 @@ function AppContent() {
   const [showResults, setShowResults] = useState(false);
   const [allResidentsData, setAllResidentsData] = useState<Map<string, any>>(new Map());
   const [isFetchingAll, setIsFetchingAll] = useState(false);
+  const [calcResults, setCalcResults] = useState<CalcResponse[]>([]);
 
   const { data: ghMetaData, isLoading: isLoadingMeta, error: metaError } = useGhMeta();
 
@@ -199,10 +200,115 @@ function AppContent() {
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
 
   // 「確定する」ボタンのクリックハンドラ
-  const handleConfirm = () => {
-    // TODO: 各GHに対してfetchCalc()を呼び出し、inputRowsを送信
-    // 現時点では従来通りの表示のみ
-    setShowResults(true);
+  const handleConfirm = async () => {
+    if (!ghMetaData) return;
+
+    try {
+      setIsFetchingAll(true);
+      const API_BASE = import.meta.env.VITE_API_BASE_URL;
+      const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
+
+      if (USE_MOCK) {
+        setShowResults(true);
+        return;
+      }
+
+      if (!API_BASE) {
+        throw new Error('API設定エラー: VITE_API_BASE_URL環境変数が設定されていません。');
+      }
+
+      // 施設ごとにデータを集計してAPI送信
+      const promises = ghMetaData.facilities.map(async (facility) => {
+        // この施設のユニットごとのinputRowsを集計
+        const ghInputRows = Object.entries(facilityRows)
+          .filter(([key]) => key.startsWith(facility.id))
+          .flatMap(([key, rows]) => {
+            const unitIndex = parseInt(key.split('-')[1]);
+            const unit = facility.units[unitIndex];
+            return rows.map(row => ({
+              unitName: unit.unitName || '本館',
+              room: row.room || '',
+              residentName: row.name || '',
+              kubun: row.kubun || '1以下',
+              days: parseInt(row.days) || 0,
+              changeDate: row.change || ''
+            }));
+          });
+
+        // APIコール
+        const url = `${API_BASE}?route=api/calc`;
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            ghCode: facility.id,
+            year: calcYear,
+            month: calcMonth,
+            inputRows: ghInputRows
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`API error: ${response.statusText}`);
+        }
+
+        return await response.json();
+      });
+
+      // 全施設の計算結果を待機
+      const results = await Promise.all(promises);
+      setCalcResults(results);
+      setShowResults(true);
+
+    } catch (error) {
+      console.error('Error in handleConfirm:', error);
+      alert('計算処理中にエラーが発生しました。');
+    } finally {
+      setIsFetchingAll(false);
+    }
+  };
+
+  // 「確定する」ボタンのクリックハンドラ
+  const handleConfirm = async () => {
+    try {
+      setIsLoading(true);
+
+      // 施設ごとにデータを集計してAPI送信
+      const promises = ghList.map(async (gh) => {
+        // この施設のinputRowsを集計
+        const ghInputRows = facilityRows
+          .filter(row => row.ghCode === gh.ghCode)
+          .map(row => ({
+            unitName: row.unitName || '本館',  // ユニット名が未指定の場合は本館
+            room: row.room || '',
+            residentName: row.residentName || '',
+            kubun: row.kubun || '1以下',
+            days: row.days || 0,
+            changeDate: row.changeDate || ''
+          }));
+
+        // APIコール
+        return await apiClient.fetchCalc(
+          gh.ghCode,
+          targetDate.year,
+          targetDate.month,
+          ghInputRows
+        );
+      });
+
+      // 全施設の計算結果を待機
+      const results = await Promise.all(promises);
+      setCalcResults(results);
+      setShowResults(true);
+
+    } catch (error) {
+      console.error('Error in handleConfirm:', error);
+      alert('計算処理中にエラーが発生しました。');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   if (isLoadingMeta) {
