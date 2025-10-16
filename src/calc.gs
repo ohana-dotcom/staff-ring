@@ -76,7 +76,11 @@ function computeAverage(patternContext) {
     if (pattern === 1) {
       var capacity = patternContext.capacity || 0;
       result.total = Math.round(capacity * 0.9 * 100) / 100;
-      Logger.log('Pattern 1: capacity=' + capacity + ', average=' + result.total);
+
+      // 仕様: 区分3に定員を設定（区分3の利用者として計算）
+      result.byKubun['3'] = capacity;
+
+      Logger.log('Pattern 1: capacity=' + capacity + ', average=' + result.total + ', kubun3=' + capacity);
       return result;
     }
 
@@ -88,9 +92,10 @@ function computeAverage(patternContext) {
 
     var periodMonths = patternContext.periodMonths || [];
 
-    // パターン4: 前年度の確定値（S18セルから取得）
+    // パターン4: 前年度の確定値（S16セルから合計平均、S10-S15セルから区分別平均を取得）
     if (pattern === 4) {
       var confirmedAverage = templateData.confirmedAverage;
+      var confirmedAverageByKubun = templateData.confirmedAverageByKubun;
 
       // 確定値が未設定の場合は警告
       if (!confirmedAverage || confirmedAverage === 0) {
@@ -117,22 +122,30 @@ function computeAverage(patternContext) {
 
         result.total = yearDays > 0 ? Math.round((yearTotal / yearDays) * 100) / 100 : 0;
       } else {
-        // S18セルの確定値を使用
+        // S16セルの合計平均を使用
         result.total = Math.round(confirmedAverage * 100) / 100;
 
-        // 区分別も計算（参考値として）
-        var yearDays = 0;
-        for (var i = 0; i < templateData.months.length; i++) {
-          yearDays += templateData.months[i].days;
-        }
-
-        if (yearDays > 0) {
+        // S10-S15セルから区分別平均を使用
+        if (confirmedAverageByKubun) {
           for (var kubun in result.byKubun) {
-            var kubunTotal = 0;
-            for (var i = 0; i < templateData.months.length; i++) {
-              kubunTotal += templateData.months[i].byKubun[kubun] || 0;
+            result.byKubun[kubun] = confirmedAverageByKubun[kubun] || 0;
+          }
+          Logger.log('Pattern 4: using confirmed average by kubun from S10-S15');
+        } else {
+          // フォールバック：年度累計から区分別を計算
+          var yearDays = 0;
+          for (var i = 0; i < templateData.months.length; i++) {
+            yearDays += templateData.months[i].days;
+          }
+
+          if (yearDays > 0) {
+            for (var kubun in result.byKubun) {
+              var kubunTotal = 0;
+              for (var i = 0; i < templateData.months.length; i++) {
+                kubunTotal += templateData.months[i].byKubun[kubun] || 0;
+              }
+              result.byKubun[kubun] = Math.round((kubunTotal / yearDays) * 100) / 100;
             }
-            result.byKubun[kubun] = Math.round((kubunTotal / yearDays) * 100) / 100;
           }
         }
 

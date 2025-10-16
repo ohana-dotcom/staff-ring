@@ -491,10 +491,26 @@ function fetchTemplateData(spreadsheetId, fiscalYear) {
     var totalData = totalDataRange.getValues()[0];
     Logger.log('Total data from row 16: ' + JSON.stringify(totalData));
 
-    // 年度確定平均利用人数を取得（S16: 合計行の平均）
+    // 年度確定平均利用人数を取得（S列: 区分別＋合計の平均）
+    // S10-S15: 区分別の平均、S16: 合計平均
+    var confirmedAverageByKubunRange = sheet.getRange('S10:S15');
+    var confirmedAverageByKubunData = confirmedAverageByKubunRange.getValues();
+
     var confirmedAverageCell = sheet.getRange('S16');
     var confirmedAverage = confirmedAverageCell.getValue();
+
+    // 区分別平均をオブジェクトに変換
+    var confirmedAverageByKubun = {
+      '1以下': confirmedAverageByKubunData[0][0] || 0,
+      '2': confirmedAverageByKubunData[1][0] || 0,
+      '3': confirmedAverageByKubunData[2][0] || 0,
+      '4': confirmedAverageByKubunData[3][0] || 0,
+      '5': confirmedAverageByKubunData[4][0] || 0,
+      '6': confirmedAverageByKubunData[5][0] || 0
+    };
+
     Logger.log('Confirmed average from S16: ' + confirmedAverage);
+    Logger.log('Confirmed average by kubun (S10-S15): ' + JSON.stringify(confirmedAverageByKubun));
 
     // 月ラベルを生成（4月-3月）
     var fiscalYearNum = parseInt(fiscalYear.replace('年度', ''));
@@ -536,7 +552,8 @@ function fetchTemplateData(spreadsheetId, fiscalYear) {
     return {
       fiscalYear: fiscalYear,
       months: monthlyData,
-      confirmedAverage: confirmedAverage || null
+      confirmedAverage: confirmedAverage || null,
+      confirmedAverageByKubun: confirmedAverageByKubun || null
     };
 
   } catch (error) {

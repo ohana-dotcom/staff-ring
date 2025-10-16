@@ -198,6 +198,13 @@ function AppContent() {
   const years = Array.from({ length: 5 }, (_, i) => next.getFullYear() - 1 + i);
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
 
+  // 「確定する」ボタンのクリックハンドラ
+  const handleConfirm = () => {
+    // TODO: 各GHに対してfetchCalc()を呼び出し、inputRowsを送信
+    // 現時点では従来通りの表示のみ
+    setShowResults(true);
+  };
+
   if (isLoadingMeta) {
     return (
       <Box display="flex" justifyContent="center" alignItems="center" minHeight="100vh" bgcolor="background.default">
@@ -371,7 +378,7 @@ function AppContent() {
               <Button
                 variant="contained"
                 startIcon={<CalculateIcon />}
-                onClick={() => setShowResults(true)}
+                onClick={handleConfirm}
                 size="large"
                 color="primary"
               >
