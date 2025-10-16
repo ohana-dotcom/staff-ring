@@ -103,9 +103,9 @@ function apiGetResidents(params) {
 
       // 月途中入居の場合は日数を調整
       if (r.contractStart) {
-        var contractStartDate = new Date(r.contractStart);
+        var contractStartDate = parseDate(r.contractStart);
 
-        if (contractStartDate > prevMonthStart && contractStartDate <= prevMonthEnd) {
+        if (contractStartDate && contractStartDate > prevMonthStart && contractStartDate <= prevMonthEnd) {
           // 前月内での入居：利用日数 = 前月末日 - 入居日 + 1
           daysInMonth = prevMonthEnd.getDate() - contractStartDate.getDate() + 1;
         }
@@ -113,9 +113,9 @@ function apiGetResidents(params) {
 
       // 月途中退去の場合は日数を調整
       if (r.exitDate) {
-        var exitDateObj = new Date(r.exitDate);
+        var exitDateObj = parseDate(r.exitDate);
 
-        if (exitDateObj >= prevMonthStart && exitDateObj <= prevMonthEnd) {
+        if (exitDateObj && exitDateObj >= prevMonthStart && exitDateObj <= prevMonthEnd) {
           // 前月内での退去：利用日数 = 1日から退去日までの日数
           var daysUntilExit = exitDateObj.getDate(); // 退去日の日（1-31）
 
@@ -395,6 +395,42 @@ function createJsonResponse(data, statusCode) {
   }
 
   return output;
+}
+
+/**
+ * parseDate - 様々な形式の日付文字列をDate型に変換
+ * @param {*} dateValue - 日付値（Date型、文字列、数値）
+ * @returns {Date|null} パースされた日付、または null
+ */
+function parseDate(dateValue) {
+  if (!dateValue) {
+    return null;
+  }
+
+  // 既にDate型の場合はそのまま返す
+  if (dateValue instanceof Date) {
+    return dateValue;
+  }
+
+  // 文字列に変換
+  var dateStr = String(dateValue).trim();
+  if (!dateStr) {
+    return null;
+  }
+
+  // 様々な形式をサポート
+  // 例: "2025.10.06", "2025/10/06", "2025-10-06"
+  var normalized = dateStr.replace(/\./g, '-').replace(/\//g, '-');
+
+  var parsedDate = new Date(normalized);
+
+  // 無効な日付の場合はnullを返す
+  if (isNaN(parsedDate.getTime())) {
+    Logger.log('Failed to parse date: ' + dateStr);
+    return null;
+  }
+
+  return parsedDate;
 }
 
 /**

@@ -392,18 +392,10 @@ function fetchResidents(ghCode, referenceDate) {
       var isExitedBeforePrevMonth = false;
 
       if (exitDate) {
-        var exitDateObj = null;
+        var exitDateObj = parseDate(exitDate);
 
-        if (exitDate instanceof Date) {
-          exitDateObj = exitDate;
-        } else if (typeof exitDate === 'string' || typeof exitDate === 'number') {
-          exitDateObj = new Date(exitDate);
-        }
-
-        if (exitDateObj && !isNaN(exitDateObj.getTime())) {
-          if (exitDateObj < prevMonthStart) {
-            isExitedBeforePrevMonth = true;
-          }
+        if (exitDateObj && exitDateObj < prevMonthStart) {
+          isExitedBeforePrevMonth = true;
         }
       }
 
@@ -608,6 +600,42 @@ function fetchMultiYearTemplateData(spreadsheetId, periodMonths) {
     Logger.log('Error in fetchMultiYearTemplateData: ' + error.message);
     throw new Error('Failed to fetch multi-year template data: ' + error.message);
   }
+}
+
+/**
+ * parseDate - 様々な形式の日付文字列をDate型に変換
+ * @param {*} dateValue - 日付値（Date型、文字列、数値）
+ * @returns {Date|null} パースされた日付、または null
+ */
+function parseDate(dateValue) {
+  if (!dateValue) {
+    return null;
+  }
+
+  // 既にDate型の場合はそのまま返す
+  if (dateValue instanceof Date) {
+    return dateValue;
+  }
+
+  // 文字列に変換
+  var dateStr = String(dateValue).trim();
+  if (!dateStr) {
+    return null;
+  }
+
+  // 様々な形式をサポート
+  // 例: "2025.10.06", "2025/10/06", "2025-10-06"
+  var normalized = dateStr.replace(/\./g, '-').replace(/\//g, '-');
+
+  var parsedDate = new Date(normalized);
+
+  // 無効な日付の場合はnullを返す
+  if (isNaN(parsedDate.getTime())) {
+    Logger.log('Failed to parse date: ' + dateStr);
+    return null;
+  }
+
+  return parsedDate;
 }
 
 /**
