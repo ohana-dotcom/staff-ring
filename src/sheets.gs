@@ -494,6 +494,11 @@ function fetchTemplateData(spreadsheetId, fiscalYear) {
     var kubunDataRange = sheet.getRange('C10:N15');
     var kubunData = kubunDataRange.getValues();
 
+    // 合計行データを取得（C16:N16）← 数式の計算結果を取得
+    var totalDataRange = sheet.getRange('C16:N16');
+    var totalData = totalDataRange.getValues()[0];
+    Logger.log('Total data from row 16: ' + JSON.stringify(totalData));
+
     // 年度確定平均利用人数を取得（S16: 合計行の平均）
     var confirmedAverageCell = sheet.getRange('S16');
     var confirmedAverage = confirmedAverageCell.getValue();
@@ -522,7 +527,8 @@ function fetchTemplateData(spreadsheetId, fiscalYear) {
         year: months[i].year,
         month: months[i].month,
         days: months[i].days,
-        byKubun: {}
+        byKubun: {},
+        total: totalData[i] || 0  // 16行目の合計値（数式の計算結果）を追加
       };
 
       for (var k = 0; k < 6; k++) {
@@ -657,9 +663,8 @@ function saveResults(params) {
       Logger.log('Saved kubun ' + kubun + ' totalDays: ' + totalDays + ' to cell (' + cellRow + ', ' + targetCol + ')');
     }
 
-    // 合計平均利用人数（行16の該当月列）
-    sheet.getRange(16, targetCol).setValue(results.average.total);
-    Logger.log('Saved total average: ' + results.average.total);
+    // 行16: 保存しない（数式 =SUM(C10:C15) を保護するため）
+    Logger.log('Skipping row 16 to preserve formula');
 
     // 世話人時間（行19の該当月列）
     sheet.getRange(19, targetCol).setValue(results.staffHours.sewanin);

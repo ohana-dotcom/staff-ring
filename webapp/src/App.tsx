@@ -365,7 +365,7 @@ function AppContent() {
               <Box>
                 <Typography variant="h6" gutterBottom>データ入力が完了したら、確定ボタンを押してください</Typography>
                 <Typography variant="body2" color="text.secondary">
-                  確定後、人員配置時間が自動計算されます
+                  確定後、人員配置時間が計算され、「スプレッドシートに保存」ボタンで利用実績を保存できます
                 </Typography>
               </Box>
               <Button
