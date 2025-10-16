@@ -61,7 +61,19 @@ export class ApiClient {
     return transformedData;
   }
 
-  async fetchCalc(ghId: string, year: number, month: number): Promise<CalcResponse> {
+  async fetchResidents(ghCode: string, year: number, month: number): Promise<{
+    ghCode: string;
+    targetMonth: string;
+    prevMonthDays: number;
+    residents: Array<{
+      unitName: string;
+      room: string;
+      name: string;
+      kubun: string;
+      change: string;
+      days: string;
+    }>;
+  }> {
     if (!this.baseUrl) {
       throw new Error(
         'API設定エラー: VITE_API_BASE_URL環境変数が設定されていません。\n' +
@@ -69,8 +81,55 @@ export class ApiClient {
       );
     }
 
-    const url = `${this.baseUrl}?route=api/calc&ghId=${ghId}&year=${year}&month=${month}`;
+    const url = `${this.baseUrl}?route=api/residents&ghCode=${ghCode}&year=${year}&month=${month}`;
     const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (data.error) {
+      throw new Error(data.message || data.error);
+    }
+
+    return data;
+  }
+
+  async fetchCalc(
+    ghCode: string,
+    year: number,
+    month: number,
+    inputRows?: Array<{
+      unitName: string;
+      room: string;
+      residentName: string;
+      kubun: string;
+      days: number;
+      changeDate: string;
+    }>
+  ): Promise<CalcResponse> {
+    if (!this.baseUrl) {
+      throw new Error(
+        'API設定エラー: VITE_API_BASE_URL環境変数が設定されていません。\n' +
+        'Vercelダッシュボードで環境変数を設定し、再デプロイしてください。'
+      );
+    }
+
+    const url = `${this.baseUrl}?route=api/calc`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        ghCode,
+        year,
+        month,
+        inputRows: inputRows || []
+      })
+    });
 
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);

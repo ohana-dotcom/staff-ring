@@ -25,7 +25,7 @@ export interface GhMetaResponse {
 }
 
 export interface InputRow {
-  facilityUnit: string;
+  unitName: string;
   room: string;
   residentName: string;
   kubun: string;
@@ -35,13 +35,6 @@ export interface InputRow {
 }
 
 export interface Average {
-  pattern: number;
-  patternLabel: string;
-  period: {
-    from: string;
-    to: string;
-    days: number;
-  } | null;
   byKubun: {
     '1以下': number;
     '2': number;
@@ -57,6 +50,23 @@ export interface StaffHours {
   sewanin: number;
   seikatsu: number;
   kasanTotal: number;
+}
+
+export interface UnitResult {
+  unitName: string;
+  openingDate: string;
+  capacity: number;
+  isAdditional: boolean;
+  pattern: number;
+  patternLabel: string;
+  average: Average;
+  staffHours: StaffHours;
+}
+
+export interface TotalStaffHours {
+  sewanin: number;
+  seikatsu: number;
+  kasanTotal: number;
   kasanAllocation: {
     sewanin: number;
     seikatsu: number;
@@ -66,9 +76,8 @@ export interface StaffHours {
 
 export interface CalcResponse {
   facility: {
-    id: string;
-    name: string;
-    units: FacilityUnit[];
+    ghCode: string;
+    displayName: string;
   };
   targetMonth: string;
   prevMonth: {
@@ -76,9 +85,9 @@ export interface CalcResponse {
     month: number;
     days: number;
   };
+  unitResults: UnitResult[];
+  totalStaffHours: TotalStaffHours;
   inputRows: InputRow[];
-  average: Average;
-  staffHours: StaffHours;
 }
 
 export interface ApiError {

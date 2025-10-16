@@ -237,3 +237,43 @@ function computeStaffHours(avgTotals) {
     throw new Error('Failed to compute staff hours: ' + error.message);
   }
 }
+
+/**
+ * aggregateStaffHours - 複数ユニットの人員配置時間を合算
+ * @param {Array<Object>} unitResults - ユニット別計算結果の配列
+ * @returns {Object} 合算された人員配置時間
+ */
+function aggregateStaffHours(unitResults) {
+  try {
+    var totalSewanin = 0;
+    var totalSeikatsu = 0;
+    var totalKasan = 0;
+
+    for (var i = 0; i < unitResults.length; i++) {
+      var staffHours = unitResults[i].staffHours;
+      totalSewanin += staffHours.sewanin || 0;
+      totalSeikatsu += staffHours.seikatsu || 0;
+      totalKasan += staffHours.kasanTotal || 0;
+    }
+
+    // 小数第1位に丸める
+    totalSewanin = Math.round(totalSewanin * 10) / 10;
+    totalSeikatsu = Math.round(totalSeikatsu * 10) / 10;
+    totalKasan = Math.round(totalKasan * 10) / 10;
+
+    return {
+      sewanin: totalSewanin,
+      seikatsu: totalSeikatsu,
+      kasanTotal: totalKasan,
+      kasanAllocation: {
+        sewanin: 0,
+        seikatsu: totalKasan,
+        status: totalKasan === 0 ? 'OK' : '要調整'
+      }
+    };
+
+  } catch (error) {
+    Logger.log('Error in aggregateStaffHours: ' + error.message);
+    throw new Error('Failed to aggregate staff hours: ' + error.message);
+  }
+}

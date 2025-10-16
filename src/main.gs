@@ -25,10 +25,6 @@ function doGet(e) {
       return apiGetGhMeta();
     }
 
-    if (route === 'api/calc') {
-      return apiCalc(e.parameter);
-    }
-
     if (route === 'api/residents') {
       return apiGetResidents(e.parameter);
     }
@@ -42,6 +38,34 @@ function doGet(e) {
 
   } catch (error) {
     Logger.log('Error in doGet: ' + error.message);
+    return createJsonResponse({
+      error: 'Internal server error',
+      message: error.message
+    }, 500);
+  }
+}
+
+/**
+ * doPost - HTTPポストリクエストを処理
+ * @param {Object} e - リクエストパラメータ
+ * @returns {TextOutput} JSON応答
+ */
+function doPost(e) {
+  try {
+    const route = e.parameter.route;
+
+    if (route === 'api/calc') {
+      // POSTボディからJSONを取得
+      var requestBody = JSON.parse(e.postData.contents);
+      return apiCalc(requestBody);
+    }
+
+    // 未知のルート
+    return createJsonResponse({ error: 'Unknown route' }, 404);
+
+  } catch (error) {
+    Logger.log('Error in doPost: ' + error.message);
+    Logger.log(error.stack);
     return createJsonResponse({
       error: 'Internal server error',
       message: error.message
@@ -165,35 +189,48 @@ function apiGetResidents(params) {
 }
 
 /**
- * apiCalc - 平均人数・人員配置を計算
- * @param {Object} params - リクエストパラメータ (ghId, year, month)
+ * apiCalc - 平均人数・人員配置を計算（ユニット別対応 + 保存処理統合）
+ * @param {Object} params - リクエストパラメータ
+ *   - ghCode: GHコード
+ *   - year: 対象年
+ *   - month: 対象月
+ *   - inputRows: 利用者データ（保存用）
  * @returns {TextOutput} JSON応答
  */
 function apiCalc(params) {
   try {
-    var ghId = params.ghId;
+    var ghCode = params.ghCode;
     var yearNum = parseInt(params.year);
     var monthNum = parseInt(params.month);
+    var inputRows = params.inputRows || [];
 
     // パラメータ検証
-    if (!ghId || !yearNum || !monthNum || monthNum < 1 || monthNum > 12) {
+    if (!ghCode || !yearNum || !monthNum || monthNum < 1 || monthNum > 12) {
       return createJsonResponse({
-        error: 'Invalid parameters: ghId, year, month required'
+        error: 'Invalid parameters: ghCode, year, month required'
       }, 400);
     }
 
-    // GHメタ情報を取得
-    var properties = PropertiesService.getScriptProperties();
-    var facilityMetaJson = properties.getProperty('FACILITY_META');
-    if (!facilityMetaJson) {
-      return createJsonResponse({ error: 'FACILITY_META not configured' }, 404);
+    Logger.log('apiCalc: ghCode=' + ghCode + ', year=' + yearNum + ', month=' + monthNum + ', inputRows=' + inputRows.length);
+
+    // GH管理表から施設情報を取得
+    var allFacilities = getFacilityMeta();
+    var targetFacility = null;
+
+    for (var i = 0; i < allFacilities.length; i++) {
+      if (allFacilities[i].ghCode === ghCode) {
+        targetFacility = allFacilities[i];
+        break;
+      }
     }
 
-    var facilityMeta = JSON.parse(facilityMetaJson);
-    var facility = facilityMeta[ghId];
-    if (!facility) {
-      return createJsonResponse({ error: 'Facility not found: ' + ghId }, 404);
+    if (!targetFacility) {
+      return createJsonResponse({
+        error: 'Facility not found: ' + ghCode
+      }, 404);
     }
+
+    Logger.log('Found facility: ' + targetFacility.displayName + ' with ' + targetFacility.units.length + ' units');
 
     // 対象月と前月を計算
     var targetMonth = new Date(yearNum, monthNum - 1, 1); // 対象月の1日
@@ -201,104 +238,198 @@ function apiCalc(params) {
     var prevMonthEnd = new Date(yearNum, monthNum - 1, 0); // 前月末
     var prevMonthDays = prevMonthEnd.getDate();
 
-    // パターン判定
-    var openingDate = new Date(facility.openingDate);
-    var pattern = determinePattern(openingDate, targetMonth);
+    // 全利用者を取得（ユニット情報付き）
+    var allResidents = fetchResidents(ghCode, prevMonthEnd);
+    Logger.log('Fetched ' + allResidents.length + ' residents');
 
-    // 期間月リストを生成（パターン2,3用）
-    var periodMonths = [];
-    if (pattern === 2 || pattern === 3) {
-      var lookbackMonths = pattern === 2 ? 6 : 12;
-      for (var i = lookbackMonths - 1; i >= 0; i--) {
-        var d = new Date(yearNum, monthNum - 1 - i, 1);
-        periodMonths.push({ year: d.getFullYear(), month: d.getMonth() + 1 });
-      }
+    // テンプレートスプレッドシートIDを取得
+    var templateSpreadsheetId = getTemplateSpreadsheetId(ghCode);
+    if (!templateSpreadsheetId) {
+      return createJsonResponse({
+        error: 'Template spreadsheet not configured for: ' + ghCode
+      }, 404);
     }
 
-    // テンプレートデータを取得（パターン2,3,4用）
-    var templateData = null;
-    var templateSpreadsheetId = null;
-    if (pattern >= 2) {
-      templateSpreadsheetId = getTemplateSpreadsheetId(ghId);
+    // ユニット別に計算
+    var unitResults = [];
 
+    for (var i = 0; i < targetFacility.units.length; i++) {
+      var unit = targetFacility.units[i];
+      Logger.log('Processing unit: ' + unit.name);
+
+      // ユニットの利用者をフィルタ
+      var unitResidents = [];
+      for (var j = 0; j < allResidents.length; j++) {
+        if (allResidents[j].unitName === unit.name) {
+          unitResidents.push(allResidents[j]);
+        }
+      }
+
+      Logger.log('  Unit ' + unit.name + ' has ' + unitResidents.length + ' residents');
+
+      // パターン判定（ユニットごと）
+      var openingDate = parseDate(unit.openingDate);
+      if (!openingDate) {
+        Logger.log('  WARNING: Invalid opening date for unit ' + unit.name);
+        continue;
+      }
+
+      var pattern = determinePattern(openingDate, targetMonth);
+      Logger.log('  Pattern: ' + pattern);
+
+      // 期間月リストを生成（パターン2,3用）
+      var periodMonths = [];
       if (pattern === 2 || pattern === 3) {
-        // パターン2,3: 年度を跨ぐ可能性があるため、複数年度シートから取得
-        templateData = fetchMultiYearTemplateData(templateSpreadsheetId, periodMonths);
-      } else {
-        // パターン4: 前年度の単一年度シートから取得
-        var fiscalYear = monthNum >= 4 ? (yearNum - 1) + '年度' : (yearNum - 2) + '年度';
-        templateData = fetchTemplateData(templateSpreadsheetId, fiscalYear);
-      }
-    }
-
-    // パターンコンテキストを作成
-    var patternContext = {
-      pattern: pattern,
-      capacity: facility.capacity,
-      templateData: templateData,
-      periodMonths: periodMonths
-    };
-
-    // 平均利用人数を計算
-    var average = computeAverage(patternContext);
-
-    // 人員配置時間を計算
-    var staffHours = computeStaffHours(average);
-
-    // 利用者情報を取得（前月末基準）
-    var residents = fetchResidents(ghId, prevMonthEnd);
-
-    // 利用者行データを生成（簡易実装）
-    var inputRows = [];
-    for (var i = 0; i < residents.length; i++) {
-      var r = residents[i];
-      inputRows.push({
-        facilityUnit: facility.name,
-        room: r.room,
-        residentName: r.name,
-        kubun: r.kubun || '1以下',
-        days: prevMonthDays,
-        changeDate: '',
-        errors: []
-      });
-    }
-
-    // パターンラベルと期間を生成
-    var patternLabels = {
-      1: '① 開所から半年以内（定員×0.9）',
-      2: '② 直近6か月実績',
-      3: '③ 直近12か月実績',
-      4: '④ 前年度確定値'
-    };
-
-    var period = null;
-    if (pattern === 2 || pattern === 3) {
-      var fromDate = periodMonths[0];
-      var toDate = periodMonths[periodMonths.length - 1];
-      var fromMonth = new Date(fromDate.year, fromDate.month - 1, 1);
-      var toMonth = new Date(toDate.year, toDate.month, 0);
-      var totalDays = 0;
-      for (var i = 0; i < periodMonths.length; i++) {
-        var d = new Date(periodMonths[i].year, periodMonths[i].month, 0);
-        totalDays += d.getDate();
+        var lookbackMonths = pattern === 2 ? 6 : 12;
+        for (var k = lookbackMonths - 1; k >= 0; k--) {
+          var d = new Date(yearNum, monthNum - 1 - k, 1);
+          periodMonths.push({ year: d.getFullYear(), month: d.getMonth() + 1 });
+        }
       }
 
-      period = {
-        from: fromMonth.toISOString().split('T')[0],
-        to: toMonth.toISOString().split('T')[0],
-        days: totalDays
+      // テンプレートデータを取得（パターン2,3,4用）
+      var templateData = null;
+      if (pattern >= 2) {
+        if (pattern === 2 || pattern === 3) {
+          // パターン2,3: 年度を跨ぐ可能性があるため、複数年度シートから取得
+          templateData = fetchMultiYearTemplateData(templateSpreadsheetId, periodMonths);
+        } else {
+          // パターン4: 前年度の単一年度シートから取得
+          var fiscalYear = monthNum >= 4 ? (yearNum - 1) + '年度' : (yearNum - 2) + '年度';
+          templateData = fetchTemplateData(templateSpreadsheetId, fiscalYear);
+        }
+      }
+
+      // パターンコンテキストを作成
+      var patternContext = {
+        pattern: pattern,
+        capacity: unit.capacity,
+        templateData: templateData,
+        periodMonths: periodMonths
       };
+
+      // 平均利用人数を計算
+      var average = computeAverage(patternContext);
+
+      // 人員配置時間を計算
+      var staffHours = computeStaffHours(average);
+
+      // パターンラベルを生成
+      var patternLabels = {
+        1: '① 開所から半年以内（定員×0.9）',
+        2: '② 直近6か月実績',
+        3: '③ 直近12か月実績',
+        4: '④ 前年度確定値'
+      };
+
+      // ユニット計算結果を追加
+      unitResults.push({
+        unitName: unit.name,
+        openingDate: unit.openingDate,
+        capacity: unit.capacity,
+        isAdditional: unit.isAdditional,
+        pattern: pattern,
+        patternLabel: patternLabels[pattern],
+        average: average,
+        staffHours: staffHours
+      });
+
+      Logger.log('  Completed unit: ' + unit.name + ', average=' + average.total + ', sewanin=' + staffHours.sewanin);
+    }
+
+    // 全ユニットを合算
+    var totalStaffHours = aggregateStaffHours(unitResults);
+    Logger.log('Total staff hours - sewanin: ' + totalStaffHours.sewanin + ', seikatsu: ' + totalStaffHours.seikatsu);
+
+    // 【重要】inputRowsが渡されている場合は、計算結果をスプシに保存
+    if (inputRows && inputRows.length > 0) {
+      Logger.log('Saving calculation results to spreadsheet...');
+
+      // ユニット別に保存データを準備
+      for (var i = 0; i < unitResults.length; i++) {
+        var unitResult = unitResults[i];
+
+        // このユニットの利用者データから区分別延べ人数を集計
+        var byKubun = {
+          '1以下': 0,
+          '2': 0,
+          '3': 0,
+          '4': 0,
+          '5': 0,
+          '6': 0
+        };
+
+        for (var j = 0; j < inputRows.length; j++) {
+          var row = inputRows[j];
+          if (row.unitName === unitResult.unitName) {
+            var kubun = row.kubun || '1以下';
+            var days = parseInt(row.days) || 0;
+            byKubun[kubun] += days;
+          }
+        }
+
+        // saveResults()を呼び出して保存（前月の実績を保存）
+        var prevMonth = prevMonthDate.getMonth() + 1; // 1-12
+        var prevYear = prevMonthDate.getFullYear();
+
+        var saveParams = {
+          ghId: ghCode,
+          targetYear: prevYear,
+          targetMonth: prevMonth,
+          results: {
+            average: {
+              byKubun: byKubun,
+              total: unitResult.average.total
+            },
+            staffHours: {
+              sewanin: unitResult.staffHours.sewanin,
+              seikatsu: unitResult.staffHours.seikatsu,
+              kasanTotal: unitResult.staffHours.kasanTotal
+            },
+            allocation: {
+              sewanin: totalStaffHours.kasanAllocation.sewanin,
+              seikatsu: totalStaffHours.kasanAllocation.seikatsu
+            }
+          }
+        };
+
+        try {
+          saveResults(saveParams);
+          Logger.log('Saved results for unit: ' + unitResult.unitName);
+        } catch (saveError) {
+          Logger.log('Error saving results for unit ' + unitResult.unitName + ': ' + saveError.message);
+          // エラーがあっても計算結果は返す
+        }
+      }
+    }
+
+    // レスポンス用のinputRowsを生成（フロントエンド表示用）
+    var responseInputRows = [];
+    if (inputRows && inputRows.length > 0) {
+      responseInputRows = inputRows;
+    } else {
+      // inputRowsが渡されていない場合は、allResidentsから生成
+      for (var i = 0; i < allResidents.length; i++) {
+        var r = allResidents[i];
+        responseInputRows.push({
+          unitName: r.unitName || '',
+          room: r.room,
+          residentName: r.name,
+          kubun: r.kubun || '1以下',
+          days: prevMonthDays,
+          changeDate: '',
+          errors: []
+        });
+      }
     }
 
     // レスポンスを作成
-    var monthStr = String(monthNum).length === 1 ? '0' + monthNum : String(monthNum);
-    var prevMonthStr = String(prevMonthDate.getMonth() + 1).length === 1 ? '0' + (prevMonthDate.getMonth() + 1) : String(prevMonthDate.getMonth() + 1);
+    var monthStr = String(monthNum).padStart(2, '0');
 
     var result = {
       facility: {
-        id: ghId,
-        name: facility.name,
-        units: facility.units || []
+        ghCode: ghCode,
+        displayName: targetFacility.displayName
       },
       targetMonth: yearNum + '-' + monthStr,
       prevMonth: {
@@ -306,18 +437,12 @@ function apiCalc(params) {
         month: prevMonthDate.getMonth() + 1,
         days: prevMonthDays
       },
-      inputRows: inputRows,
-      average: {
-        pattern: pattern,
-        patternLabel: patternLabels[pattern],
-        period: period,
-        byKubun: average.byKubun,
-        total: average.total
-      },
-      staffHours: staffHours
+      unitResults: unitResults,
+      totalStaffHours: totalStaffHours,
+      inputRows: responseInputRows
     };
 
-    Logger.log('apiCalc completed for ' + ghId + ' ' + yearNum + '-' + monthStr);
+    Logger.log('apiCalc completed for ' + ghCode + ' ' + yearNum + '-' + monthStr);
     return createJsonResponse(result);
 
   } catch (error) {
