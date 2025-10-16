@@ -17,7 +17,8 @@ import {
   Alert,
   Snackbar,
   Paper,
-  Stack
+  Stack,
+  CircularProgress
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import {
@@ -28,6 +29,8 @@ import {
 import { FacilityTable } from './components/FacilityTable';
 import { StaffingResult } from './components/StaffingResult';
 import { useGhMeta } from './hooks/useGhMeta';
+import { apiClient } from './lib/api';
+import type { CalcResponse } from './types/api';
 
 const queryClient = new QueryClient();
 
@@ -98,10 +101,14 @@ function AppContent() {
   const [calcMonth, setCalcMonth] = useState(next.getMonth() + 1);
   const [facilityRows, setFacilityRows] = useState<Record<string, TableRow[]>>({});
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
-  const [showResults, setShowResults] = useState(false);
   const [allResidentsData, setAllResidentsData] = useState<Map<string, any>>(new Map());
   const [isFetchingAll, setIsFetchingAll] = useState(false);
-  const [calcResults, setCalcResults] = useState<CalcResponse[]>([]);
+
+  // 計算結果と状態管理
+  const [calcResults, setCalcResults] = useState<Record<string, CalcResponse | null>>({});
+  const [isCalculating, setIsCalculating] = useState(false);
+  const [calcError, setCalcError] = useState<string | null>(null);
+
 
   const { data: ghMetaData, isLoading: isLoadingMeta, error: metaError } = useGhMeta();
 
@@ -203,111 +210,42 @@ function AppContent() {
   const handleConfirm = async () => {
     if (!ghMetaData) return;
 
+    setIsCalculating(true);
+    setCalcError(null);
+    setCalcResults({});
+
     try {
-      setIsFetchingAll(true);
-      const API_BASE = import.meta.env.VITE_API_BASE_URL;
-      const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
-
-      if (USE_MOCK) {
-        setShowResults(true);
-        return;
-      }
-
-      if (!API_BASE) {
-        throw new Error('API設定エラー: VITE_API_BASE_URL環境変数が設定されていません。');
-      }
-
-      // 施設ごとにデータを集計してAPI送信
+      const results: Record<string, CalcResponse> = {};
       const promises = ghMetaData.facilities.map(async (facility) => {
-        // この施設のユニットごとのinputRowsを集計
-        const ghInputRows = Object.entries(facilityRows)
-          .filter(([key]) => key.startsWith(facility.id))
-          .flatMap(([key, rows]) => {
-            const unitIndex = parseInt(key.split('-')[1]);
-            const unit = facility.units[unitIndex];
-            return rows.map(row => ({
-              unitName: unit.unitName || '本館',
-              room: row.room || '',
-              residentName: row.name || '',
-              kubun: row.kubun || '1以下',
-              days: parseInt(row.days) || 0,
-              changeDate: row.change || ''
+        // facilityに属するすべてのユニットの入力行を収集
+        const inputRows = (facility.units || []).flatMap((unit, unitIndex) => {
+          const key = `${facility.id}-${unitIndex}`;
+          const rows = facilityRows[key] || [];
+          return rows
+            .filter(row => row.name) // 名前が入力されている行のみを対象
+            .map(row => ({
+              unitName: unit.unitName,
+              room: String(row.room),
+              residentName: row.name,
+              kubun: row.kubun,
+              days: Number(row.days),
+              changeDate: row.change,
             }));
-          });
-
-        // APIコール
-        const url = `${API_BASE}?route=api/calc`;
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            ghCode: facility.id,
-            year: calcYear,
-            month: calcMonth,
-            inputRows: ghInputRows
-          })
         });
 
-        if (!response.ok) {
-          throw new Error(`API error: ${response.statusText}`);
-        }
-
-        return await response.json();
+        // 当該施設の計算を実行
+        const result = await apiClient.fetchCalc(facility.id, calcYear, calcMonth, inputRows);
+        results[facility.id] = result;
       });
 
-      // 全施設の計算結果を待機
-      const results = await Promise.all(promises);
+      await Promise.all(promises);
       setCalcResults(results);
-      setShowResults(true);
 
     } catch (error) {
-      console.error('Error in handleConfirm:', error);
-      alert('計算処理中にエラーが発生しました。');
+      console.error('Calculation failed:', error);
+      setCalcError(error instanceof Error ? error.message : '計算中に不明なエラーが発生しました。');
     } finally {
-      setIsFetchingAll(false);
-    }
-  };
-
-  // 「確定する」ボタンのクリックハンドラ
-  const handleConfirm = async () => {
-    try {
-      setIsLoading(true);
-
-      // 施設ごとにデータを集計してAPI送信
-      const promises = ghList.map(async (gh) => {
-        // この施設のinputRowsを集計
-        const ghInputRows = facilityRows
-          .filter(row => row.ghCode === gh.ghCode)
-          .map(row => ({
-            unitName: row.unitName || '本館',  // ユニット名が未指定の場合は本館
-            room: row.room || '',
-            residentName: row.residentName || '',
-            kubun: row.kubun || '1以下',
-            days: row.days || 0,
-            changeDate: row.changeDate || ''
-          }));
-
-        // APIコール
-        return await apiClient.fetchCalc(
-          gh.ghCode,
-          targetDate.year,
-          targetDate.month,
-          ghInputRows
-        );
-      });
-
-      // 全施設の計算結果を待機
-      const results = await Promise.all(promises);
-      setCalcResults(results);
-      setShowResults(true);
-
-    } catch (error) {
-      console.error('Error in handleConfirm:', error);
-      alert('計算処理中にエラーが発生しました。');
-    } finally {
-      setIsLoading(false);
+      setIsCalculating(false);
     }
   };
 
@@ -483,40 +421,35 @@ function AppContent() {
               </Box>
               <Button
                 variant="contained"
-                startIcon={<CalculateIcon />}
+                startIcon={isCalculating ? <CircularProgress size={24} color="inherit" /> : <CalculateIcon />}
                 onClick={handleConfirm}
+                disabled={isCalculating}
                 size="large"
                 color="primary"
               >
-                確定する
+                {isCalculating ? '計算中...' : '確定する'}
               </Button>
             </Stack>
           </Paper>
 
+          {/* 計算エラー表示 */}
+          {calcError && (
+            <Alert severity="error">
+              {calcError}
+            </Alert>
+          )}
+
           {/* 計算結果 */}
-          {showResults && facilities.map((facility) => {
-            const units = facility.units || [];
-
-            return units.map((_unit, unitIndex) => {
-              const key = `${facility.id}-${unitIndex}`;
-              const rows = facilityRows[key] || [];
-
-              if (rows.length === 0) return null;
-
-              return (
-                <StaffingResult
-                  key={`result-${key}`}
-                  rows={rows}
-                  prevMonthDays={prevDays}
-                  prevMonthLabel={prevMonthLabel}
-                  ghId={facility.id}
-                  targetYear={calcYear}
-                  targetMonth={calcMonth}
-                  spreadsheetUrl={ghMetaData?.spreadsheetUrl}
-                  spreadsheetName={ghMetaData?.spreadsheetName}
-                />
-              );
-            });
+          {Object.entries(calcResults).map(([ghCode, result]) => {
+            if (!result) return null;
+            return (
+              <StaffingResult
+                key={`result-${ghCode}`}
+                calcResponse={result}
+                spreadsheetUrl={ghMetaData?.spreadsheetUrl}
+                spreadsheetName={ghMetaData?.spreadsheetName}
+              />
+            );
           })}
         </Stack>
       </Container>
