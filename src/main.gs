@@ -158,11 +158,11 @@ function apiGetResidents(params) {
       // 月途中入居の場合は日数を調整（利用開始日Y列を考慮）
       var startDate = r.usageStart;
       if (startDate) {
-        var contractStartDate = parseDate(startDate);
+        var parsedStartDate = parseDate(startDate);
 
-        if (contractStartDate && contractStartDate > prevMonthStart && contractStartDate <= prevMonthEnd) {
+        if (parsedStartDate && parsedStartDate > prevMonthStart && parsedStartDate <= prevMonthEnd) {
           // 前月内での入居：利用日数 = 前月末日 - 入居日 + 1
-          daysInMonth = prevMonthEnd.getDate() - contractStartDate.getDate() + 1;
+          daysInMonth = prevMonthEnd.getDate() - parsedStartDate.getDate() + 1;
         }
       }
 

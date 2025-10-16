@@ -372,7 +372,6 @@ function fetchResidents(ghCode, referenceDate) {
       var roomNumber = row[1];      // D列: 部屋番号
       var residentName = row[2];    // E列: 居住者名
       var kubun = row[12];          // O列: 区分（C列から12列目）
-      var contractStart = row[15];  // R列: 契約開始（C列から15列目）
       var usageStart = row[22];     // Y列: 利用開始日（C列から22列目）
       var exitDate = row[23];       // Z列: 退所日（C列から23列目）
 
@@ -442,7 +441,6 @@ function fetchResidents(ghCode, referenceDate) {
         room: String(roomNumber),
         name: residentName,
         kubun: kubunValue,
-        contractStart: contractStart,
         usageStart: usageStart,
         exitDate: exitDate
       });
