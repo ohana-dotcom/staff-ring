@@ -9,11 +9,6 @@
  * @returns {HtmlOutput|TextOutput} HTMLまたはJSON応答
  */
 function doGet(e) {
-  // CORSプリフライトリクエストに対応
-  if (e.requestMethod === 'OPTIONS') {
-    return handleCorsPreflight();
-  }
-
   try {
     // APIルーティング
     const route = e.parameter.route;
@@ -56,11 +51,6 @@ function doGet(e) {
  * @returns {TextOutput} JSON応答
  */
 function doPost(e) {
-  // CORSプリフライトリクエストに対応
-  if (e.requestMethod === 'OPTIONS') {
-    return handleCorsPreflight();
-  }
-
   try {
     const route = e.parameter.route;
 
@@ -81,26 +71,6 @@ function doPost(e) {
       message: error.message
     }, 500);
   }
-}
-
-/**
- * handleCorsPreflight - CORSプリフライトリクエストを処理する
- * @returns {TextOutput} ヘッダー付きの空の応答
- */
-function handleCorsPreflight() {
-  const response = ContentService.createTextOutput();
-  response.setMimeType(ContentService.MimeType.TEXT);
-  response.setContent('OK'); // Content is optional but good practice
-  const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization'
-  };
-  // Apps ScriptのTextOutputは一度にすべてのヘッダーを設定できないため、ループで設定
-  for (const key in headers) {
-    response.addHeader(key, headers[key]);
-  }
-  return response;
 }
 
 /**
@@ -545,8 +515,10 @@ function createJsonResponse(data, statusCode) {
   var output = ContentService.createTextOutput(JSON.stringify(data));
   output.setMimeType(ContentService.MimeType.JSON);
 
-  // CORSヘッダーを追加
+  // CORSヘッダーを追加（すべての必須ヘッダーを設定）
   output.addHeader('Access-Control-Allow-Origin', '*');
+  output.addHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  output.addHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   // ステータスコードをレスポンスに含める（GASではHTTPステータスコードを直接設定できない）
   if (statusCode !== 200) {
