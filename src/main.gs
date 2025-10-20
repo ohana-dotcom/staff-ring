@@ -506,26 +506,18 @@ function apiSaveResults(params) {
  * @param {Object} data - レスポンスデータ
  * @param {number} statusCode - HTTPステータスコード (デフォルト: 200)
  * @returns {TextOutput} JSON応答
+ *
+ * 注意: GASのTextOutputはsetHeaderメソッドをサポートしていません。
+ * Web AppのデプロイでCORSを有効にするには、appsscript.jsonで設定する必要があります。
  */
 function createJsonResponse(data, statusCode) {
   if (typeof statusCode === 'undefined') {
     statusCode = 200;
   }
 
-  var output = ContentService.createTextOutput(JSON.stringify(data));
-  output.setMimeType(ContentService.MimeType.JSON);
-
-  // CORSヘッダーを追加（すべての必須ヘッダーを設定）
-  output.addHeader('Access-Control-Allow-Origin', '*');
-  output.addHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  output.addHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-
-  // ステータスコードをレスポンスに含める（GASではHTTPステータスコードを直接設定できない）
-  if (statusCode !== 200) {
-    Logger.log('Response status: ' + statusCode);
-  }
-
-  return output;
+  var json = JSON.stringify(data);
+  return ContentService.createTextOutput(json)
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
 /**
