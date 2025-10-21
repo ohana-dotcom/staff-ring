@@ -81,37 +81,3 @@ export const mockResidents = {
     { unitName: 'Bユニット', room: '108', name: '小林 大輔', kubun: '3', change: '', days: '30' },
   ]
 };
-
-export const mockCalcResult = {
-  ghId: 'gh001',
-  targetMonth: '2025年10月',
-  kubunTotals: {
-    '1以下': 0,
-    '2': 30,
-    '3': 45,
-    '4': 70,
-    '5': 60,
-    '6': 28
-  },
-  average: {
-    byKubun: {
-      '1以下': 0,
-      '2': 1.0,
-      '3': 1.5,
-      '4': 2.33,
-      '5': 2.0,
-      '6': 0.93
-    },
-    total: 7.76
-  },
-  staffHours: {
-    sewanin: 51.73,
-    seikatsu: 45.33,
-    kasanTotal: 25.87,
-    kasanAllocation: {
-      sewanin: 12.93,
-      seikatsu: 12.94,
-      status: 'OK'
-    }
-  }
-};

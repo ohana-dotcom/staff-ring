@@ -49,26 +49,6 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }
     };
   }, [totalStaffHours.kasanTotal, sewaninAllocation]);
 
-  /*
-  // TODO: 保存処理はapiCalcに統合されたため、フロントからの個別保存は不要になった。
-  // 将来的に手動保存が必要になった場合に復活させる。
-  async function handleSave() {
-    setSaving(true);
-    setError(null);
-
-    try {
-      // Placeholder for future implementation
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      setShowSuccess(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '保存に失敗しました');
-    } finally {
-      setSaving(false);
-    }
-  }
-  */
-
   return (
     <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', overflow: 'hidden' }}>
       {/* ヘッダー */}
@@ -208,31 +188,6 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }
               ))}
             </Stack>
           </Box>
-
-          {/* 保存ボタン (コメントアウト) */}
-          {/*
-          <Box sx={{ pt: 2 }}>
-            <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'primary.main', bgcolor: 'primary.50' }}>
-              <Stack spacing={2} alignItems="center">
-                {spreadsheetName && (
-                  <Typography variant="body2" color="text.secondary">
-                    保存先: {spreadsheetName}
-                  </Typography>
-                )}
-                <Button
-                  variant="contained"
-                  size="large"
-                  startIcon={saving ? <CircularProgress size={20} color="inherit" /> : <TableChartIcon />}
-                  onClick={handleSave}
-                  disabled={saving}
-                  sx={{ minWidth: 250 }}
-                >
-                  {saving ? 'スプレッドシートに保存中...' : 'スプレッドシートに保存'}
-                </Button>
-              </Stack>
-            </Paper>
-          </Box>
-          */}
         </Stack>
       </Box>
 

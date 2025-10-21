@@ -151,78 +151,6 @@ function getTemplateSpreadsheetId(ghCode) {
 }
 
 /**
- * getBaseGhCode - GHコードから基本コードを取得（追加ユニット判定用）
- * @param {string} ghCode - GHコード（例：gh_nishinari_ex）
- * @returns {string} 基本コード（例：gh_nishinari）
- *
- * 命名規則：
- * - 本館: gh_nishinari
- * - 追加: gh_nishinari_ex (または gh_nishinari_additional)
- */
-function getBaseGhCode(ghCode) {
-  if (!ghCode) return '';
-
-  // _ex または _additional を削除
-  return ghCode.replace(/_ex$/, '').replace(/_additional$/, '');
-}
-
-/**
- * areRelatedGhs - 2つのGHコードが同じGHグループか判断
- * @param {string} ghCode1 - GHコード1
- * @param {string} ghCode2 - GHコード2
- * @returns {boolean} 同じGHグループならtrue
- *
- * 使用例：
- * areRelatedGhs("gh_nishinari", "gh_nishinari_ex") → true
- * areRelatedGhs("gh_nishinari", "gh_higashiosaka") → false
- */
-function areRelatedGhs(ghCode1, ghCode2) {
-  if (!ghCode1 || !ghCode2) return false;
-
-  return getBaseGhCode(ghCode1) === getBaseGhCode(ghCode2);
-}
-
-/**
- * getAllRelatedGhs - 関連する全GHコードを取得
- * @param {string} ghCode - GHコード
- * @returns {Array<string>} 関連GHコードの配列
- *
- * 使用例：
- * getAllRelatedGhs("gh_nishinari") → ["gh_nishinari", "gh_nishinari_ex"]
- */
-function getAllRelatedGhs(ghCode) {
-  try {
-    var facilities = getFacilityMeta();
-    var baseCode = getBaseGhCode(ghCode);
-    var related = [];
-
-    for (var i = 0; i < facilities.length; i++) {
-      if (getBaseGhCode(facilities[i].ghCode) === baseCode) {
-        related.push(facilities[i].ghCode);
-      }
-    }
-
-    Logger.log('Found ' + related.length + ' related GHs for base code: ' + baseCode);
-    return related;
-
-  } catch (error) {
-    Logger.log('Error in getAllRelatedGhs: ' + error.message);
-    throw new Error('Failed to get related GHs: ' + error.message);
-  }
-}
-
-/**
- * isAdditionalUnit - GHコードが追加ユニットかどうか判定
- * @param {string} ghCode - GHコード
- * @returns {boolean} 追加ユニットならtrue
- */
-function isAdditionalUnit(ghCode) {
-  if (!ghCode) return false;
-
-  return ghCode.endsWith('_ex') || ghCode.endsWith('_additional');
-}
-
-/**
  * normalizeGhName - GH名を正規化（「(追加)」「（追加）」を除去、空白除去）
  * @param {string} ghName - GH名
  * @returns {string} 正規化されたGH名
@@ -617,42 +545,6 @@ function fetchMultiYearTemplateData(spreadsheetId, periodMonths) {
     Logger.log('Error in fetchMultiYearTemplateData: ' + error.message);
     throw new Error('Failed to fetch multi-year template data: ' + error.message);
   }
-}
-
-/**
- * parseDate - 様々な形式の日付文字列をDate型に変換
- * @param {*} dateValue - 日付値（Date型、文字列、数値）
- * @returns {Date|null} パースされた日付、または null
- */
-function parseDate(dateValue) {
-  if (!dateValue) {
-    return null;
-  }
-
-  // 既にDate型の場合はそのまま返す
-  if (dateValue instanceof Date) {
-    return dateValue;
-  }
-
-  // 文字列に変換
-  var dateStr = String(dateValue).trim();
-  if (!dateStr) {
-    return null;
-  }
-
-  // 様々な形式をサポート
-  // 例: "2025.10.06", "2025/10/06", "2025-10-06"
-  var normalized = dateStr.replace(/\./g, '-').replace(/\//g, '-');
-
-  var parsedDate = new Date(normalized);
-
-  // 無効な日付の場合はnullを返す
-  if (isNaN(parsedDate.getTime())) {
-    Logger.log('Failed to parse date: ' + dateStr);
-    return null;
-  }
-
-  return parsedDate;
 }
 
 /**
