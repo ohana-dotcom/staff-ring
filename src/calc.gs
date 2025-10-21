@@ -29,15 +29,13 @@ function determinePattern(openingDate, targetMonth) {
     }
 
     // パターン3または4: 1年超
-    // 年度経験の判定（4月～3月を一度でも満了しているか）
-    var firstFiscalYearEnd = new Date(
-      openingDate.getMonth() >= 3 ? openingDate.getFullYear() + 1 : openingDate.getFullYear(),
-      2, // 3月（0-indexed）
-      31
-    );
+    // 年度経験の判定（開所後、丸1年度（4月～翌3月）を完了しているか）
+    // 開所した年度の翌年度末（翌々年の3月31日）を計算
+    var openingFiscalYearStart = openingDate.getMonth() >= 3 ? openingDate.getFullYear() : openingDate.getFullYear() - 1;
+    var firstCompleteFiscalYearEnd = new Date(openingFiscalYearStart + 2, 2, 31); // 翌年度末
 
-    // パターン4: 年度経験済み
-    if (targetMonthEnd > firstFiscalYearEnd) {
+    // パターン4: 丸1年度を経験済み（翌年度末を越えた）
+    if (targetMonthEnd > firstCompleteFiscalYearEnd) {
       return 4;
     }
 
