@@ -286,11 +286,15 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                   区分別確定平均:
                 </Typography>
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1 }}>
-                  {Object.entries(fiscalYearData.confirmedAverageByKubun).map(([kubun, avg]) => (
+                  {fiscalYearData.confirmedAverageByKubun ? Object.entries(fiscalYearData.confirmedAverageByKubun).map(([kubun, avg]) => (
                     <Typography key={kubun} variant="caption">
-                      区分{kubun}: {avg.toFixed(2)}
+                      区分{kubun}: {typeof avg === 'number' ? avg.toFixed(2) : Number(avg || 0).toFixed(2)}
                     </Typography>
-                  ))}
+                  )) : (
+                    <Typography variant="caption" color="text.secondary">
+                      区分別データなし
+                    </Typography>
+                  )}
                 </Box>
               </Box>
             </Alert>
