@@ -12,7 +12,9 @@ import {
   Stack,
   Slider,
   Tooltip,
-  Chip
+  Chip,
+  Collapse,
+  IconButton
 } from '@mui/material';
 import {
   CheckCircle as CheckCircleIcon,
@@ -20,7 +22,8 @@ import {
   Info as InfoIcon,
   Apartment as ApartmentIcon,
   People as PeopleIcon,
-  AccessTime as AccessTimeIcon
+  AccessTime as AccessTimeIcon,
+  ExpandMore as ExpandMoreIcon
 } from '@mui/icons-material';
 import type { CalcResponse, UnitResult } from '../types/api';
 // import { apiClient } from '../lib/api';
@@ -35,6 +38,7 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }
   const [showSuccess, setShowSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sewaninAllocation, setSewaninAllocation] = useState(50); // 世話人への配分率（%）
+  const [expanded, setExpanded] = useState(true); // アコーディオンの開閉状態
 
   const { facility, targetMonth, unitResults, totalStaffHours } = calcResponse;
 
@@ -51,15 +55,38 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }
 
   return (
     <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', overflow: 'hidden' }}>
-      {/* ヘッダー */}
-      <Box sx={{ bgcolor: 'primary.main', color: 'white', p: 2 }}>
+      {/* ヘッダー（クリックで開閉） */}
+      <Box
+        sx={{
+          bgcolor: 'primary.main',
+          color: 'white',
+          p: 1.5,
+          cursor: 'pointer',
+          '&:hover': {
+            bgcolor: 'primary.dark'
+          }
+        }}
+        onClick={() => setExpanded(!expanded)}
+      >
         <Stack direction="row" justifyContent="space-between" alignItems="center">
-          <Box>
-            <Typography variant="h6">{facility.displayName} - 計算結果</Typography>
-            <Typography variant="body2" sx={{ opacity: 0.9 }}>
-              対象月: {targetMonth}
-            </Typography>
-          </Box>
+          <Stack direction="row" alignItems="center" spacing={1}>
+            <IconButton
+              size="small"
+              sx={{
+                color: 'white',
+                transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                transition: 'transform 0.3s'
+              }}
+            >
+              <ExpandMoreIcon />
+            </IconButton>
+            <Box>
+              <Typography variant="h6" sx={{ fontSize: '1.1rem' }}>{facility.displayName} - 計算結果</Typography>
+              <Typography variant="body2" sx={{ opacity: 0.9, fontSize: '0.85rem' }}>
+                対象月: {targetMonth}
+              </Typography>
+            </Box>
+          </Stack>
           {spreadsheetUrl && (
             <Tooltip title="スプレッドシートを開く">
               <Button
@@ -68,11 +95,15 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }
                 href={spreadsheetUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                endIcon={<OpenInNewIcon />}
+                endIcon={<OpenInNewIcon fontSize="small" />}
+                onClick={(e) => e.stopPropagation()}
                 sx={{
                   bgcolor: 'white',
                   color: 'primary.main',
                   fontWeight: 600,
+                  fontSize: '0.75rem',
+                  py: 0.5,
+                  px: 1.5,
                   '&:hover': {
                     bgcolor: 'rgba(255, 255, 255, 0.9)',
                   }
@@ -85,18 +116,19 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }
         </Stack>
       </Box>
 
-      <Box sx={{ p: 3 }}>
-        <Stack spacing={4}>
+      <Collapse in={expanded}>
+        <Box sx={{ p: 1.5 }}>
+        <Stack spacing={2}>
 
           {/* 全体集計 */}
           <Box>
-            <Typography variant="h5" gutterBottom sx={{ fontWeight: 600, display: 'flex', alignItems: 'center' }}>
-              <AccessTimeIcon sx={{ mr: 1.5, color: 'primary.main' }} />
+            <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', fontSize: '1rem', mb: 1 }}>
+              <AccessTimeIcon sx={{ mr: 1, fontSize: '1.2rem', color: 'primary.main' }} />
               施設全体の配置時間（週）
             </Typography>
             <Card variant="outlined" sx={{ bgcolor: 'grey.50' }}>
-              <CardContent>
-                <Stack spacing={3}>
+              <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+                <Stack spacing={2}>
                   <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr 1fr' }, gap: 2 }}>
                     <StatCard title="世話人 合計" value={totalStaffHours.sewanin} unit="時間" color="success.main" />
                     <StatCard title="生活支援員 合計" value={totalStaffHours.seikatsu} unit="時間" color="info.main" />
@@ -105,23 +137,23 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }
 
                   {totalStaffHours.kasanTotal > 0 && (
                     <>
-                      <Divider>加算配分調整</Divider>
-                      <Box sx={{ mb: 1 }}>
-                        <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2, justifyContent: 'center' }}>
-                          <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                      <Divider sx={{ fontSize: '0.85rem' }}>加算配分調整</Divider>
+                      <Box>
+                        <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mb: 1, justifyContent: 'center' }}>
+                          <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.9rem' }}>
                             加算配分調整
                           </Typography>
                           <Tooltip title="スライダーで世話人と生活支援員への配分比率を調整できます">
-                            <InfoIcon fontSize="small" color="action" />
+                            <InfoIcon sx={{ fontSize: '1rem' }} color="action" />
                           </Tooltip>
                         </Stack>
 
-                        <Box sx={{ px: { xs: 0, sm: 4 }, mb: 1 }}>
-                          <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
-                            <Typography variant="caption" color="text.secondary">
+                        <Box sx={{ px: { xs: 0, sm: 2 }, mb: 0.5 }}>
+                          <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
+                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>
                               世話人 {sewaninAllocation}%
                             </Typography>
-                            <Typography variant="caption" color="text.secondary">
+                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>
                               生活支援員 {100 - sewaninAllocation}%
                             </Typography>
                           </Stack>
@@ -134,36 +166,37 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }
                             marks={[{ value: 0, label: '0%' }, { value: 50, label: '50%' }, { value: 100, label: '100%' }]}
                             valueLabelDisplay="auto"
                             valueLabelFormat={(value) => `${value}%`}
+                            sx={{ '& .MuiSlider-markLabel': { fontSize: '0.7rem' } }}
                           />
                         </Box>
                       </Box>
 
-                      <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'center', mb: 1 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'center', fontSize: '0.85rem', mb: 0.5 }}>
                         配分結果
                       </Typography>
-                      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+                      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
                         <Card variant="outlined" sx={{ bgcolor: 'white' }}>
-                          <CardContent>
-                            <Typography variant="caption" color="text.secondary">
+                          <CardContent sx={{ p: 1, '&:last-child': { pb: 1 } }}>
+                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
                               世話人へ配分
                             </Typography>
-                            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1.1rem' }}>
                               {customAllocation.sewanin} 時間
                             </Typography>
-                            <Typography variant="caption" color="success.main">
+                            <Typography variant="caption" color="success.main" sx={{ fontSize: '0.7rem' }}>
                               {sewaninAllocation}%
                             </Typography>
                           </CardContent>
                         </Card>
                         <Card variant="outlined" sx={{ bgcolor: 'white' }}>
-                          <CardContent>
-                            <Typography variant="caption" color="text.secondary">
+                          <CardContent sx={{ p: 1, '&:last-child': { pb: 1 } }}>
+                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
                               生活支援員へ配分
                             </Typography>
-                            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1.1rem' }}>
                               {customAllocation.seikatsu} 時間
                             </Typography>
-                            <Typography variant="caption" color="info.main">
+                            <Typography variant="caption" color="info.main" sx={{ fontSize: '0.7rem' }}>
                               {100 - sewaninAllocation}%
                             </Typography>
                           </CardContent>
@@ -178,18 +211,19 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }
 
           {/* ユニット別内訳 */}
           <Box>
-            <Typography variant="h5" gutterBottom sx={{ fontWeight: 600, display: 'flex', alignItems: 'center' }}>
-              <ApartmentIcon sx={{ mr: 1.5, color: 'primary.main' }} />
+            <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', fontSize: '1rem', mb: 1 }}>
+              <ApartmentIcon sx={{ mr: 1, fontSize: '1.2rem', color: 'primary.main' }} />
               ユニット別 計算内訳
             </Typography>
-            <Stack spacing={3}>
+            <Stack spacing={1.5}>
               {unitResults.map((unit, index) => (
                 <UnitResultCard key={index} unitResult={unit} />
               ))}
             </Stack>
           </Box>
         </Stack>
-      </Box>
+        </Box>
+      </Collapse>
 
       {/* 通知 */}
       <Snackbar
@@ -226,18 +260,19 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
 
   return (
     <Card variant="outlined">
-      <CardContent>
-        <Stack spacing={2}>
+      <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+        <Stack spacing={1.5}>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
             <Box>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>{unitName}</Typography>
-              <Chip label={patternLabel} size="small" color="info" variant="outlined" />
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>{unitName}</Typography>
+              <Chip label={patternLabel} size="small" color="info" variant="outlined" sx={{ fontSize: '0.7rem', height: '20px' }} />
             </Box>
             {(periodDetails || fiscalYearData) && (
               <Button
                 size="small"
                 onClick={() => setShowDetails(!showDetails)}
                 variant="outlined"
+                sx={{ fontSize: '0.7rem', py: 0.25, px: 1 }}
               >
                 {showDetails ? '詳細を閉じる' : '計算データを表示'}
               </Button>
@@ -304,23 +339,23 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
 
           {/* 平均利用人数 */}
           <Box>
-            <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 600, display: 'flex', alignItems: 'center' }}>
-              <PeopleIcon fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
+            <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', fontSize: '0.85rem', mb: 0.5 }}>
+              <PeopleIcon sx={{ mr: 0.5, fontSize: '1rem', color: 'text.secondary' }} />
               平均利用人数
             </Typography>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr 1fr' }, gap: 2, mb: 2, textAlign: 'center' }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr 1fr' }, gap: 1, mb: 1, textAlign: 'center' }}>
               {Object.entries(average.byKubun).map(([kubun, avg]) => (
                 <Box key={kubun}>
-                  <Typography variant="caption" color="text.secondary">区分 {kubun}</Typography>
-                  <Typography variant="h6" sx={{ fontWeight: 600 }}>{avg.toFixed(2)}</Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>区分 {kubun}</Typography>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>{avg.toFixed(2)}</Typography>
                 </Box>
               ))}
             </Box>
-            <Divider sx={{ my: 2 }} />
+            <Divider sx={{ my: 1 }} />
             <Box textAlign="center">
-              <Typography variant="body2" color="text.secondary" gutterBottom>合計平均利用人数</Typography>
-              <Typography variant="h4" sx={{ fontWeight: 600, color: 'primary.main' }}>
-                {average.total.toFixed(2)} <Typography component="span" variant="h6" color="text.secondary">人</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>合計平均利用人数</Typography>
+              <Typography variant="h5" sx={{ fontWeight: 600, color: 'primary.main', fontSize: '1.5rem' }}>
+                {average.total.toFixed(2)} <Typography component="span" variant="body2" color="text.secondary">人</Typography>
               </Typography>
             </Box>
           </Box>
@@ -329,11 +364,11 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
 
           {/* 人員配置時間 */}
           <Box>
-            <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 600, display: 'flex', alignItems: 'center' }}>
-              <AccessTimeIcon fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
+            <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', fontSize: '0.85rem', mb: 0.5 }}>
+              <AccessTimeIcon sx={{ mr: 0.5, fontSize: '1rem', color: 'text.secondary' }} />
               人員配置時間（週）
             </Typography>
-            <Stack spacing={2}>
+            <Stack spacing={1}>
               <StatCard title="世話人" value={staffHours.sewanin} unit="時間" color="success.dark" />
               <StatCard title="生活支援員" value={staffHours.seikatsu} unit="時間" color="info.dark" />
               <StatCard title="人員配置体制加算Ⅰ" value={staffHours.kasanTotal} unit="時間" color="warning.dark" />
@@ -349,10 +384,10 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
 function StatCard({ title, value, unit, color }: { title: string, value: number, unit: string, color?: string }) {
   return (
     <Card variant="outlined" sx={{ flex: 1 }}>
-      <CardContent sx={{ textAlign: 'center' }}>
-        <Typography variant="body2" color="text.secondary" gutterBottom>{title}</Typography>
-        <Typography variant="h5" component="div" sx={{ fontWeight: 600, color: color || 'text.primary' }}>
-          {value.toFixed(1)} <Typography component="span" variant="body2" color="text.secondary">{unit}</Typography>
+      <CardContent sx={{ textAlign: 'center', p: 1, '&:last-child': { pb: 1 } }}>
+        <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>{title}</Typography>
+        <Typography variant="h6" component="div" sx={{ fontWeight: 600, color: color || 'text.primary', fontSize: '1.1rem' }}>
+          {value.toFixed(1)} <Typography component="span" variant="caption" color="text.secondary">{unit}</Typography>
         </Typography>
       </CardContent>
     </Card>
