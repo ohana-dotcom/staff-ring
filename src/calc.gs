@@ -217,22 +217,29 @@ function computeAverage(patternContext) {
  */
 function computeStaffHours(avgTotals) {
   try {
-    var total = avgTotals.total;
+    var total = avgTotals.total || 0;
     var byKubun = avgTotals.byKubun;
 
+    // 安全な数値変換（NaN対策）
+    function safeNumber(value) {
+      var num = Number(value);
+      return (typeof num === 'number' && !isNaN(num) && isFinite(num)) ? num : 0;
+    }
+
     // 世話人（サービス費Ⅲ）: 合計平均利用人数 ÷ 6 × 40
-    var sewanin = Math.round((total / 6) * 40 * 10) / 10;
+    var sewanin = Math.round((safeNumber(total) / 6) * 40 * 10) / 10;
 
     // 生活支援員: (区分3÷9 + 区分4÷6 + 区分5÷4 + 区分6÷2.5) × 40
-    var seikatsu = Math.round((
-      (byKubun['3'] / 9) +
-      (byKubun['4'] / 6) +
-      (byKubun['5'] / 4) +
-      (byKubun['6'] / 2.5)
-    ) * 40 * 10) / 10;
+    var seikatsuCalc = (
+      (safeNumber(byKubun['3']) / 9) +
+      (safeNumber(byKubun['4']) / 6) +
+      (safeNumber(byKubun['5']) / 4) +
+      (safeNumber(byKubun['6']) / 2.5)
+    ) * 40;
+    var seikatsu = Math.round(seikatsuCalc * 10) / 10;
 
     // 人員配置体制加算Ⅰ: 合計平均利用人数 ÷ 12 × 40
-    var kasanTotal = Math.round((total / 12) * 40 * 10) / 10;
+    var kasanTotal = Math.round((safeNumber(total) / 12) * 40 * 10) / 10;
 
     return {
       sewanin: sewanin,

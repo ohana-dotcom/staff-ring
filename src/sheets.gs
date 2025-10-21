@@ -425,20 +425,31 @@ function fetchTemplateData(spreadsheetId, fiscalYear) {
     var confirmedAverageByKubunData = confirmedAverageByKubunRange.getValues();
 
     var confirmedAverageCell = sheet.getRange('S16');
-    var confirmedAverage = confirmedAverageCell.getValue();
+    var confirmedAverageRaw = confirmedAverageCell.getValue();
 
-    // 区分別平均をオブジェクトに変換
+    // 数値をサニタイズ（#DIV/0!などのエラーを0に変換）
+    function sanitizeNumber(value) {
+      if (typeof value === 'number' && !isNaN(value) && isFinite(value)) {
+        return value;
+      }
+      return 0;
+    }
+
+    // S16セルの確定平均をサニタイズ
+    var confirmedAverage = sanitizeNumber(confirmedAverageRaw);
+
+    // 区分別平均をオブジェクトに変換（サニタイズ適用）
     var confirmedAverageByKubun = {
-      '1以下': confirmedAverageByKubunData[0][0] || 0,
-      '2': confirmedAverageByKubunData[1][0] || 0,
-      '3': confirmedAverageByKubunData[2][0] || 0,
-      '4': confirmedAverageByKubunData[3][0] || 0,
-      '5': confirmedAverageByKubunData[4][0] || 0,
-      '6': confirmedAverageByKubunData[5][0] || 0
+      '1以下': sanitizeNumber(confirmedAverageByKubunData[0][0]),
+      '2': sanitizeNumber(confirmedAverageByKubunData[1][0]),
+      '3': sanitizeNumber(confirmedAverageByKubunData[2][0]),
+      '4': sanitizeNumber(confirmedAverageByKubunData[3][0]),
+      '5': sanitizeNumber(confirmedAverageByKubunData[4][0]),
+      '6': sanitizeNumber(confirmedAverageByKubunData[5][0])
     };
 
-    Logger.log('Confirmed average from S16: ' + confirmedAverage);
-    Logger.log('Confirmed average by kubun (S10-S15): ' + JSON.stringify(confirmedAverageByKubun));
+    Logger.log('Confirmed average from S16 (sanitized): ' + confirmedAverage);
+    Logger.log('Confirmed average by kubun (S10-S15, sanitized): ' + JSON.stringify(confirmedAverageByKubun));
 
     // 月ラベルを生成（4月-3月）
     var fiscalYearNum = parseInt(fiscalYear.replace('年度', ''));
@@ -454,7 +465,7 @@ function fetchTemplateData(spreadsheetId, fiscalYear) {
       });
     }
 
-    // 区分別データを整形
+    // 区分別データを整形（サニタイズ適用）
     var kubunLabels = ['1以下', '2', '3', '4', '5', '6'];
     var monthlyData = [];
 
@@ -464,12 +475,12 @@ function fetchTemplateData(spreadsheetId, fiscalYear) {
         month: months[i].month,
         days: months[i].days,
         byKubun: {},
-        total: totalData[i] || 0  // 16行目の合計値（数式の計算結果）を追加
+        total: sanitizeNumber(totalData[i])  // 16行目の合計値をサニタイズ
       };
 
       for (var k = 0; k < 6; k++) {
         var kubun = kubunLabels[k];
-        monthData.byKubun[kubun] = kubunData[k][i] || 0;
+        monthData.byKubun[kubun] = sanitizeNumber(kubunData[k][i]);  // 区分別データもサニタイズ
       }
 
       monthlyData.push(monthData);
