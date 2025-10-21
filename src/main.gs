@@ -342,68 +342,6 @@ function apiCalc(params) {
     var totalStaffHours = aggregateStaffHours(unitResults);
     Logger.log('Total staff hours - sewanin: ' + totalStaffHours.sewanin + ', seikatsu: ' + totalStaffHours.seikatsu);
 
-    // 【重要】inputRowsが渡されている場合は、計算結果をスプシに保存
-    if (inputRows && inputRows.length > 0) {
-      Logger.log('Saving calculation results to spreadsheet...');
-
-      // ユニット別に保存データを準備
-      for (var i = 0; i < unitResults.length; i++) {
-        var unitResult = unitResults[i];
-
-        // このユニットの利用者データから区分別延べ人数を集計
-        var byKubun = {
-          '1以下': 0,
-          '2': 0,
-          '3': 0,
-          '4': 0,
-          '5': 0,
-          '6': 0
-        };
-
-        for (var j = 0; j < inputRows.length; j++) {
-          var row = inputRows[j];
-          if (row.unitName === unitResult.unitName) {
-            var kubun = row.kubun || '1以下';
-            var days = parseInt(row.days) || 0;
-            byKubun[kubun] += days;
-          }
-        }
-
-        // saveResults()を呼び出して保存（前月の実績を保存）
-        var prevMonth = prevMonthDate.getMonth() + 1; // 1-12
-        var prevYear = prevMonthDate.getFullYear();
-
-        var saveParams = {
-          ghId: ghCode,
-          targetYear: prevYear,
-          targetMonth: prevMonth,
-          results: {
-            average: {
-              byKubun: byKubun,
-              total: unitResult.average.total
-            },
-            staffHours: {
-              sewanin: unitResult.staffHours.sewanin,
-              seikatsu: unitResult.staffHours.seikatsu,
-              kasanTotal: unitResult.staffHours.kasanTotal
-            },
-            allocation: {
-              sewanin: totalStaffHours.kasanAllocation.sewanin,
-              seikatsu: totalStaffHours.kasanAllocation.seikatsu
-            }
-          }
-        };
-
-        try {
-          saveResults(saveParams);
-          Logger.log('Saved results for unit: ' + unitResult.unitName);
-        } catch (saveError) {
-          Logger.log('Error saving results for unit ' + unitResult.unitName + ': ' + saveError.message);
-          // エラーがあっても計算結果は返す
-        }
-      }
-    }
-
     // レスポンス用のinputRowsを生成（フロントエンド表示用）
     var responseInputRows = [];
     if (inputRows && inputRows.length > 0) {
