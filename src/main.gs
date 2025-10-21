@@ -279,11 +279,13 @@ function apiCalc(params) {
       Logger.log('  Pattern: ' + pattern);
 
       // 期間月リストを生成（パターン2,3用）
+      // 対象月の前月までのN ヶ月を取得
       var periodMonths = [];
       if (pattern === 2 || pattern === 3) {
         var lookbackMonths = pattern === 2 ? 6 : 12;
         for (var k = lookbackMonths - 1; k >= 0; k--) {
-          var d = new Date(yearNum, monthNum - 1 - k, 1);
+          // monthNum - 2 で前月を基準にする
+          var d = new Date(yearNum, monthNum - 2 - k, 1);
           periodMonths.push({ year: d.getFullYear(), month: d.getMonth() + 1 });
         }
       }
