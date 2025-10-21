@@ -511,15 +511,45 @@ function AppContent() {
         {showCalcResults ? (
           /* 計算結果ページ */
           <Stack spacing={3}>
-            {/* ホームに戻るボタン */}
+            {/* ヘッダー: ホームに戻るボタン + 一括配分ボタン */}
             <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider' }}>
-              <Button
-                variant="outlined"
-                onClick={handleHome}
-                size="medium"
-              >
-                ← ホームに戻る
-              </Button>
+              <Stack direction="row" spacing={2} justifyContent="flex-end" alignItems="center">
+                <Button
+                  variant="outlined"
+                  onClick={() => {
+                    const ghCodes = Object.keys(calcResults);
+                    const newAllocations: Record<string, number> = {};
+                    ghCodes.forEach(code => {
+                      newAllocations[code] = 100;
+                    });
+                    setSewaninAllocations(newAllocations);
+                  }}
+                  size="medium"
+                >
+                  全て世話人へ配分
+                </Button>
+                <Button
+                  variant="outlined"
+                  onClick={() => {
+                    const ghCodes = Object.keys(calcResults);
+                    const newAllocations: Record<string, number> = {};
+                    ghCodes.forEach(code => {
+                      newAllocations[code] = 0;
+                    });
+                    setSewaninAllocations(newAllocations);
+                  }}
+                  size="medium"
+                >
+                  全て生活支援員へ配分
+                </Button>
+                <Button
+                  variant="outlined"
+                  onClick={handleHome}
+                  size="medium"
+                >
+                  ← ホームに戻る
+                </Button>
+              </Stack>
             </Paper>
 
             {/* 計算エラー表示 */}
