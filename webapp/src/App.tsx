@@ -124,6 +124,8 @@ function AppContent() {
   const [calcResults, setCalcResults] = useState<Record<string, CalcResponse | null>>({});
   const [isCalculating, setIsCalculating] = useState(false);
   const [calcError, setCalcError] = useState<string | null>(null);
+  const [showCalcResults, setShowCalcResults] = useState(false); // 計算結果ページ表示フラグ
+  const [sewaninAllocations, setSewaninAllocations] = useState<Record<string, number>>({}); // 各GHごとの加算配分（デフォルト50%）
 
   // 保存処理と確認画面の状態管理
   const [isSaving, setIsSaving] = useState(false);
@@ -347,6 +349,7 @@ function AppContent() {
       await Promise.all(promises);
       console.log('All calculations completed', results);
       setCalcResults(results);
+      setShowCalcResults(true); // 計算結果ページを表示
 
     } catch (error) {
       console.error('Calculation failed:', error);
@@ -362,6 +365,72 @@ function AppContent() {
     setSavedData(null);
     setCalcResults({});
     setCalcError(null);
+    setShowCalcResults(false); // 計算結果ページを非表示
+    setSewaninAllocations({}); // 加算配分をリセット
+  };
+
+  // 計算結果保存ハンドラ
+  const handleSaveAllCalculationResults = async () => {
+    if (!ghMetaData) return;
+
+    setIsSaving(true);
+    setSaveError(null);
+
+    try {
+      // 各GHの計算結果を保存
+      for (const [ghCode, result] of Object.entries(calcResults)) {
+        if (!result) continue;
+
+        const [year, month] = result.targetMonth.split('-').map(Number);
+        const sewaninAllocation = sewaninAllocations[ghCode] || 50;
+
+        // 各GHの全ユニットの平均人数を合算
+        const totalAverage = {
+          byKubun: {
+            '1以下': 0,
+            '2': 0,
+            '3': 0,
+            '4': 0,
+            '5': 0,
+            '6': 0
+          },
+          total: 0
+        };
+
+        result.unitResults.forEach(unit => {
+          Object.keys(unit.average.byKubun).forEach(kubun => {
+            totalAverage.byKubun[kubun as keyof typeof totalAverage.byKubun] += unit.average.byKubun[kubun as keyof typeof unit.average.byKubun] || 0;
+          });
+          totalAverage.total += unit.average.total || 0;
+        });
+
+        // 加算配分を計算
+        const kasanTotal = result.totalStaffHours.kasanTotal || 0;
+        const sewaninHours = Number((kasanTotal * sewaninAllocation / 100).toFixed(2));
+        const seikatsuHours = Number((kasanTotal - sewaninHours).toFixed(2));
+
+        await apiClient.saveCalculationResults({
+          ghId: ghCode,
+          targetYear: year,
+          targetMonth: month,
+          results: {
+            average: totalAverage,
+            staffHours: result.totalStaffHours,
+            allocation: {
+              sewanin: sewaninHours,
+              seikatsu: seikatsuHours
+            }
+          }
+        });
+      }
+
+      setShowSuccessMessage(true);
+    } catch (error) {
+      console.error('保存エラー:', error);
+      setSaveError(error instanceof Error ? error.message : '保存に失敗しました');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   if (isLoadingMeta) {
@@ -439,9 +508,80 @@ function AppContent() {
 
       {/* メインコンテンツ */}
       <Container maxWidth="xl" sx={{ py: 4, flexGrow: 1 }}>
-        <Stack spacing={3}>
-          {/* GH一覧表示 */}
-          {facilities.length > 1 && (
+        {showCalcResults ? (
+          /* 計算結果ページ */
+          <Stack spacing={3}>
+            {/* ホームに戻るボタン */}
+            <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider' }}>
+              <Button
+                variant="outlined"
+                onClick={handleHome}
+                size="medium"
+              >
+                ← ホームに戻る
+              </Button>
+            </Paper>
+
+            {/* 計算エラー表示 */}
+            {calcError && (
+              <Alert severity="error">
+                {calcError}
+              </Alert>
+            )}
+
+            {/* 計算結果 */}
+            {Object.entries(calcResults).map(([ghCode, result]) => {
+              if (!result) return null;
+              return (
+                <StaffingResult
+                  key={`result-${ghCode}`}
+                  calcResponse={result}
+                  spreadsheetUrl={ghMetaData?.spreadsheetUrl}
+                  spreadsheetName={ghMetaData?.spreadsheetName}
+                  sewaninAllocation={sewaninAllocations[ghCode] || 50}
+                  onSewaninAllocationChange={(value) => {
+                    setSewaninAllocations(prev => ({
+                      ...prev,
+                      [ghCode]: value
+                    }));
+                  }}
+                />
+              );
+            })}
+
+            {/* 全体保存ボタン */}
+            {Object.keys(calcResults).length > 0 && (
+              <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider', textAlign: 'center' }}>
+                <Stack spacing={2} alignItems="center">
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    size="large"
+                    onClick={handleSaveAllCalculationResults}
+                    disabled={isSaving}
+                    sx={{ fontWeight: 600, px: 4 }}
+                  >
+                    {isSaving ? '保存中...' : '計算結果を保存'}
+                  </Button>
+                  <Typography variant="caption" color="text.secondary">
+                    行28-37に平均人数と配置時間を保存します
+                  </Typography>
+                </Stack>
+              </Paper>
+            )}
+
+            {/* 保存エラー表示 */}
+            {saveError && (
+              <Alert severity="error">
+                {saveError}
+              </Alert>
+            )}
+          </Stack>
+        ) : (
+          /* 入力ページ */
+          <Stack spacing={3}>
+            {/* GH一覧表示 */}
+            {facilities.length > 1 && (
             <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
               <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600, mb: 1.5 }}>
                 グループホーム一覧
@@ -566,38 +706,19 @@ function AppContent() {
             />
           )}
 
-          {/* 計算中表示 */}
-          {isCalculating && (
-            <Paper elevation={0} sx={{ p: 4, border: 1, borderColor: 'divider', textAlign: 'center' }}>
-              <Stack spacing={2} alignItems="center">
-                <CircularProgress size={48} />
-                <Typography variant="h6" color="text.secondary">
-                  人員配置時間を計算中...
-                </Typography>
-              </Stack>
-            </Paper>
-          )}
-
-          {/* 計算エラー表示 */}
-          {calcError && (
-            <Alert severity="error">
-              {calcError}
-            </Alert>
-          )}
-
-          {/* 計算結果 */}
-          {!isCalculating && Object.entries(calcResults).map(([ghCode, result]) => {
-            if (!result) return null;
-            return (
-              <StaffingResult
-                key={`result-${ghCode}`}
-                calcResponse={result}
-                spreadsheetUrl={ghMetaData?.spreadsheetUrl}
-                spreadsheetName={ghMetaData?.spreadsheetName}
-              />
-            );
-          })}
-        </Stack>
+            {/* 計算中表示 */}
+            {isCalculating && (
+              <Paper elevation={0} sx={{ p: 4, border: 1, borderColor: 'divider', textAlign: 'center' }}>
+                <Stack spacing={2} alignItems="center">
+                  <CircularProgress size={48} />
+                  <Typography variant="h6" color="text.secondary">
+                    人員配置時間を計算中...
+                  </Typography>
+                </Stack>
+              </Paper>
+            )}
+          </Stack>
+        )}
       </Container>
 
       {/* 成功通知 */}

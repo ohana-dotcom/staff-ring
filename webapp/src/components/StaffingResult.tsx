@@ -8,7 +8,6 @@ import {
   Divider,
   Button,
   Alert,
-  Snackbar,
   Stack,
   Slider,
   Tooltip,
@@ -17,7 +16,6 @@ import {
   IconButton
 } from '@mui/material';
 import {
-  CheckCircle as CheckCircleIcon,
   OpenInNew as OpenInNewIcon,
   Info as InfoIcon,
   Apartment as ApartmentIcon,
@@ -26,20 +24,17 @@ import {
   ExpandMore as ExpandMoreIcon
 } from '@mui/icons-material';
 import type { CalcResponse, UnitResult } from '../types/api';
-import { apiClient } from '../lib/api';
 
 interface StaffingResultProps {
   calcResponse: CalcResponse;
   spreadsheetUrl?: string;
   spreadsheetName?: string;
+  sewaninAllocation: number;
+  onSewaninAllocationChange: (value: number) => void;
 }
 
-export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }: StaffingResultProps) {
-  const [showSuccess, setShowSuccess] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [sewaninAllocation, setSewaninAllocation] = useState(50); // 世話人への配分率（%）
+export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, sewaninAllocation, onSewaninAllocationChange }: StaffingResultProps) {
   const [expanded, setExpanded] = useState(true); // アコーディオンの開閉状態
-  const [isSaving, setIsSaving] = useState(false); // 保存中フラグ
 
   const { facility, targetMonth, unitResults, totalStaffHours } = calcResponse;
 
@@ -53,55 +48,6 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }
       seikatsu: seikatsuHours
     };
   }, [totalStaffHours.kasanTotal, sewaninAllocation]);
-
-  // 計算結果を保存する関数
-  const handleSaveCalculationResults = async () => {
-    try {
-      setIsSaving(true);
-      setError(null);
-
-      // targetMonthから年と月を抽出
-      const [year, month] = targetMonth.split('-').map(Number);
-
-      // 全ユニットの平均人数を合算
-      const totalAverage = {
-        byKubun: {
-          '1以下': 0,
-          '2': 0,
-          '3': 0,
-          '4': 0,
-          '5': 0,
-          '6': 0
-        },
-        total: 0
-      };
-
-      unitResults.forEach(unit => {
-        Object.keys(unit.average.byKubun).forEach(kubun => {
-          totalAverage.byKubun[kubun as keyof typeof totalAverage.byKubun] += unit.average.byKubun[kubun as keyof typeof unit.average.byKubun] || 0;
-        });
-        totalAverage.total += unit.average.total || 0;
-      });
-
-      await apiClient.saveCalculationResults({
-        ghId: facility.ghCode,
-        targetYear: year,
-        targetMonth: month,
-        results: {
-          average: totalAverage,
-          staffHours: totalStaffHours,
-          allocation: customAllocation
-        }
-      });
-
-      setShowSuccess(true);
-    } catch (err) {
-      console.error('保存エラー:', err);
-      setError(err instanceof Error ? err.message : '保存に失敗しました');
-    } finally {
-      setIsSaving(false);
-    }
-  };
 
   return (
     <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', overflow: 'hidden' }}>
@@ -209,7 +155,7 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }
                           </Stack>
                           <Slider
                             value={sewaninAllocation}
-                            onChange={(_, value) => setSewaninAllocation(value as number)}
+                            onChange={(_, value) => onSewaninAllocationChange(value as number)}
                             min={0}
                             max={100}
                             step={5}
@@ -254,23 +200,6 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }
                       </Box>
                     </>
                   )}
-
-                  {/* 計算結果を保存ボタン */}
-                  <Box sx={{ mt: 2, textAlign: 'center' }}>
-                    <Button
-                      variant="contained"
-                      color="primary"
-                      size="medium"
-                      onClick={handleSaveCalculationResults}
-                      disabled={isSaving}
-                      sx={{ fontWeight: 600, px: 3 }}
-                    >
-                      {isSaving ? '保存中...' : '計算結果を保存'}
-                    </Button>
-                    <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
-                      行28-37に平均人数と配置時間を保存します
-                    </Typography>
-                  </Box>
                 </Stack>
               </CardContent>
             </Card>
@@ -291,31 +220,6 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }
         </Stack>
         </Box>
       </Collapse>
-
-      {/* 通知 */}
-      <Snackbar
-        open={showSuccess}
-        autoHideDuration={3000}
-        onClose={() => setShowSuccess(false)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={() => setShowSuccess(false)} severity="success" sx={{ width: '100%' }}>
-          <Stack direction="row" spacing={1} alignItems="center">
-            <CheckCircleIcon />
-            <span>スプレッドシートに計算結果を保存しました</span>
-          </Stack>
-        </Alert>
-      </Snackbar>
-      <Snackbar
-        open={!!error}
-        autoHideDuration={5000}
-        onClose={() => setError(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={() => setError(null)} severity="error" sx={{ width: '100%' }}>
-          {error}
-        </Alert>
-      </Snackbar>
     </Paper>
   );
 }
