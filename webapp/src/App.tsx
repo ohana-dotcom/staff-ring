@@ -28,6 +28,7 @@ import {
 } from '@mui/icons-material';
 import { FacilityTable } from './components/FacilityTable';
 import { StaffingResult } from './components/StaffingResult';
+import { SaveConfirmation } from './components/SaveConfirmation';
 import { useGhMeta } from './hooks/useGhMeta';
 import { apiClient } from './lib/api';
 import type { CalcResponse } from './types/api';
@@ -94,6 +95,21 @@ interface TableRow {
   days: string;
 }
 
+interface SavedUnitData {
+  unitName: string;
+  ghCode: string;
+  isAdditional: boolean;
+  byKubun: {
+    '1以下': number;
+    '2': number;
+    '3': number;
+    '4': number;
+    '5': number;
+    '6': number;
+  };
+  total: number;
+}
+
 function AppContent() {
   const now = new Date();
   const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
@@ -109,6 +125,11 @@ function AppContent() {
   const [isCalculating, setIsCalculating] = useState(false);
   const [calcError, setCalcError] = useState<string | null>(null);
 
+  // 保存処理と確認画面の状態管理
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savedData, setSavedData] = useState<SavedUnitData[] | null>(null);
+  const [showSaveConfirmation, setShowSaveConfirmation] = useState(false);
 
   const { data: ghMetaData, isLoading: isLoadingMeta, error: metaError } = useGhMeta();
 
@@ -206,13 +227,96 @@ function AppContent() {
   const years = Array.from({ length: 5 }, (_, i) => next.getFullYear() - 1 + i);
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
 
-  // 「確定する」ボタンのクリックハンドラ
+  // 「確定する」ボタンのクリックハンドラ（保存処理）
   const handleConfirm = async () => {
+    if (!ghMetaData) return;
+
+    setIsSaving(true);
+    setSaveError(null);
+    setSavedData(null);
+
+    try {
+      const savedUnitsData: SavedUnitData[] = [];
+
+      // 各施設・ユニットのデータを保存
+      for (const facility of ghMetaData.facilities) {
+        for (let unitIndex = 0; unitIndex < (facility.units || []).length; unitIndex++) {
+          const unit = facility.units![unitIndex];
+          const key = `${facility.id}-${unitIndex}`;
+          const rows = facilityRows[key] || [];
+
+          // 区分別延べ日数を集計
+          const byKubun = {
+            '1以下': 0,
+            '2': 0,
+            '3': 0,
+            '4': 0,
+            '5': 0,
+            '6': 0
+          };
+
+          rows
+            .filter(row => row.name) // 名前が入力されている行のみを対象
+            .forEach(row => {
+              const kubun = row.kubun as keyof typeof byKubun;
+              const days = Number(row.days) || 0;
+              byKubun[kubun] += days;
+            });
+
+          const total = Object.values(byKubun).reduce((sum, val) => sum + val, 0);
+
+          // 保存データを作成
+          savedUnitsData.push({
+            unitName: unit.unitName,
+            ghCode: facility.id,
+            isAdditional: unit.name?.includes('（追加）') || unit.name?.includes('(追加)') || false,
+            byKubun,
+            total
+          });
+
+          // APIで保存（前月のデータとして保存）
+          const prevMonthDate = new Date(calcYear, calcMonth - 2, 1);
+          const prevYear = prevMonthDate.getFullYear();
+          const prevMonth = prevMonthDate.getMonth() + 1;
+
+          await apiClient.saveResults({
+            ghId: facility.id,
+            targetYear: prevYear,
+            targetMonth: prevMonth,
+            results: {
+              average: {
+                byKubun,
+                total
+              },
+              staffHours: {
+                sewanin: 0, // 保存時点では未計算
+                seikatsu: 0,
+                kasanTotal: 0
+              }
+            }
+          });
+        }
+      }
+
+      setSavedData(savedUnitsData);
+      setShowSaveConfirmation(true);
+
+    } catch (error) {
+      console.error('Save failed:', error);
+      setSaveError(error instanceof Error ? error.message : '保存中にエラーが発生しました。');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // 計算処理のハンドラ
+  const handleCalculate = async () => {
     if (!ghMetaData) return;
 
     setIsCalculating(true);
     setCalcError(null);
     setCalcResults({});
+    setShowSaveConfirmation(false); // 確認画面を閉じる
 
     try {
       const results: Record<string, CalcResponse> = {};
@@ -247,6 +351,14 @@ function AppContent() {
     } finally {
       setIsCalculating(false);
     }
+  };
+
+  // ホームに戻るハンドラ
+  const handleHome = () => {
+    setShowSaveConfirmation(false);
+    setSavedData(null);
+    setCalcResults({});
+    setCalcError(null);
   };
 
   if (isLoadingMeta) {
@@ -411,26 +523,45 @@ function AppContent() {
           })}
 
           {/* 確定ボタン */}
-          <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider' }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Box>
-                <Typography variant="h6" gutterBottom>データ入力が完了したら、確定ボタンを押してください</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  確定後、人員配置時間が計算され、「スプレッドシートに保存」ボタンで利用実績を保存できます
-                </Typography>
-              </Box>
-              <Button
-                variant="contained"
-                startIcon={isCalculating ? <CircularProgress size={24} color="inherit" /> : <CalculateIcon />}
-                onClick={handleConfirm}
-                disabled={isCalculating}
-                size="large"
-                color="primary"
-              >
-                {isCalculating ? '計算中...' : '確定する'}
-              </Button>
-            </Stack>
-          </Paper>
+          {!showSaveConfirmation && (
+            <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider' }}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Box>
+                  <Typography variant="h6" gutterBottom>データ入力が完了したら、確定ボタンを押してください</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    確定後、前月の利用実績がスプレッドシートに保存されます
+                  </Typography>
+                </Box>
+                <Button
+                  variant="contained"
+                  startIcon={isSaving ? <CircularProgress size={24} color="inherit" /> : <CalculateIcon />}
+                  onClick={handleConfirm}
+                  disabled={isSaving}
+                  size="large"
+                  color="primary"
+                >
+                  {isSaving ? '保存中...' : '確定する'}
+                </Button>
+              </Stack>
+            </Paper>
+          )}
+
+          {/* 保存エラー表示 */}
+          {saveError && (
+            <Alert severity="error">
+              {saveError}
+            </Alert>
+          )}
+
+          {/* 保存確認画面 */}
+          {showSaveConfirmation && savedData && (
+            <SaveConfirmation
+              savedData={savedData}
+              targetMonth={prevMonthLabel}
+              onCalculate={handleCalculate}
+              onHome={handleHome}
+            />
+          )}
 
           {/* 計算エラー表示 */}
           {calcError && (
