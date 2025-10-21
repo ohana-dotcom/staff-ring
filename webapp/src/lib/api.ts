@@ -193,6 +193,56 @@ export class ApiClient {
 
     return data;
   }
+
+  async saveCalculationResults(params: {
+    ghId: string;
+    targetYear: number;
+    targetMonth: number;
+    results: {
+      average: {
+        byKubun: {
+          '1以下': number;
+          '2': number;
+          '3': number;
+          '4': number;
+          '5': number;
+          '6': number;
+        };
+        total: number;
+      };
+      staffHours: {
+        sewanin: number;
+        seikatsu: number;
+        kasanTotal: number;
+      };
+      allocation: {
+        sewanin: number;
+        seikatsu: number;
+      };
+    };
+  }): Promise<{ success: boolean; spreadsheetId: string; sheetName: string; savedAt: string }> {
+    if (!this.baseUrl) {
+      throw new Error(
+        'API設定エラー: VITE_API_BASE_URL環境変数が設定されていません。\n' +
+        'Vercelダッシュボードで環境変数を設定し、再デプロイしてください。'
+      );
+    }
+
+    const url = `${this.baseUrl}?route=api/saveCalculationResults&ghId=${params.ghId}&targetYear=${params.targetYear}&targetMonth=${params.targetMonth}&results=${encodeURIComponent(JSON.stringify(params.results))}`;
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (data.error) {
+      throw new Error(data.message || data.error);
+    }
+
+    return data;
+  }
 }
 
 export const apiClient = new ApiClient();

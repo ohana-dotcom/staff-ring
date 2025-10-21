@@ -646,3 +646,94 @@ function saveResults(params) {
     throw new Error('Failed to save results: ' + error.message);
   }
 }
+
+/**
+ * saveCalculationResults - 計算結果（平均人数と配置時間）をスプレッドシートに保存
+ * @param {Object} params - 保存パラメータ
+ * @returns {Object} 保存結果
+ */
+function saveCalculationResults(params) {
+  try {
+    var ghId = params.ghId;
+    var targetYear = params.targetYear;
+    var targetMonth = params.targetMonth;
+    var results = params.results;
+
+    Logger.log('Saving calculation results for ghId: ' + ghId + ', targetMonth: ' + targetYear + '-' + targetMonth);
+
+    // テンプレートスプレッドシートIDを取得
+    var spreadsheetId = getTemplateSpreadsheetId(ghId);
+    if (!spreadsheetId) {
+      throw new Error('Template spreadsheet not found for: ' + ghId);
+    }
+
+    // 年度シート名を決定（4月〜3月が年度）
+    var fiscalYear = targetMonth >= 4 ? targetYear : targetYear - 1;
+    var sheetName = fiscalYear + '年度';
+
+    Logger.log('Opening spreadsheet: ' + spreadsheetId + ', sheet: ' + sheetName);
+
+    // スプレッドシートを開く
+    var ss = SpreadsheetApp.openById(spreadsheetId);
+    var sheet = ss.getSheetByName(sheetName);
+
+    if (!sheet) {
+      throw new Error('Sheet not found: ' + sheetName);
+    }
+
+    // 対象月の列を計算（4月=C列, 5月=D列, ..., 3月=N列）
+    var monthIndex = targetMonth >= 4 ? targetMonth - 4 : targetMonth + 8;
+    var targetCol = 3 + monthIndex; // C列=3から始まる
+
+    Logger.log('Target column index: ' + targetCol + ' (month index: ' + monthIndex + ')');
+
+    // 行28〜33: 区分別平均利用人数を保存
+    var kubunOrder = ['1以下', '2', '3', '4', '5', '6'];
+    var startRow = 28;
+
+    for (var i = 0; i < kubunOrder.length; i++) {
+      var kubun = kubunOrder[i];
+      var avgValue = results.average.byKubun[kubun] || 0;
+      var cellRow = startRow + i;
+
+      sheet.getRange(cellRow, targetCol).setValue(avgValue);
+      Logger.log('Saved kubun ' + kubun + ' average: ' + avgValue + ' to cell (' + cellRow + ', ' + targetCol + ')');
+    }
+
+    // 行34: 合計平均利用人数を保存
+    var totalAverage = results.average.total || 0;
+    sheet.getRange(34, targetCol).setValue(totalAverage);
+    Logger.log('Saved total average: ' + totalAverage + ' to cell (34, ' + targetCol + ')');
+
+    // 行35: 世話人「XX.X (加算: YY.Y)」形式
+    var sewaninHours = results.staffHours.sewanin || 0;
+    var sewaninKasan = results.allocation.sewanin || 0;
+    var sewaninText = sewaninHours.toFixed(1) + ' (加算: ' + sewaninKasan.toFixed(1) + ')';
+    sheet.getRange(35, targetCol).setValue(sewaninText);
+    Logger.log('Saved sewanin text: ' + sewaninText + ' to cell (35, ' + targetCol + ')');
+
+    // 行36: 生活支援員「XX.X (加算: YY.Y)」形式
+    var seikatsuHours = results.staffHours.seikatsu || 0;
+    var seikatsuKasan = results.allocation.seikatsu || 0;
+    var seikatsuText = seikatsuHours.toFixed(1) + ' (加算: ' + seikatsuKasan.toFixed(1) + ')';
+    sheet.getRange(36, targetCol).setValue(seikatsuText);
+    Logger.log('Saved seikatsu text: ' + seikatsuText + ' to cell (36, ' + targetCol + ')');
+
+    // 行37: 加算時間合計
+    var kasanTotal = results.staffHours.kasanTotal || 0;
+    sheet.getRange(37, targetCol).setValue(kasanTotal);
+    Logger.log('Saved kasan total: ' + kasanTotal + ' to cell (37, ' + targetCol + ')');
+
+    return {
+      success: true,
+      spreadsheetId: spreadsheetId,
+      sheetName: sheetName,
+      savedAt: new Date().toISOString()
+    };
+
+  } catch (error) {
+    Logger.log('Error in saveCalculationResults: ' + error.message);
+    Logger.log(error.stack);
+    throw new Error('Failed to save calculation results: ' + error.message);
+  }
+}
