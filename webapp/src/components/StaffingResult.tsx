@@ -34,7 +34,8 @@ interface StaffingResultProps {
 }
 
 export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, sewaninAllocation, onSewaninAllocationChange }: StaffingResultProps) {
-  const [expanded, setExpanded] = useState(true); // アコーディオンの開閉状態
+  const [expanded, setExpanded] = useState(true); // 全体アコーディオンの開閉状態
+  const [unitExpanded, setUnitExpanded] = useState(false); // ユニット別内訳アコーディオンの開閉状態
 
   const { facility, targetMonth, unitResults, totalStaffHours } = calcResponse;
 
@@ -133,7 +134,7 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
 
                   {totalStaffHours.kasanTotal > 0 && (
                     <>
-                      <Divider sx={{ fontSize: '0.85rem' }}>加算配分調整</Divider>
+                      <Divider />
                       <Box>
                         <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mb: 1, justifyContent: 'center' }}>
                           <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.9rem' }}>
@@ -154,14 +155,14 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
                             </Typography>
                           </Stack>
                           <Slider
-                            value={sewaninAllocation}
-                            onChange={(_, value) => onSewaninAllocationChange(value as number)}
+                            value={100 - sewaninAllocation}
+                            onChange={(_, value) => onSewaninAllocationChange(100 - (value as number))}
                             min={0}
                             max={100}
                             step={5}
-                            marks={[{ value: 0, label: '0%' }, { value: 50, label: '50%' }, { value: 100, label: '100%' }]}
+                            marks={[{ value: 0, label: '生活支援員 100%' }, { value: 50, label: '50%' }, { value: 100, label: '世話人 100%' }]}
                             valueLabelDisplay="auto"
-                            valueLabelFormat={(value) => `${value}%`}
+                            valueLabelFormat={(value) => `世話人 ${100 - value}%`}
                             sx={{ '& .MuiSlider-markLabel': { fontSize: '0.7rem' } }}
                           />
                         </Box>
@@ -207,15 +208,40 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
 
           {/* ユニット別内訳 */}
           <Box>
-            <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', fontSize: '1rem', mb: 1 }}>
-              <ApartmentIcon sx={{ mr: 1, fontSize: '1.2rem', color: 'primary.main' }} />
-              ユニット別 計算内訳
-            </Typography>
-            <Stack spacing={1.5}>
-              {unitResults.map((unit, index) => (
-                <UnitResultCard key={index} unitResult={unit} />
-              ))}
-            </Stack>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                cursor: 'pointer',
+                p: 1,
+                borderRadius: 1,
+                '&:hover': {
+                  bgcolor: 'action.hover'
+                }
+              }}
+              onClick={() => setUnitExpanded(!unitExpanded)}
+            >
+              <IconButton
+                size="small"
+                sx={{
+                  transform: unitExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 0.3s'
+                }}
+              >
+                <ExpandMoreIcon />
+              </IconButton>
+              <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', fontSize: '1rem', ml: 0.5 }}>
+                <ApartmentIcon sx={{ mr: 1, fontSize: '1.2rem', color: 'primary.main' }} />
+                ユニット別 計算内訳
+              </Typography>
+            </Box>
+            <Collapse in={unitExpanded}>
+              <Stack spacing={1.5} sx={{ mt: 1 }}>
+                {unitResults.map((unit, index) => (
+                  <UnitResultCard key={index} unitResult={unit} />
+                ))}
+              </Stack>
+            </Collapse>
           </Box>
         </Stack>
         </Box>
