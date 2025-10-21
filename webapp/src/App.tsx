@@ -313,9 +313,9 @@ function AppContent() {
   const handleCalculate = async () => {
     if (!ghMetaData) return;
 
+    console.log('handleCalculate started');
     setIsCalculating(true);
     setCalcError(null);
-    setCalcResults({});
     setShowSaveConfirmation(false); // 確認画面を閉じる
 
     try {
@@ -337,12 +337,15 @@ function AppContent() {
             }));
         });
 
+        console.log(`Calling fetchCalc for ${facility.id} with ${inputRows.length} rows`);
         // 当該施設の計算を実行
         const result = await apiClient.fetchCalc(facility.id, calcYear, calcMonth, inputRows);
+        console.log(`fetchCalc completed for ${facility.id}`, result);
         results[facility.id] = result;
       });
 
       await Promise.all(promises);
+      console.log('All calculations completed', results);
       setCalcResults(results);
 
     } catch (error) {
@@ -563,6 +566,18 @@ function AppContent() {
             />
           )}
 
+          {/* 計算中表示 */}
+          {isCalculating && (
+            <Paper elevation={0} sx={{ p: 4, border: 1, borderColor: 'divider', textAlign: 'center' }}>
+              <Stack spacing={2} alignItems="center">
+                <CircularProgress size={48} />
+                <Typography variant="h6" color="text.secondary">
+                  人員配置時間を計算中...
+                </Typography>
+              </Stack>
+            </Paper>
+          )}
+
           {/* 計算エラー表示 */}
           {calcError && (
             <Alert severity="error">
@@ -571,7 +586,7 @@ function AppContent() {
           )}
 
           {/* 計算結果 */}
-          {Object.entries(calcResults).map(([ghCode, result]) => {
+          {!isCalculating && Object.entries(calcResults).map(([ghCode, result]) => {
             if (!result) return null;
             return (
               <StaffingResult
