@@ -52,6 +52,40 @@ export interface StaffHours {
   kasanTotal: number;
 }
 
+export interface MonthData {
+  year: number;
+  month: number;
+  days: number;
+  byKubun: {
+    '1以下': number;
+    '2': number;
+    '3': number;
+    '4': number;
+    '5': number;
+    '6': number;
+  };
+  total: number;
+}
+
+export interface PeriodDetails {
+  months: Array<{ year: number; month: number }>;
+  data: MonthData[];
+}
+
+export interface FiscalYearData {
+  fiscalYear: string;
+  confirmedAverage: number;
+  confirmedAverageByKubun: {
+    '1以下': number;
+    '2': number;
+    '3': number;
+    '4': number;
+    '5': number;
+    '6': number;
+  };
+  months: MonthData[];
+}
+
 export interface UnitResult {
   unitName: string;
   openingDate: string;
@@ -61,6 +95,8 @@ export interface UnitResult {
   patternLabel: string;
   average: Average;
   staffHours: StaffHours;
+  periodDetails?: PeriodDetails;      // パターン2,3の場合
+  fiscalYearData?: FiscalYearData;    // パターン4の場合
 }
 
 export interface TotalStaffHours {

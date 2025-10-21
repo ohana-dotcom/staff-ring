@@ -221,7 +221,8 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName }
 
 // ユニットごとの結果を表示するカード
 function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
-  const { unitName, patternLabel, average, staffHours } = unitResult;
+  const { unitName, patternLabel, average, staffHours, periodDetails, fiscalYearData } = unitResult;
+  const [showDetails, setShowDetails] = useState(false);
 
   return (
     <Card variant="outlined">
@@ -232,7 +233,68 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
               <Typography variant="h6" sx={{ fontWeight: 600 }}>{unitName}</Typography>
               <Chip label={patternLabel} size="small" color="info" variant="outlined" />
             </Box>
+            {(periodDetails || fiscalYearData) && (
+              <Button
+                size="small"
+                onClick={() => setShowDetails(!showDetails)}
+                variant="outlined"
+              >
+                {showDetails ? '詳細を閉じる' : '計算データを表示'}
+              </Button>
+            )}
           </Stack>
+
+          {/* 過去データ詳細表示 */}
+          {showDetails && periodDetails && (
+            <Alert severity="info" sx={{ mt: 1 }}>
+              <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600 }}>
+                使用データ（過去{periodDetails.months.length}ヶ月）
+              </Typography>
+              <Stack spacing={1} sx={{ mt: 2, maxHeight: 300, overflow: 'auto' }}>
+                {periodDetails.data.map((monthData, idx) => (
+                  <Box key={idx} sx={{ p: 1.5, bgcolor: 'background.paper', borderRadius: 1, border: 1, borderColor: 'divider' }}>
+                    <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                      {monthData.year}年{monthData.month}月（{monthData.days}日）
+                    </Typography>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: 1, mt: 0.5 }}>
+                      {Object.entries(monthData.byKubun).map(([kubun, days]) => (
+                        <Typography key={kubun} variant="caption" color="text.secondary">
+                          区分{kubun}: {days}日
+                        </Typography>
+                      ))}
+                      <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                        合計: {monthData.total}日
+                      </Typography>
+                    </Box>
+                  </Box>
+                ))}
+              </Stack>
+            </Alert>
+          )}
+
+          {showDetails && fiscalYearData && (
+            <Alert severity="info" sx={{ mt: 1 }}>
+              <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600 }}>
+                前年度確定値（{fiscalYearData.fiscalYear}）
+              </Typography>
+              <Box sx={{ mt: 1, p: 1.5, bgcolor: 'background.paper', borderRadius: 1 }}>
+                <Typography variant="caption" sx={{ fontWeight: 600, display: 'block', mb: 1 }}>
+                  確定平均利用人数: {fiscalYearData.confirmedAverage?.toFixed(2) || 'なし'}人
+                </Typography>
+                <Divider sx={{ my: 1 }} />
+                <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
+                  区分別確定平均:
+                </Typography>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1 }}>
+                  {Object.entries(fiscalYearData.confirmedAverageByKubun).map(([kubun, avg]) => (
+                    <Typography key={kubun} variant="caption">
+                      区分{kubun}: {avg.toFixed(2)}
+                    </Typography>
+                  ))}
+                </Box>
+              </Box>
+            </Alert>
+          )}
 
           <Divider />
 

@@ -324,7 +324,7 @@ function apiCalc(params) {
       };
 
       // ユニット計算結果を追加
-      unitResults.push({
+      var unitResult = {
         unitName: unit.name,
         openingDate: unit.openingDate,
         capacity: unit.capacity,
@@ -333,7 +333,27 @@ function apiCalc(params) {
         patternLabel: patternLabels[pattern],
         average: average,
         staffHours: staffHours
-      });
+      };
+
+      // パターン2,3の場合は過去データ詳細を追加
+      if ((pattern === 2 || pattern === 3) && templateData && templateData.months) {
+        unitResult.periodDetails = {
+          months: periodMonths,
+          data: templateData.months
+        };
+      }
+
+      // パターン4の場合は前年度データ詳細を追加
+      if (pattern === 4 && templateData) {
+        unitResult.fiscalYearData = {
+          fiscalYear: templateData.fiscalYear,
+          confirmedAverage: templateData.confirmedAverage,
+          confirmedAverageByKubun: templateData.confirmedAverageByKubun,
+          months: templateData.months
+        };
+      }
+
+      unitResults.push(unitResult);
 
       Logger.log('  Completed unit: ' + unit.name + ', average=' + average.total + ', sewanin=' + staffHours.sewanin);
     }
