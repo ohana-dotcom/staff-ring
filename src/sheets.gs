@@ -705,17 +705,19 @@ function saveCalculationResults(params) {
     sheet.getRange(34, targetCol).setValue(totalAverage);
     Logger.log('Saved total average: ' + totalAverage + ' to cell (34, ' + targetCol + ')');
 
-    // 行35: 世話人「XX.X(YY.Y)」形式
+    // 行35: 世話人「XX.X(YY.Y)」形式 - 基本時間+加算(加算)
     var sewaninHours = results.staffHours.sewanin || 0;
     var sewaninKasan = results.allocation.sewanin || 0;
-    var sewaninText = sewaninHours.toFixed(1) + '(' + sewaninKasan.toFixed(1) + ')';
+    var sewaninTotal = sewaninHours + sewaninKasan;
+    var sewaninText = sewaninTotal.toFixed(1) + '(' + sewaninKasan.toFixed(1) + ')';
     sheet.getRange(35, targetCol).setValue(sewaninText);
     Logger.log('Saved sewanin text: ' + sewaninText + ' to cell (35, ' + targetCol + ')');
 
-    // 行36: 生活支援員「XX.X(YY.Y)」形式
+    // 行36: 生活支援員「XX.X(YY.Y)」形式 - 基本時間+加算(加算)
     var seikatsuHours = results.staffHours.seikatsu || 0;
     var seikatsuKasan = results.allocation.seikatsu || 0;
-    var seikatsuText = seikatsuHours.toFixed(1) + '(' + seikatsuKasan.toFixed(1) + ')';
+    var seikatsuTotal = seikatsuHours + seikatsuKasan;
+    var seikatsuText = seikatsuTotal.toFixed(1) + '(' + seikatsuKasan.toFixed(1) + ')';
     sheet.getRange(36, targetCol).setValue(seikatsuText);
     Logger.log('Saved seikatsu text: ' + seikatsuText + ' to cell (36, ' + targetCol + ')');
 
