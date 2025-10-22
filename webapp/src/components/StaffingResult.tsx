@@ -160,7 +160,7 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
                             min={0}
                             max={100}
                             step={5}
-                            marks={[{ value: 0, label: '生活支援員 100%' }, { value: 50, label: '50%' }, { value: 100, label: '世話人 100%' }]}
+                            marks={[{ value: 50, label: '50%' }]}
                             valueLabelDisplay="auto"
                             valueLabelFormat={(value) => `世話人 ${100 - value}%`}
                             sx={{ '& .MuiSlider-markLabel': { fontSize: '0.7rem' } }}
@@ -173,29 +173,33 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
                       </Typography>
                       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
                         <Card variant="outlined" sx={{ bgcolor: 'white' }}>
-                          <CardContent sx={{ p: 1, '&:last-child': { pb: 1 } }}>
-                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
+                          <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 }, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.9rem', fontWeight: 500 }}>
                               世話人へ配分
                             </Typography>
-                            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1.1rem' }}>
-                              {customAllocation.sewanin} 時間
-                            </Typography>
-                            <Typography variant="caption" color="success.main" sx={{ fontSize: '0.7rem' }}>
-                              {sewaninAllocation}%
-                            </Typography>
+                            <Box sx={{ textAlign: 'right' }}>
+                              <Typography variant="h6" component="div" sx={{ fontWeight: 600, fontSize: '1.2rem' }}>
+                                {customAllocation.sewanin} <Typography component="span" variant="caption" color="text.secondary">時間</Typography>
+                              </Typography>
+                              <Typography variant="caption" color="success.main" sx={{ fontSize: '0.75rem', fontWeight: 600 }}>
+                                {sewaninAllocation}%
+                              </Typography>
+                            </Box>
                           </CardContent>
                         </Card>
                         <Card variant="outlined" sx={{ bgcolor: 'white' }}>
-                          <CardContent sx={{ p: 1, '&:last-child': { pb: 1 } }}>
-                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
+                          <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 }, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.9rem', fontWeight: 500 }}>
                               生活支援員へ配分
                             </Typography>
-                            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1.1rem' }}>
-                              {customAllocation.seikatsu} 時間
-                            </Typography>
-                            <Typography variant="caption" color="info.main" sx={{ fontSize: '0.7rem' }}>
-                              {100 - sewaninAllocation}%
-                            </Typography>
+                            <Box sx={{ textAlign: 'right' }}>
+                              <Typography variant="h6" component="div" sx={{ fontWeight: 600, fontSize: '1.2rem' }}>
+                                {customAllocation.seikatsu} <Typography component="span" variant="caption" color="text.secondary">時間</Typography>
+                              </Typography>
+                              <Typography variant="caption" color="info.main" sx={{ fontSize: '0.75rem', fontWeight: 600 }}>
+                                {100 - sewaninAllocation}%
+                              </Typography>
+                            </Box>
                           </CardContent>
                         </Card>
                       </Box>
