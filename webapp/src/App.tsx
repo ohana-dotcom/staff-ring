@@ -28,14 +28,15 @@ import {
   Refresh as RefreshIcon,
   Calculate as CalculateIcon,
   CheckCircle as CheckCircleIcon,
-  ExpandMore as ExpandMoreIcon
+  ExpandMore as ExpandMoreIcon,
+  History as HistoryIcon
 } from '@mui/icons-material';
 import { FacilityTable } from './components/FacilityTable';
 import { StaffingResult } from './components/StaffingResult';
 import { SaveConfirmation } from './components/SaveConfirmation';
 import { useGhMeta } from './hooks/useGhMeta';
 import { apiClient } from './lib/api';
-import type { CalcResponse } from './types/api';
+import type { CalcResponse, HistoricalResult } from './types/api';
 
 const queryClient = new QueryClient();
 
@@ -283,6 +284,14 @@ function AppContent() {
     }>;
   }>>({});
 
+  // 過去の記録閲覧の状態管理
+  const [viewMode, setViewMode] = useState<'input' | 'calc' | 'historical'>('input');
+  const [historicalYear, setHistoricalYear] = useState(calcYear);
+  const [historicalMonth, setHistoricalMonth] = useState(calcMonth);
+  const [historicalResults, setHistoricalResults] = useState<Record<string, HistoricalResult>>({});
+  const [isLoadingHistorical, setIsLoadingHistorical] = useState(false);
+  const [historicalError, setHistoricalError] = useState<string | null>(null);
+
   const { data: ghMetaData, isLoading: isLoadingMeta, error: metaError } = useGhMeta();
 
   // Fetch residents for all GH codes (including _ex units)
@@ -500,7 +509,7 @@ function AppContent() {
       await Promise.all(promises);
       console.log('All calculations completed', results);
       setCalcResults(results);
-      setShowCalcResults(true); // 計算結果ページを表示
+      setViewMode('calc'); // 計算結果ページを表示
 
       // ページトップにスクロール
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -519,10 +528,12 @@ function AppContent() {
     setSavedData(null);
     setCalcResults({});
     setCalcError(null);
-    setShowCalcResults(false); // 計算結果ページを非表示
+    setViewMode('input'); // 入力ページに戻る
     setSewaninAllocations({}); // 加算配分をリセット
     setIsSaved(false); // 保存済みフラグをリセット
     setSavedSnapshot({}); // スナップショットをリセット
+    setHistoricalResults({}); // 過去データをリセット
+    setHistoricalError(null); // 過去データエラーをリセット
   };
 
   // 計算結果保存ハンドラ
@@ -697,6 +708,34 @@ function AppContent() {
     }
   };
 
+  // 過去データ取得ハンドラ
+  const handleLoadHistorical = async () => {
+    if (!ghMetaData) return;
+
+    setIsLoadingHistorical(true);
+    setHistoricalError(null);
+
+    try {
+      const results: Record<string, HistoricalResult> = {};
+
+      for (const facility of ghMetaData.facilities) {
+        const result = await apiClient.fetchHistoricalResults(
+          facility.id,
+          historicalYear,
+          historicalMonth
+        );
+        results[facility.id] = result;
+      }
+
+      setHistoricalResults(results);
+    } catch (error) {
+      console.error('過去データ取得エラー:', error);
+      setHistoricalError(error instanceof Error ? error.message : '過去データの取得に失敗しました');
+    } finally {
+      setIsLoadingHistorical(false);
+    }
+  };
+
   if (isLoadingMeta) {
     return (
       <Box display="flex" justifyContent="center" alignItems="center" minHeight="100vh" bgcolor="background.default">
@@ -772,7 +811,7 @@ function AppContent() {
 
       {/* メインコンテンツ */}
       <Container maxWidth="xl" sx={{ py: 4, flexGrow: 1 }}>
-        {showCalcResults ? (
+        {viewMode === 'calc' ? (
           /* 計算結果ページ */
           <Stack spacing={3}>
             {/* ヘッダー: ホームに戻るボタン + 一括配分ボタン */}
@@ -944,6 +983,26 @@ function AppContent() {
             </Stack>
           </Paper>
 
+          {/* 過去の記録を見るカード */}
+          <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center">
+              <Box>
+                <Typography variant="h6" gutterBottom>過去の記録を見る</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  保存済みの計算結果を確認できます
+                </Typography>
+              </Box>
+              <Button
+                variant="outlined"
+                startIcon={<HistoryIcon />}
+                onClick={() => setViewMode('historical')}
+                size="large"
+              >
+                過去の記録を見る
+              </Button>
+            </Stack>
+          </Paper>
+
           {/* 施設テーブル */}
           {facilities.map((facility) => {
             const units = facility.units || [];
@@ -1032,7 +1091,187 @@ function AppContent() {
               </Paper>
             )}
           </Stack>
-        )}
+        ) : viewMode === 'historical' ? (
+          /* 過去の記録ページ */
+          <Stack spacing={3}>
+            {/* ヘッダー: ホームに戻るボタン */}
+            <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider' }}>
+              <Stack direction="row" spacing={2} justifyContent="space-between" alignItems="center">
+                <Typography variant="h5" sx={{ fontWeight: 600 }}>
+                  過去の記録: {historicalYear}年{historicalMonth}月の計算結果
+                </Typography>
+                <Button variant="outlined" onClick={handleHome}>
+                  ← ホームに戻る
+                </Button>
+              </Stack>
+            </Paper>
+
+            {/* 年月選択 + 読み込みボタン */}
+            <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider' }}>
+              <Stack direction="row" spacing={2} alignItems="center">
+                <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                  閲覧する月:
+                </Typography>
+                <FormControl size="small" sx={{ minWidth: 100 }}>
+                  <InputLabel>年</InputLabel>
+                  <Select
+                    value={historicalYear}
+                    label="年"
+                    onChange={(e: SelectChangeEvent<number>) => setHistoricalYear(Number(e.target.value))}
+                  >
+                    {years.map((y) => (
+                      <MenuItem key={y} value={y}>{y}年</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <FormControl size="small" sx={{ minWidth: 80 }}>
+                  <InputLabel>月</InputLabel>
+                  <Select
+                    value={historicalMonth}
+                    label="月"
+                    onChange={(e: SelectChangeEvent<number>) => setHistoricalMonth(Number(e.target.value))}
+                  >
+                    {months.map((m) => (
+                      <MenuItem key={m} value={m}>{m}月</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <Button
+                  variant="contained"
+                  onClick={handleLoadHistorical}
+                  disabled={isLoadingHistorical}
+                  startIcon={isLoadingHistorical ? <CircularProgress size={20} color="inherit" /> : <RefreshIcon />}
+                >
+                  {isLoadingHistorical ? '読み込み中...' : '読み込む'}
+                </Button>
+              </Stack>
+            </Paper>
+
+            {/* エラー表示 */}
+            {historicalError && (
+              <Alert severity="error">
+                {historicalError}
+              </Alert>
+            )}
+
+            {/* ローディング中 */}
+            {isLoadingHistorical && (
+              <Paper elevation={0} sx={{ p: 4, border: 1, borderColor: 'divider', textAlign: 'center' }}>
+                <Stack spacing={2} alignItems="center">
+                  <CircularProgress size={48} />
+                  <Typography variant="h6" color="text.secondary">
+                    過去の記録を読み込み中...
+                  </Typography>
+                </Stack>
+              </Paper>
+            )}
+
+            {/* 過去の記録表示 */}
+            {!isLoadingHistorical && Object.keys(historicalResults).length > 0 && (() => {
+              // 建物単位で集約
+              const buildingGroups = new Map<string, { ghCodes: string[], facility: any }>();
+
+              Object.keys(historicalResults).forEach(ghCode => {
+                const facility = ghMetaData?.facilities.find(f => f.id === ghCode);
+                if (!facility) return;
+
+                const baseCode = ghCode.replace(/_ex$/, '');
+
+                if (!buildingGroups.has(baseCode)) {
+                  buildingGroups.set(baseCode, { ghCodes: [], facility });
+                } else {
+                  if (!ghCode.endsWith('_ex')) {
+                    buildingGroups.get(baseCode)!.facility = facility;
+                  }
+                }
+                buildingGroups.get(baseCode)!.ghCodes.push(ghCode);
+              });
+
+              const buildingSnapshots: typeof savedSnapshot = {};
+
+              for (const [baseCode, { ghCodes, facility }] of buildingGroups.entries()) {
+                const allUnits: Array<{
+                  unitName: string;
+                  isAdditional: boolean;
+                  sewaninTotal: number;
+                  seikatsuTotal: number;
+                  kasanTotal: number;
+                  sewaninKasan: number;
+                  seikatsuKasan: number;
+                }> = [];
+
+                let buildingSewaninTotal = 0;
+                let buildingSeikatsuTotal = 0;
+                let buildingKasanTotal = 0;
+
+                ghCodes.forEach(ghCode => {
+                  const result = historicalResults[ghCode];
+                  if (!result || !result.dataExists) return;
+
+                  const sewanin = result.sewanin || { total: 0, kasan: 0 };
+                  const seikatsu = result.seikatsu || { total: 0, kasan: 0 };
+                  const kasanTotal = result.kasanTotal || 0;
+
+                  buildingSewaninTotal += sewanin.total;
+                  buildingSeikatsuTotal += seikatsu.total;
+                  buildingKasanTotal += kasanTotal;
+
+                  const fac = ghMetaData?.facilities.find(f => f.id === ghCode);
+                  const unitName = fac?.name || ghCode;
+                  const isAdditional = ghCode.endsWith('_ex');
+
+                  allUnits.push({
+                    unitName: unitName,
+                    isAdditional: isAdditional,
+                    sewaninTotal: sewanin.total,
+                    seikatsuTotal: seikatsu.total,
+                    kasanTotal: kasanTotal,
+                    sewaninKasan: sewanin.kasan,
+                    seikatsuKasan: seikatsu.kasan
+                  });
+                });
+
+                const hasAdditional = allUnits.some(u => u.isAdditional);
+
+                // 建物全体の加算配分（すでにGAS側から取得済み）
+                const firstUnit = allUnits[0];
+                if (firstUnit) {
+                  const sewaninKasanSum = allUnits.reduce((sum, u) => sum + u.sewaninKasan, 0);
+                  const seikatsuKasanSum = allUnits.reduce((sum, u) => sum + u.seikatsuKasan, 0);
+
+                  buildingSnapshots[baseCode] = {
+                    ghName: facility?.name || baseCode,
+                    sewaninTotal: Number(buildingSewaninTotal.toFixed(1)),
+                    seikatsuTotal: Number(buildingSeikatsuTotal.toFixed(1)),
+                    kasanTotal: Number(buildingKasanTotal.toFixed(1)),
+                    sewaninKasan: Number(sewaninKasanSum.toFixed(1)),
+                    seikatsuKasan: Number(seikatsuKasanSum.toFixed(1)),
+                    hasAdditional: hasAdditional,
+                    units: hasAdditional ? allUnits : undefined
+                  };
+                }
+              }
+
+              return (
+                <Box>
+                  {Object.keys(buildingSnapshots).length > 0 ? (
+                    <Stack spacing={2}>
+                      {Object.entries(buildingSnapshots).map(([baseCode, snapshot]) => (
+                        <SavedResultCard key={baseCode} snapshot={snapshot} />
+                      ))}
+                    </Stack>
+                  ) : (
+                    <Paper elevation={0} sx={{ p: 4, border: 1, borderColor: 'divider', textAlign: 'center' }}>
+                      <Typography variant="body1" color="text.secondary">
+                        {historicalYear}年{historicalMonth}月のデータが見つかりませんでした
+                      </Typography>
+                    </Paper>
+                  )}
+                </Box>
+              );
+            })()}
+          </Stack>
+        ) : null}
       </Container>
 
       {/* 成功通知 */}
