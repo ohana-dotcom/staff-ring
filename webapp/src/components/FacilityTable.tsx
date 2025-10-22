@@ -53,6 +53,7 @@ export function FacilityTable({
   onChange,
 }: FacilityTableProps) {
   const [rows, setRows] = useState<TableRow[]>(initialRows);
+  const [deleteConfirmIndex, setDeleteConfirmIndex] = useState<number | null>(null);
 
   useEffect(() => {
     setRows(initialRows);
@@ -72,6 +73,7 @@ export function FacilityTable({
 
   function deleteRow(index: number) {
     updateRows(rows.filter((_, i) => i !== index));
+    setDeleteConfirmIndex(null);
   }
 
   function addBlankRow() {
@@ -136,8 +138,8 @@ export function FacilityTable({
                   ({prevMonthLabel})
                 </Typography>
               </TableCell>
-              <TableCell width="15%">区分変更日</TableCell>
-              <TableCell width="5%" align="center">操作</TableCell>
+              <TableCell width="10%">区分変更日</TableCell>
+              <TableCell width="10%" align="center">操作</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -253,14 +255,36 @@ export function FacilityTable({
 
                 {/* 削除ボタン */}
                 <TableCell align="center">
-                  <IconButton
-                    size="small"
-                    color="error"
-                    onClick={() => deleteRow(i)}
-                    title="行を削除"
-                  >
-                    <DeleteIcon fontSize="small" />
-                  </IconButton>
+                  {deleteConfirmIndex === i ? (
+                    <Stack direction="row" spacing={0.5} justifyContent="center">
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() => setDeleteConfirmIndex(null)}
+                        sx={{ minWidth: 'auto', px: 1, fontSize: '0.7rem' }}
+                      >
+                        キャンセル
+                      </Button>
+                      <Button
+                        size="small"
+                        color="error"
+                        variant="contained"
+                        onClick={() => deleteRow(i)}
+                        sx={{ minWidth: 'auto', px: 1, fontSize: '0.7rem' }}
+                      >
+                        削除する
+                      </Button>
+                    </Stack>
+                  ) : (
+                    <IconButton
+                      size="small"
+                      color="error"
+                      onClick={() => setDeleteConfirmIndex(i)}
+                      title="行を削除"
+                    >
+                      <DeleteIcon fontSize="small" />
+                    </IconButton>
+                  )}
                 </TableCell>
               </TableRow>
             ))}
