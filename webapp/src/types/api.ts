@@ -55,9 +55,11 @@ export interface StaffHours {
 export interface MonthlyStaffHours {
   weekdaysInMonth: number;        // 平日の日数
   totalMonthlyHours: number;      // 平日日数×8時間
-  sewanin: number;                // 世話人の月の配置時間
-  seikatsu: number;               // 生活支援員の月の配置時間
+  sewanin: number;                // 世話人の月の配置時間（合計）
+  seikatsu: number;               // 生活支援員の月の配置時間（合計）
   kasanTotal: number;             // 加算時間の月の配置時間
+  sewaninKasan?: number;          // 世話人への配分加算時間
+  seikatsuKasan?: number;         // 生活支援員への配分加算時間
 }
 
 export interface MonthData {
