@@ -543,6 +543,11 @@ function AppContent() {
 
         if (!buildingGroups.has(baseCode)) {
           buildingGroups.set(baseCode, { ghCodes: [], facility });
+        } else {
+          // すでにグループが存在する場合、本体（_exなし）のfacilityを優先
+          if (!ghCode.endsWith('_ex')) {
+            buildingGroups.get(baseCode)!.facility = facility;
+          }
         }
         buildingGroups.get(baseCode)!.ghCodes.push(ghCode);
       });
