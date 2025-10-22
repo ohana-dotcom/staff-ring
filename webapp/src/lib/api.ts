@@ -1,4 +1,4 @@
-import type { GhMetaResponse, CalcResponse } from '../types/api';
+import type { GhMetaResponse, CalcResponse, HistoricalResult } from '../types/api';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
@@ -229,6 +229,30 @@ export class ApiClient {
     }
 
     const url = `${this.baseUrl}?route=api/saveCalculationResults&ghId=${params.ghId}&targetYear=${params.targetYear}&targetMonth=${params.targetMonth}&results=${encodeURIComponent(JSON.stringify(params.results))}`;
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (data.error) {
+      throw new Error(data.message || data.error);
+    }
+
+    return data;
+  }
+
+  async fetchHistoricalResults(ghCode: string, year: number, month: number): Promise<HistoricalResult> {
+    if (!this.baseUrl) {
+      throw new Error(
+        'API設定エラー: VITE_API_BASE_URL環境変数が設定されていません。\n' +
+        'Vercelダッシュボードで環境変数を設定し、再デプロイしてください。'
+      );
+    }
+
+    const url = `${this.baseUrl}?route=api/historicalResults&ghCode=${ghCode}&year=${year}&month=${month}`;
     const response = await fetch(url);
 
     if (!response.ok) {

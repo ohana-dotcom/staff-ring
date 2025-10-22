@@ -130,3 +130,18 @@ export interface ApiError {
   error: string;
   message: string;
 }
+
+export interface HistoricalResult {
+  ghCode: string;
+  targetMonth: string; // "YYYY-MM"
+  dataExists: boolean;
+  sewanin?: {
+    total: number;
+    kasan: number;
+  };
+  seikatsu?: {
+    total: number;
+    kasan: number;
+  };
+  kasanTotal?: number;
+}

@@ -37,6 +37,10 @@ function doGet(e) {
       return apiSaveCalculationResults(e.parameter);
     }
 
+    if (route === 'api/historicalResults') {
+      return apiGetHistoricalResults(e.parameter);
+    }
+
     // 未知のルート
     return createJsonResponse({ error: 'Unknown route' }, 404);
 
@@ -505,6 +509,53 @@ function apiSaveCalculationResults(params) {
     Logger.log(error.stack);
     return createJsonResponse({
       error: 'Failed to save calculation results',
+      message: error.message
+    }, 500);
+  }
+}
+
+/**
+ * apiGetHistoricalResults - 過去の計算結果を取得
+ * @param {Object} params - リクエストパラメータ (ghCode, year, month)
+ * @returns {TextOutput} JSON応答
+ */
+function apiGetHistoricalResults(params) {
+  try {
+    var ghCode = params.ghCode;
+    var year = parseInt(params.year);
+    var month = parseInt(params.month);
+
+    // パラメータ検証
+    if (!ghCode || !year || !month || month < 1 || month > 12) {
+      return createJsonResponse({
+        error: 'Invalid parameters: ghCode, year, month required'
+      }, 400);
+    }
+
+    Logger.log('apiGetHistoricalResults: ghCode=' + ghCode + ', year=' + year + ', month=' + month);
+
+    // 過去データを取得
+    var result = getHistoricalResults(ghCode, year, month);
+
+    if (!result) {
+      // データが存在しない場合
+      return createJsonResponse({
+        ghCode: ghCode,
+        targetMonth: year + '-' + String(month).padStart(2, '0'),
+        dataExists: false
+      });
+    }
+
+    // データが存在する場合
+    result.dataExists = true;
+    Logger.log('apiGetHistoricalResults completed for ' + ghCode + ' ' + year + '-' + month);
+    return createJsonResponse(result);
+
+  } catch (error) {
+    Logger.log('Error in apiGetHistoricalResults: ' + error.message);
+    Logger.log(error.stack);
+    return createJsonResponse({
+      error: 'Failed to get historical results',
       message: error.message
     }, 500);
   }

@@ -739,3 +739,108 @@ function saveCalculationResults(params) {
     throw new Error('Failed to save calculation results: ' + error.message);
   }
 }
+
+/**
+ * getHistoricalResults - 過去の計算結果をスプレッドシートから取得
+ * @param {string} ghCode - GHコード
+ * @param {number} year - 年
+ * @param {number} month - 月
+ * @returns {Object} 過去の計算結果
+ */
+function getHistoricalResults(ghCode, year, month) {
+  try {
+    Logger.log('Getting historical results for ghCode: ' + ghCode + ', year: ' + year + ', month: ' + month);
+
+    // テンプレートスプレッドシートIDを取得
+    var spreadsheetId = getTemplateSpreadsheetId(ghCode);
+    if (!spreadsheetId) {
+      throw new Error('Template spreadsheet not found for: ' + ghCode);
+    }
+
+    // 年度シート名を決定（4月〜3月が年度）
+    var fiscalYear = month >= 4 ? year : year - 1;
+    var sheetName = fiscalYear + '年度';
+
+    Logger.log('Opening spreadsheet: ' + spreadsheetId + ', sheet: ' + sheetName);
+
+    // スプレッドシートを開く
+    var ss = SpreadsheetApp.openById(spreadsheetId);
+    var sheet = ss.getSheetByName(sheetName);
+
+    if (!sheet) {
+      throw new Error('Sheet not found: ' + sheetName);
+    }
+
+    // 対象月の列を計算（4月=C列, 5月=D列, ..., 3月=N列）
+    var monthIndex = month >= 4 ? month - 4 : month + 8;
+    var targetCol = 3 + monthIndex; // C列=3から始まる
+
+    Logger.log('Target column index: ' + targetCol + ' (month index: ' + monthIndex + ')');
+
+    // 行35: 世話人「XX.X(YY.Y)」形式をパース
+    var sewaninText = sheet.getRange(35, targetCol).getValue();
+    var sewaninTotal = 0;
+    var sewaninKasan = 0;
+
+    if (sewaninText) {
+      var sewaninStr = String(sewaninText);
+      var sewaninMatch = sewaninStr.match(/([\d.]+)\(([\d.]+)\)/);
+      if (sewaninMatch) {
+        sewaninTotal = parseFloat(sewaninMatch[1]) || 0;
+        sewaninKasan = parseFloat(sewaninMatch[2]) || 0;
+      }
+    }
+
+    Logger.log('Parsed sewanin: total=' + sewaninTotal + ', kasan=' + sewaninKasan);
+
+    // 行36: 生活支援員「XX.X(YY.Y)」形式をパース
+    var seikatsuText = sheet.getRange(36, targetCol).getValue();
+    var seikatsuTotal = 0;
+    var seikatsuKasan = 0;
+
+    if (seikatsuText) {
+      var seikatsuStr = String(seikatsuText);
+      var seikatsuMatch = seikatsuStr.match(/([\d.]+)\(([\d.]+)\)/);
+      if (seikatsuMatch) {
+        seikatsuTotal = parseFloat(seikatsuMatch[1]) || 0;
+        seikatsuKasan = parseFloat(seikatsuMatch[2]) || 0;
+      }
+    }
+
+    Logger.log('Parsed seikatsu: total=' + seikatsuTotal + ', kasan=' + seikatsuKasan);
+
+    // 行37: 加算時間合計
+    var kasanTotal = sheet.getRange(37, targetCol).getValue() || 0;
+    kasanTotal = parseFloat(kasanTotal) || 0;
+
+    Logger.log('Parsed kasan total: ' + kasanTotal);
+
+    // データが存在しない場合はnullを返す
+    if (sewaninTotal === 0 && seikatsuTotal === 0 && kasanTotal === 0) {
+      Logger.log('No historical data found for this month');
+      return null;
+    }
+
+    var result = {
+      ghCode: ghCode,
+      targetMonth: year + '-' + String(month).padStart(2, '0'),
+      sewanin: {
+        total: sewaninTotal,
+        kasan: sewaninKasan
+      },
+      seikatsu: {
+        total: seikatsuTotal,
+        kasan: seikatsuKasan
+      },
+      kasanTotal: kasanTotal
+    };
+
+    Logger.log('Historical results: ' + JSON.stringify(result));
+    return result;
+
+  } catch (error) {
+    Logger.log('Error in getHistoricalResults: ' + error.message);
+    Logger.log(error.stack);
+    throw new Error('Failed to get historical results: ' + error.message);
+  }
+}
