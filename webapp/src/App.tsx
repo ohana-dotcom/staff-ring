@@ -18,13 +18,19 @@ import {
   Snackbar,
   Paper,
   Stack,
-  CircularProgress
+  CircularProgress,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import {
   Groups as GroupsIcon,
   Refresh as RefreshIcon,
-  Calculate as CalculateIcon
+  Calculate as CalculateIcon,
+  CheckCircle as CheckCircleIcon
 } from '@mui/icons-material';
 import { FacilityTable } from './components/FacilityTable';
 import { StaffingResult } from './components/StaffingResult';
@@ -132,6 +138,19 @@ function AppContent() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedData, setSavedData] = useState<SavedUnitData[] | null>(null);
   const [showSaveConfirmation, setShowSaveConfirmation] = useState(false);
+
+  // 計算結果保存の状態管理
+  const [isSaved, setIsSaved] = useState(false);
+  const [savedSnapshot, setSavedSnapshot] = useState<Record<string, {
+    ghName: string;
+    sewaninTotal: number;
+    seikatsuTotal: number;
+    kasanTotal: number;
+    sewaninKasan: number;
+    sewaninKasanPercent: number;
+    seikatsuKasan: number;
+    seikatsuKasanPercent: number;
+  }>>({});
 
   const { data: ghMetaData, isLoading: isLoadingMeta, error: metaError } = useGhMeta();
 
@@ -367,6 +386,8 @@ function AppContent() {
     setCalcError(null);
     setShowCalcResults(false); // 計算結果ページを非表示
     setSewaninAllocations({}); // 加算配分をリセット
+    setIsSaved(false); // 保存済みフラグをリセット
+    setSavedSnapshot({}); // スナップショットをリセット
   };
 
   // 計算結果保存ハンドラ
@@ -377,12 +398,14 @@ function AppContent() {
     setSaveError(null);
 
     try {
+      const newSnapshot: typeof savedSnapshot = {};
+
       // 各GHの計算結果を保存
       for (const [ghCode, result] of Object.entries(calcResults)) {
         if (!result) continue;
 
         const [year, month] = result.targetMonth.split('-').map(Number);
-        const sewaninAllocation = sewaninAllocations[ghCode] || 50;
+        const sewaninAllocation = sewaninAllocations[ghCode] ?? 50;
 
         // 各GHの全ユニットの平均人数を合算
         const totalAverage = {
@@ -406,8 +429,25 @@ function AppContent() {
 
         // 加算配分を計算
         const kasanTotal = result.totalStaffHours.kasanTotal || 0;
-        const sewaninHours = Number((kasanTotal * sewaninAllocation / 100).toFixed(2));
-        const seikatsuHours = Number((kasanTotal - sewaninHours).toFixed(2));
+        const sewaninKasan = Number((kasanTotal * sewaninAllocation / 100).toFixed(1));
+        const seikatsuKasan = Number((kasanTotal - sewaninKasan).toFixed(1));
+
+        // 世話人・生活支援員の合計時間（基本時間 + 加算配分）
+        const sewaninTotal = Number((result.totalStaffHours.sewanin + sewaninKasan).toFixed(1));
+        const seikatsuTotal = Number((result.totalStaffHours.seikatsu + seikatsuKasan).toFixed(1));
+
+        // スナップショットを記録
+        const facility = ghMetaData.facilities.find(f => f.id === ghCode);
+        newSnapshot[ghCode] = {
+          ghName: facility?.name || ghCode,
+          sewaninTotal: sewaninTotal,
+          seikatsuTotal: seikatsuTotal,
+          kasanTotal: kasanTotal,
+          sewaninKasan: sewaninKasan,
+          sewaninKasanPercent: sewaninAllocation,
+          seikatsuKasan: seikatsuKasan,
+          seikatsuKasanPercent: 100 - sewaninAllocation
+        };
 
         await apiClient.saveCalculationResults({
           ghId: ghCode,
@@ -417,13 +457,16 @@ function AppContent() {
             average: totalAverage,
             staffHours: result.totalStaffHours,
             allocation: {
-              sewanin: sewaninHours,
-              seikatsu: seikatsuHours
+              sewanin: sewaninKasan,
+              seikatsu: seikatsuKasan
             }
           }
         });
       }
 
+      // 保存成功時にスナップショットと保存済みフラグを更新
+      setSavedSnapshot(newSnapshot);
+      setIsSaved(true);
       setShowSuccessMessage(true);
     } catch (error) {
       console.error('保存エラー:', error);
@@ -523,6 +566,7 @@ function AppContent() {
                       newAllocations[code] = 100;
                     });
                     setSewaninAllocations(newAllocations);
+                    setIsSaved(false); // スライダー変更時は未保存状態に
                   }}
                   size="medium"
                 >
@@ -537,6 +581,7 @@ function AppContent() {
                       newAllocations[code] = 0;
                     });
                     setSewaninAllocations(newAllocations);
+                    setIsSaved(false); // スライダー変更時は未保存状態に
                   }}
                   size="medium"
                 >
@@ -574,6 +619,7 @@ function AppContent() {
                       ...prev,
                       [ghCode]: value
                     }));
+                    setIsSaved(false); // スライダー変更時は未保存状態に
                   }}
                 />
               );
@@ -581,21 +627,61 @@ function AppContent() {
 
             {/* 全体保存ボタン */}
             {Object.keys(calcResults).length > 0 && (
-              <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider', textAlign: 'center' }}>
-                <Stack spacing={2} alignItems="center">
-                  <Button
-                    variant="contained"
-                    color="primary"
-                    size="large"
-                    onClick={handleSaveAllCalculationResults}
-                    disabled={isSaving}
-                    sx={{ fontWeight: 600, px: 4 }}
-                  >
-                    {isSaving ? '保存中...' : '計算結果を保存'}
-                  </Button>
-                  <Typography variant="caption" color="text.secondary">
-                    行28-37に平均人数と配置時間を保存します
-                  </Typography>
+              <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider' }}>
+                <Stack spacing={3} alignItems="center">
+                  <Stack spacing={2} alignItems="center">
+                    <Button
+                      variant="contained"
+                      color={isSaved ? "success" : "primary"}
+                      size="large"
+                      onClick={handleSaveAllCalculationResults}
+                      disabled={isSaving}
+                      startIcon={isSaved ? <CheckCircleIcon /> : undefined}
+                      sx={{ fontWeight: 600, px: 4 }}
+                    >
+                      {isSaving ? '保存中...' : isSaved ? '✓ 保存済み（再保存する）' : '計算結果を保存'}
+                    </Button>
+                    <Typography variant="caption" color="text.secondary">
+                      行28-37に平均人数と配置時間を保存します
+                    </Typography>
+                  </Stack>
+
+                  {/* 保存時のスナップショット表示 */}
+                  {isSaved && Object.keys(savedSnapshot).length > 0 && (
+                    <Box sx={{ width: '100%' }}>
+                      <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600, mb: 2 }}>
+                        保存時の計算結果:
+                      </Typography>
+                      <Table size="small" sx={{ border: 1, borderColor: 'divider' }}>
+                        <TableHead>
+                          <TableRow sx={{ bgcolor: 'grey.100' }}>
+                            <TableCell sx={{ fontWeight: 600 }}>GH名</TableCell>
+                            <TableCell align="right" sx={{ fontWeight: 600 }}>世話人</TableCell>
+                            <TableCell align="right" sx={{ fontWeight: 600 }}>生活支援員</TableCell>
+                            <TableCell align="right" sx={{ fontWeight: 600 }}>加算</TableCell>
+                            <TableCell align="right" sx={{ fontWeight: 600 }}>世話人配分</TableCell>
+                            <TableCell align="right" sx={{ fontWeight: 600 }}>支援員配分</TableCell>
+                          </TableRow>
+                        </TableHead>
+                        <TableBody>
+                          {Object.entries(savedSnapshot).map(([ghCode, snapshot]) => (
+                            <TableRow key={ghCode}>
+                              <TableCell>{snapshot.ghName}</TableCell>
+                              <TableCell align="right">{snapshot.sewaninTotal.toFixed(1)}h</TableCell>
+                              <TableCell align="right">{snapshot.seikatsuTotal.toFixed(1)}h</TableCell>
+                              <TableCell align="right">{snapshot.kasanTotal.toFixed(1)}h</TableCell>
+                              <TableCell align="right">
+                                {snapshot.sewaninKasan.toFixed(1)}h ({snapshot.sewaninKasanPercent}%)
+                              </TableCell>
+                              <TableCell align="right">
+                                {snapshot.seikatsuKasan.toFixed(1)}h ({snapshot.seikatsuKasanPercent}%)
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </Box>
+                  )}
                 </Stack>
               </Paper>
             )}
