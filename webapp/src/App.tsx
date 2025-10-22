@@ -174,27 +174,24 @@ function SavedResultCard({ snapshot }: {
           </Typography>
         )}
 
-        {/* 合算データ */}
-        <Stack spacing={1} sx={{ mt: 2 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Typography variant="body2" color="text.secondary">世話人:</Typography>
-            <Typography variant="body1" sx={{ fontWeight: 600 }}>
-              {snapshot.sewaninTotal.toFixed(1)}({snapshot.sewaninKasan.toFixed(1)})h
-            </Typography>
-          </Box>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Typography variant="body2" color="text.secondary">生活支援員:</Typography>
-            <Typography variant="body1" sx={{ fontWeight: 600 }}>
-              {snapshot.seikatsuTotal.toFixed(1)}({snapshot.seikatsuKasan.toFixed(1)})h
-            </Typography>
-          </Box>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Typography variant="body2" color="text.secondary">加算時間:</Typography>
-            <Typography variant="body1" sx={{ fontWeight: 600 }}>
-              {snapshot.kasanTotal.toFixed(1)}h
-            </Typography>
-          </Box>
-        </Stack>
+        {/* 合算データ - 2行3列グリッドレイアウト */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1.5, mt: 2, textAlign: 'center' }}>
+          {/* 1行目: ラベル */}
+          <Typography variant="body2" color="text.secondary">世話人</Typography>
+          <Typography variant="body2" color="text.secondary">生活支援員</Typography>
+          <Typography variant="body2" color="text.secondary">加算時間</Typography>
+
+          {/* 2行目: 値 */}
+          <Typography variant="body1" sx={{ fontWeight: 600 }}>
+            {snapshot.sewaninTotal.toFixed(1)}({snapshot.sewaninKasan.toFixed(1)})h
+          </Typography>
+          <Typography variant="body1" sx={{ fontWeight: 600 }}>
+            {snapshot.seikatsuTotal.toFixed(1)}({snapshot.seikatsuKasan.toFixed(1)})h
+          </Typography>
+          <Typography variant="body1" sx={{ fontWeight: 600 }}>
+            {snapshot.kasanTotal.toFixed(1)}h
+          </Typography>
+        </Box>
 
         {/* ユニット別詳細（追加がある場合のみ） */}
         {snapshot.hasAdditional && snapshot.units && (
@@ -1153,7 +1150,7 @@ function AppContent() {
                 variant="contained"
                 startIcon={isFetchingAll ? <RefreshIcon className="animate-spin" /> : <RefreshIcon />}
                 onClick={() => fetchAllResidents()}
-                disabled={isFetchingAll}
+                disabled={isFetchingAll || isSaving}
                 size="large"
               >
                 {isFetchingAll ? '読み込み中...' : 'データ読み込み'}
@@ -1230,7 +1227,7 @@ function AppContent() {
                   variant="contained"
                   startIcon={isSaving ? <CircularProgress size={24} color="inherit" /> : <CalculateIcon />}
                   onClick={handleConfirm}
-                  disabled={isSaving}
+                  disabled={isSaving || isFetchingAll}
                   size="large"
                   color="primary"
                 >
