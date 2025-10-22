@@ -377,14 +377,14 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
   );
 }
 
-// 数値を表示するシンプルなカード
+// 数値を表示するシンプルなカード（1行レイアウト）
 function StatCard({ title, value, unit, color }: { title: string, value: number, unit: string, color?: string }) {
   return (
     <Card variant="outlined" sx={{ flex: 1 }}>
-      <CardContent sx={{ textAlign: 'center', p: 1, '&:last-child': { pb: 1 } }}>
-        <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>{title}</Typography>
-        <Typography variant="h6" component="div" sx={{ fontWeight: 600, color: color || 'text.primary', fontSize: '1.1rem' }}>
-          {value.toFixed(1)} <Typography component="span" variant="caption" color="text.secondary">{unit}</Typography>
+      <CardContent sx={{ p: 2, '&:last-child': { pb: 2 }, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography variant="body1" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 500 }}>{title}</Typography>
+        <Typography variant="h5" component="div" sx={{ fontWeight: 700, color: color || 'text.primary', fontSize: '1.5rem' }}>
+          {value.toFixed(1)} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
         </Typography>
       </CardContent>
     </Card>

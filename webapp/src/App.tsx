@@ -209,26 +209,24 @@ function SavedResultCard({ snapshot }: {
                     <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
                       {unit.isAdditional ? '追加' : '本体'}
                     </Typography>
-                    <Stack spacing={0.5}>
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <Typography variant="caption" color="text.secondary">世話人:</Typography>
-                        <Typography variant="caption">
-                          {unit.sewaninTotal.toFixed(1)}({unit.sewaninKasan.toFixed(1)})h
-                        </Typography>
-                      </Box>
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <Typography variant="caption" color="text.secondary">生活支援員:</Typography>
-                        <Typography variant="caption">
-                          {unit.seikatsuTotal.toFixed(1)}({unit.seikatsuKasan.toFixed(1)})h
-                        </Typography>
-                      </Box>
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <Typography variant="caption" color="text.secondary">加算時間:</Typography>
-                        <Typography variant="caption">
-                          {unit.kasanTotal.toFixed(1)}h
-                        </Typography>
-                      </Box>
-                    </Stack>
+                    {/* 2行3列グリッドレイアウト */}
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, textAlign: 'center' }}>
+                      {/* 1行目: ラベル */}
+                      <Typography variant="caption" color="text.secondary">世話人</Typography>
+                      <Typography variant="caption" color="text.secondary">生活支援員</Typography>
+                      <Typography variant="caption" color="text.secondary">加算時間</Typography>
+
+                      {/* 2行目: 値 */}
+                      <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                        {unit.sewaninTotal.toFixed(1)}({unit.sewaninKasan.toFixed(1)})h
+                      </Typography>
+                      <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                        {unit.seikatsuTotal.toFixed(1)}({unit.seikatsuKasan.toFixed(1)})h
+                      </Typography>
+                      <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                        {unit.kasanTotal.toFixed(1)}h
+                      </Typography>
+                    </Box>
                   </Paper>
                 ))}
               </Stack>
