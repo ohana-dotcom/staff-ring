@@ -930,167 +930,6 @@ function AppContent() {
               </Alert>
             )}
           </Stack>
-        ) : (
-          /* 入力ページ */
-          <Stack spacing={3}>
-            {/* GH一覧表示 */}
-            {facilities.length > 1 && (
-            <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
-              <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600, mb: 1.5 }}>
-                グループホーム一覧
-              </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                {facilities.map((facility) => (
-                  <Box
-                    key={facility.id}
-                    sx={{
-                      px: 2,
-                      py: 0.75,
-                      borderRadius: 1,
-                      bgcolor: 'white',
-                      border: 1,
-                      borderColor: 'divider',
-                      mb: 1
-                    }}
-                  >
-                    <Typography variant="body2" color="text.primary">
-                      {facility.name}
-                    </Typography>
-                  </Box>
-                ))}
-              </Stack>
-            </Paper>
-          )}
-
-          {/* 利用者マスタ連携カード */}
-          <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider' }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Box>
-                <Typography variant="h6" gutterBottom>利用者マスタ連携</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  スプレッドシートから最新の利用者データを読み込みます
-                </Typography>
-              </Box>
-              <Button
-                variant="contained"
-                startIcon={isFetchingAll ? <RefreshIcon className="animate-spin" /> : <RefreshIcon />}
-                onClick={() => fetchAllResidents()}
-                disabled={isFetchingAll}
-                size="large"
-              >
-                {isFetchingAll ? '読み込み中...' : 'データ読み込み'}
-              </Button>
-            </Stack>
-          </Paper>
-
-          {/* 過去の記録を見るカード */}
-          <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Box>
-                <Typography variant="h6" gutterBottom>過去の記録を見る</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  保存済みの計算結果を確認できます
-                </Typography>
-              </Box>
-              <Button
-                variant="outlined"
-                startIcon={<HistoryIcon />}
-                onClick={() => setViewMode('historical')}
-                size="large"
-              >
-                過去の記録を見る
-              </Button>
-            </Stack>
-          </Paper>
-
-          {/* 施設テーブル */}
-          {facilities.map((facility) => {
-            const units = facility.units || [];
-
-            return units.map((unit, unitIndex) => {
-              const key = `${facility.id}-${unitIndex}`;
-              const meta = [
-                `開所日 ${facility.openingDate}`,
-                `定員 ${unit.capacity}名`
-              ];
-
-              const rows = facilityRows[key] || [
-                { room: '', name: '', kubun: '1以下', change: '', days: String(prevDays) },
-              ];
-
-              return (
-                <FacilityTable
-                  key={key}
-                  title={unit.unitName || facility.name}
-                  meta={meta}
-                  initialRows={rows}
-                  prevDays={prevDays}
-                  prevMonthLabel={prevMonthLabel}
-                  roomOptions={unit.roomNumbers}
-                  onChange={(newRows) => {
-                    setFacilityRows(prev => ({
-                      ...prev,
-                      [key]: newRows
-                    }));
-                  }}
-                />
-              );
-            });
-          })}
-
-          {/* 確定ボタン */}
-          {!showSaveConfirmation && (
-            <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider' }}>
-              <Stack direction="row" justifyContent="space-between" alignItems="center">
-                <Box>
-                  <Typography variant="h6" gutterBottom>データ入力が完了したら、確定ボタンを押してください</Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    確定後、前月の利用実績がスプレッドシートに保存されます
-                  </Typography>
-                </Box>
-                <Button
-                  variant="contained"
-                  startIcon={isSaving ? <CircularProgress size={24} color="inherit" /> : <CalculateIcon />}
-                  onClick={handleConfirm}
-                  disabled={isSaving}
-                  size="large"
-                  color="primary"
-                >
-                  {isSaving ? '保存中...' : '確定する'}
-                </Button>
-              </Stack>
-            </Paper>
-          )}
-
-          {/* 保存エラー表示 */}
-          {saveError && (
-            <Alert severity="error">
-              {saveError}
-            </Alert>
-          )}
-
-          {/* 保存確認画面 */}
-          {showSaveConfirmation && savedData && (
-            <SaveConfirmation
-              savedData={savedData}
-              targetMonth={prevMonthLabel}
-              onCalculate={handleCalculate}
-              onHome={handleHome}
-            />
-          )}
-
-            {/* 計算中表示 */}
-            {isCalculating && (
-              <Paper elevation={0} sx={{ p: 4, border: 1, borderColor: 'divider', textAlign: 'center' }}>
-                <Stack spacing={2} alignItems="center">
-                  <CircularProgress size={48} />
-                  <Typography variant="h6" color="text.secondary">
-                    人員配置時間を計算中...
-                  </Typography>
-                </Stack>
-              </Paper>
-            )}
-          </Stack>
         ) : viewMode === 'historical' ? (
           /* 過去の記録ページ */
           <Stack spacing={3}>
@@ -1271,7 +1110,168 @@ function AppContent() {
               );
             })()}
           </Stack>
-        ) : null}
+        ) : (
+          /* 入力ページ */
+          <Stack spacing={3}>
+            {/* GH一覧表示 */}
+            {facilities.length > 1 && (
+            <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
+              <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600, mb: 1.5 }}>
+                グループホーム一覧
+              </Typography>
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                {facilities.map((facility) => (
+                  <Box
+                    key={facility.id}
+                    sx={{
+                      px: 2,
+                      py: 0.75,
+                      borderRadius: 1,
+                      bgcolor: 'white',
+                      border: 1,
+                      borderColor: 'divider',
+                      mb: 1
+                    }}
+                  >
+                    <Typography variant="body2" color="text.primary">
+                      {facility.name}
+                    </Typography>
+                  </Box>
+                ))}
+              </Stack>
+            </Paper>
+          )}
+
+          {/* 利用者マスタ連携カード */}
+          <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider' }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center">
+              <Box>
+                <Typography variant="h6" gutterBottom>利用者マスタ連携</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  スプレッドシートから最新の利用者データを読み込みます
+                </Typography>
+              </Box>
+              <Button
+                variant="contained"
+                startIcon={isFetchingAll ? <RefreshIcon className="animate-spin" /> : <RefreshIcon />}
+                onClick={() => fetchAllResidents()}
+                disabled={isFetchingAll}
+                size="large"
+              >
+                {isFetchingAll ? '読み込み中...' : 'データ読み込み'}
+              </Button>
+            </Stack>
+          </Paper>
+
+          {/* 過去の記録を見るカード */}
+          <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center">
+              <Box>
+                <Typography variant="h6" gutterBottom>過去の記録を見る</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  保存済みの計算結果を確認できます
+                </Typography>
+              </Box>
+              <Button
+                variant="outlined"
+                startIcon={<HistoryIcon />}
+                onClick={() => setViewMode('historical')}
+                size="large"
+              >
+                過去の記録を見る
+              </Button>
+            </Stack>
+          </Paper>
+
+          {/* 施設テーブル */}
+          {facilities.map((facility) => {
+            const units = facility.units || [];
+
+            return units.map((unit, unitIndex) => {
+              const key = `${facility.id}-${unitIndex}`;
+              const meta = [
+                `開所日 ${facility.openingDate}`,
+                `定員 ${unit.capacity}名`
+              ];
+
+              const rows = facilityRows[key] || [
+                { room: '', name: '', kubun: '1以下', change: '', days: String(prevDays) },
+              ];
+
+              return (
+                <FacilityTable
+                  key={key}
+                  title={unit.unitName || facility.name}
+                  meta={meta}
+                  initialRows={rows}
+                  prevDays={prevDays}
+                  prevMonthLabel={prevMonthLabel}
+                  roomOptions={unit.roomNumbers}
+                  onChange={(newRows) => {
+                    setFacilityRows(prev => ({
+                      ...prev,
+                      [key]: newRows
+                    }));
+                  }}
+                />
+              );
+            });
+          })}
+
+          {/* 確定ボタン */}
+          {!showSaveConfirmation && (
+            <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider' }}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Box>
+                  <Typography variant="h6" gutterBottom>データ入力が完了したら、確定ボタンを押してください</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    確定後、前月の利用実績がスプレッドシートに保存されます
+                  </Typography>
+                </Box>
+                <Button
+                  variant="contained"
+                  startIcon={isSaving ? <CircularProgress size={24} color="inherit" /> : <CalculateIcon />}
+                  onClick={handleConfirm}
+                  disabled={isSaving}
+                  size="large"
+                  color="primary"
+                >
+                  {isSaving ? '保存中...' : '確定する'}
+                </Button>
+              </Stack>
+            </Paper>
+          )}
+
+          {/* 保存エラー表示 */}
+          {saveError && (
+            <Alert severity="error">
+              {saveError}
+            </Alert>
+          )}
+
+          {/* 保存確認画面 */}
+          {showSaveConfirmation && savedData && (
+            <SaveConfirmation
+              savedData={savedData}
+              targetMonth={prevMonthLabel}
+              onCalculate={handleCalculate}
+              onHome={handleHome}
+            />
+          )}
+
+            {/* 計算中表示 */}
+            {isCalculating && (
+              <Paper elevation={0} sx={{ p: 4, border: 1, borderColor: 'divider', textAlign: 'center' }}>
+                <Stack spacing={2} alignItems="center">
+                  <CircularProgress size={48} />
+                  <Typography variant="h6" color="text.secondary">
+                    人員配置時間を計算中...
+                  </Typography>
+                </Stack>
+              </Paper>
+            )}
+          </Stack>
+        )}
       </Container>
 
       {/* 成功通知 */}
