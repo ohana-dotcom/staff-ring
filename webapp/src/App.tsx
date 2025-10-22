@@ -658,24 +658,20 @@ function AppContent() {
                             <TableCell sx={{ fontWeight: 600 }}>GH名</TableCell>
                             <TableCell align="right" sx={{ fontWeight: 600 }}>世話人</TableCell>
                             <TableCell align="right" sx={{ fontWeight: 600 }}>生活支援員</TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 600 }}>加算</TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 600 }}>世話人配分</TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 600 }}>支援員配分</TableCell>
+                            <TableCell align="right" sx={{ fontWeight: 600 }}>加算時間</TableCell>
                           </TableRow>
                         </TableHead>
                         <TableBody>
                           {Object.entries(savedSnapshot).map(([ghCode, snapshot]) => (
                             <TableRow key={ghCode}>
                               <TableCell>{snapshot.ghName}</TableCell>
-                              <TableCell align="right">{snapshot.sewaninTotal.toFixed(1)}h</TableCell>
-                              <TableCell align="right">{snapshot.seikatsuTotal.toFixed(1)}h</TableCell>
+                              <TableCell align="right">
+                                {snapshot.sewaninTotal.toFixed(1)}({snapshot.sewaninKasan.toFixed(1)})h
+                              </TableCell>
+                              <TableCell align="right">
+                                {snapshot.seikatsuTotal.toFixed(1)}({snapshot.seikatsuKasan.toFixed(1)})h
+                              </TableCell>
                               <TableCell align="right">{snapshot.kasanTotal.toFixed(1)}h</TableCell>
-                              <TableCell align="right">
-                                {snapshot.sewaninKasan.toFixed(1)}h ({snapshot.sewaninKasanPercent}%)
-                              </TableCell>
-                              <TableCell align="right">
-                                {snapshot.seikatsuKasan.toFixed(1)}h ({snapshot.seikatsuKasanPercent}%)
-                              </TableCell>
                             </TableRow>
                           ))}
                         </TableBody>
