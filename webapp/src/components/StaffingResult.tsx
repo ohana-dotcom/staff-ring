@@ -221,12 +221,12 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
                 <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
                   <Stack spacing={2}>
                     <Typography variant="body2" color="text.secondary" textAlign="center">
-                      平日 {totalStaffHours.monthlyStaffHours.weekdaysInMonth}日 × 8時間 = {totalStaffHours.monthlyStaffHours.totalMonthlyHours}時間
+                      平日 {totalStaffHours.monthlyStaffHours.weekdaysInMonth}日 × 8時間 = {Math.round(totalStaffHours.monthlyStaffHours.totalMonthlyHours)}時間
                     </Typography>
                     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr 1fr' }, gap: 2 }}>
-                      <StatCard title="世話人 合計" value={totalStaffHours.monthlyStaffHours.sewanin} unit="時間" color="success.main" />
-                      <StatCard title="生活支援員 合計" value={totalStaffHours.monthlyStaffHours.seikatsu} unit="時間" color="info.main" />
-                      <StatCard title="人員配置体制加算Ⅰ 合計" value={totalStaffHours.monthlyStaffHours.kasanTotal} unit="時間" color="warning.main" />
+                      <StatCard title="世話人 合計" value={totalStaffHours.monthlyStaffHours.sewanin} unit="時間" color="success.main" isMonthlyTime />
+                      <StatCard title="生活支援員 合計" value={totalStaffHours.monthlyStaffHours.seikatsu} unit="時間" color="info.main" isMonthlyTime />
+                      <StatCard title="人員配置体制加算Ⅰ 合計" value={totalStaffHours.monthlyStaffHours.kasanTotal} unit="時間" color="warning.main" isMonthlyTime />
                     </Box>
                   </Stack>
                 </CardContent>
@@ -414,12 +414,12 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                   人員配置時間（月）
                 </Typography>
                 <Typography variant="caption" color="text.secondary" display="block" textAlign="center" sx={{ mb: 1 }}>
-                  平日 {monthlyStaffHours.weekdaysInMonth}日 × 8時間 = {monthlyStaffHours.totalMonthlyHours}時間
+                  平日 {monthlyStaffHours.weekdaysInMonth}日 × 8時間 = {Math.round(monthlyStaffHours.totalMonthlyHours)}時間
                 </Typography>
                 <Stack spacing={1}>
-                  <StatCard title="世話人" value={monthlyStaffHours.sewanin} unit="時間" color="success.dark" />
-                  <StatCard title="生活支援員" value={monthlyStaffHours.seikatsu} unit="時間" color="info.dark" />
-                  <StatCard title="人員配置体制加算Ⅰ" value={monthlyStaffHours.kasanTotal} unit="時間" color="warning.dark" />
+                  <StatCard title="世話人" value={monthlyStaffHours.sewanin} unit="時間" color="success.dark" isMonthlyTime />
+                  <StatCard title="生活支援員" value={monthlyStaffHours.seikatsu} unit="時間" color="info.dark" isMonthlyTime />
+                  <StatCard title="人員配置体制加算Ⅰ" value={monthlyStaffHours.kasanTotal} unit="時間" color="warning.dark" isMonthlyTime />
                 </Stack>
               </Box>
             </>
@@ -431,16 +431,21 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
 }
 
 // 数値を表示するシンプルなカード（1行レイアウト）
-function StatCard({ title, value, unit, color }: { title: string, value: number, unit: string, color?: string }) {
+function StatCard({ title, value, unit, color, isMonthlyTime }: { title: string, value: number, unit: string, color?: string, isMonthlyTime?: boolean }) {
   // 配置時間は小数点第一位を切り上げ
   const roundedValue = Math.ceil(value * 10) / 10;
+
+  // 月の時間表示の場合: 人数は小数点1位、時間（合計・加算）は整数
+  const displayValue = isMonthlyTime
+    ? (title.includes('合計') || title.includes('加算') ? Math.round(value) : roundedValue.toFixed(1))
+    : roundedValue.toFixed(1);
 
   return (
     <Card variant="outlined" sx={{ flex: 1 }}>
       <CardContent sx={{ p: 2, '&:last-child': { pb: 2 }, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Typography variant="body1" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 500 }}>{title}</Typography>
         <Typography variant="h5" component="div" sx={{ fontWeight: 700, color: color || 'text.primary', fontSize: '1.5rem' }}>
-          {roundedValue.toFixed(1)} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
+          {displayValue} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
         </Typography>
       </CardContent>
     </Card>
