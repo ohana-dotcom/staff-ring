@@ -125,6 +125,15 @@ function SavedResultCard({ snapshot }: {
     sewaninKasan: number;
     seikatsuKasan: number;
     hasAdditional: boolean;
+    monthlyStaffHours?: {
+      weekdaysInMonth: number;
+      totalMonthlyHours: number;
+      sewanin: number;
+      seikatsu: number;
+      kasanTotal: number;
+      sewaninKasan: number;
+      seikatsuKasan: number;
+    };
     units?: Array<{
       unitName: string;
       isAdditional: boolean;
@@ -133,6 +142,13 @@ function SavedResultCard({ snapshot }: {
       kasanTotal: number;
       sewaninKasan: number;
       seikatsuKasan: number;
+      monthlyStaffHours?: {
+        sewanin: number;
+        seikatsu: number;
+        kasanTotal: number;
+        sewaninKasan: number;
+        seikatsuKasan: number;
+      };
     }>;
   }
 }) {
@@ -174,24 +190,58 @@ function SavedResultCard({ snapshot }: {
           </Typography>
         )}
 
-        {/* 合算データ - 2行3列グリッドレイアウト */}
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1.5, mt: 2, textAlign: 'center' }}>
-          {/* 1行目: ラベル */}
-          <Typography variant="body2" color="text.secondary">世話人</Typography>
-          <Typography variant="body2" color="text.secondary">生活支援員</Typography>
-          <Typography variant="body2" color="text.secondary">加算時間</Typography>
+        {/* 週の配置時間 */}
+        <Box sx={{ mt: 2 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: 'block', mb: 0.5 }}>
+            週の配置時間
+          </Typography>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1.5, textAlign: 'center' }}>
+            {/* 1行目: ラベル */}
+            <Typography variant="body2" color="text.secondary">世話人</Typography>
+            <Typography variant="body2" color="text.secondary">生活支援員</Typography>
+            <Typography variant="body2" color="text.secondary">加算時間</Typography>
 
-          {/* 2行目: 値 */}
-          <Typography variant="body1" sx={{ fontWeight: 600 }}>
-            {snapshot.sewaninTotal.toFixed(1)}({snapshot.sewaninKasan.toFixed(1)})h
-          </Typography>
-          <Typography variant="body1" sx={{ fontWeight: 600 }}>
-            {snapshot.seikatsuTotal.toFixed(1)}({snapshot.seikatsuKasan.toFixed(1)})h
-          </Typography>
-          <Typography variant="body1" sx={{ fontWeight: 600 }}>
-            {snapshot.kasanTotal.toFixed(1)}h
-          </Typography>
+            {/* 2行目: 値 */}
+            <Typography variant="body1" sx={{ fontWeight: 600 }}>
+              {snapshot.sewaninTotal.toFixed(1)}({snapshot.sewaninKasan.toFixed(1)})h
+            </Typography>
+            <Typography variant="body1" sx={{ fontWeight: 600 }}>
+              {snapshot.seikatsuTotal.toFixed(1)}({snapshot.seikatsuKasan.toFixed(1)})h
+            </Typography>
+            <Typography variant="body1" sx={{ fontWeight: 600 }}>
+              {snapshot.kasanTotal.toFixed(1)}h
+            </Typography>
+          </Box>
         </Box>
+
+        {/* 月の配置時間 */}
+        {snapshot.monthlyStaffHours && (
+          <Box sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: 'block', mb: 0.5 }}>
+              月の配置時間
+            </Typography>
+            <Typography variant="caption" color="text.secondary" display="block" textAlign="center" sx={{ mb: 1 }}>
+              平日 {snapshot.monthlyStaffHours.weekdaysInMonth}日 × 8時間 = {Math.round(snapshot.monthlyStaffHours.totalMonthlyHours)}時間
+            </Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1.5, textAlign: 'center' }}>
+              {/* 1行目: ラベル */}
+              <Typography variant="body2" color="text.secondary">世話人</Typography>
+              <Typography variant="body2" color="text.secondary">生活支援員</Typography>
+              <Typography variant="body2" color="text.secondary">加算時間</Typography>
+
+              {/* 2行目: 値 */}
+              <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                {snapshot.monthlyStaffHours.sewanin.toFixed(1)}({Math.round(snapshot.monthlyStaffHours.sewaninKasan)})h
+              </Typography>
+              <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                {snapshot.monthlyStaffHours.seikatsu.toFixed(1)}({Math.round(snapshot.monthlyStaffHours.seikatsuKasan)})h
+              </Typography>
+              <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                {Math.round(snapshot.monthlyStaffHours.kasanTotal)}h
+              </Typography>
+            </Box>
+          </Box>
+        )}
 
         {/* ユニット別詳細（追加がある場合のみ） */}
         {snapshot.hasAdditional && snapshot.units && (
@@ -206,8 +256,12 @@ function SavedResultCard({ snapshot }: {
                     <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
                       {unit.isAdditional ? '追加' : '本体'}
                     </Typography>
-                    {/* 2行3列グリッドレイアウト */}
-                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, textAlign: 'center' }}>
+
+                    {/* 週の配置時間 */}
+                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', display: 'block', mb: 0.5 }}>
+                      週の配置時間
+                    </Typography>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, textAlign: 'center', mb: 1 }}>
                       {/* 1行目: ラベル */}
                       <Typography variant="caption" color="text.secondary">世話人</Typography>
                       <Typography variant="caption" color="text.secondary">生活支援員</Typography>
@@ -224,6 +278,32 @@ function SavedResultCard({ snapshot }: {
                         {unit.kasanTotal.toFixed(1)}h
                       </Typography>
                     </Box>
+
+                    {/* 月の配置時間 */}
+                    {unit.monthlyStaffHours && (
+                      <>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', display: 'block', mb: 0.5, mt: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
+                          月の配置時間
+                        </Typography>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, textAlign: 'center' }}>
+                          {/* 1行目: ラベル */}
+                          <Typography variant="caption" color="text.secondary">世話人</Typography>
+                          <Typography variant="caption" color="text.secondary">生活支援員</Typography>
+                          <Typography variant="caption" color="text.secondary">加算時間</Typography>
+
+                          {/* 2行目: 値 */}
+                          <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                            {unit.monthlyStaffHours.sewanin.toFixed(1)}({Math.round(unit.monthlyStaffHours.sewaninKasan)})h
+                          </Typography>
+                          <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                            {unit.monthlyStaffHours.seikatsu.toFixed(1)}({Math.round(unit.monthlyStaffHours.seikatsuKasan)})h
+                          </Typography>
+                          <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                            {Math.round(unit.monthlyStaffHours.kasanTotal)}h
+                          </Typography>
+                        </Box>
+                      </>
+                    )}
                   </Paper>
                 ))}
               </Stack>
@@ -268,6 +348,15 @@ function AppContent() {
     sewaninKasan: number;
     seikatsuKasan: number;
     hasAdditional: boolean;
+    monthlyStaffHours?: {
+      weekdaysInMonth: number;
+      totalMonthlyHours: number;
+      sewanin: number;
+      seikatsu: number;
+      kasanTotal: number;
+      sewaninKasan: number;
+      seikatsuKasan: number;
+    };
     units?: Array<{
       unitName: string;
       isAdditional: boolean;
@@ -276,6 +365,13 @@ function AppContent() {
       kasanTotal: number;
       sewaninKasan: number;
       seikatsuKasan: number;
+      monthlyStaffHours?: {
+        sewanin: number;
+        seikatsu: number;
+        kasanTotal: number;
+        sewaninKasan: number;
+        seikatsuKasan: number;
+      };
     }>;
   }>>({});
 
@@ -615,11 +711,64 @@ function AppContent() {
         // 追加ユニットがあるか判定
         const hasAdditional = allUnits.some(u => u.isAdditional);
 
+        // 建物全体の月の配置時間（最初のGHの結果から取得）
+        const firstResult = calcResults[ghCodes[0]];
+        const monthlyStaffHours = firstResult?.totalStaffHours.monthlyStaffHours ? {
+          weekdaysInMonth: firstResult.totalStaffHours.monthlyStaffHours.weekdaysInMonth,
+          totalMonthlyHours: firstResult.totalStaffHours.monthlyStaffHours.totalMonthlyHours,
+          sewanin: 0,
+          seikatsu: 0,
+          kasanTotal: 0,
+          sewaninKasan: 0,
+          seikatsuKasan: 0
+        } : undefined;
+
+        // 建物全体の月の配置時間を集約
+        if (monthlyStaffHours) {
+          ghCodes.forEach(ghCode => {
+            const result = calcResults[ghCode];
+            if (result?.totalStaffHours.monthlyStaffHours) {
+              monthlyStaffHours.sewanin += result.totalStaffHours.monthlyStaffHours.sewanin || 0;
+              monthlyStaffHours.seikatsu += result.totalStaffHours.monthlyStaffHours.seikatsu || 0;
+              monthlyStaffHours.kasanTotal += result.totalStaffHours.monthlyStaffHours.kasanTotal || 0;
+            }
+          });
+
+          // 月の配置時間の加算配分
+          monthlyStaffHours.sewaninKasan = Number((monthlyStaffHours.kasanTotal * sewaninAllocation / 100).toFixed(1));
+          monthlyStaffHours.seikatsuKasan = Number((monthlyStaffHours.kasanTotal - monthlyStaffHours.sewaninKasan).toFixed(1));
+
+          // 基本+加算で合計を更新
+          monthlyStaffHours.sewanin = Number((monthlyStaffHours.sewanin + monthlyStaffHours.sewaninKasan).toFixed(1));
+          monthlyStaffHours.seikatsu = Number((monthlyStaffHours.seikatsu + monthlyStaffHours.seikatsuKasan).toFixed(1));
+        }
+
         // ユニット別詳細（追加がある場合のみ）
         const units = hasAdditional ? allUnits.map(unit => {
           const unitKasanTotal = unit.staffHours.kasanTotal || 0;
           const unitSewaninKasan = Number((unitKasanTotal * sewaninAllocation / 100).toFixed(1));
           const unitSeikatsuKasan = Number((unitKasanTotal - unitSewaninKasan).toFixed(1));
+
+          // ユニット別の月の配置時間
+          const result = calcResults[unit.ghCode];
+          const unitMonthly = result?.unitResults.find(u => u.unitName === unit.unitName)?.monthlyStaffHours;
+          const unitMonthlyStaffHours = unitMonthly ? {
+            sewanin: 0,
+            seikatsu: 0,
+            kasanTotal: unitMonthly.kasanTotal || 0,
+            sewaninKasan: 0,
+            seikatsuKasan: 0
+          } : undefined;
+
+          if (unitMonthlyStaffHours && unitMonthly) {
+            // 月の配置時間の加算配分
+            unitMonthlyStaffHours.sewaninKasan = Number((unitMonthlyStaffHours.kasanTotal * sewaninAllocation / 100).toFixed(1));
+            unitMonthlyStaffHours.seikatsuKasan = Number((unitMonthlyStaffHours.kasanTotal - unitMonthlyStaffHours.sewaninKasan).toFixed(1));
+
+            // 基本+加算で合計を計算
+            unitMonthlyStaffHours.sewanin = Number(((unitMonthly.sewanin || 0) + unitMonthlyStaffHours.sewaninKasan).toFixed(1));
+            unitMonthlyStaffHours.seikatsu = Number(((unitMonthly.seikatsu || 0) + unitMonthlyStaffHours.seikatsuKasan).toFixed(1));
+          }
 
           return {
             unitName: unit.unitName,
@@ -628,7 +777,8 @@ function AppContent() {
             seikatsuTotal: Number((unit.staffHours.seikatsu + unitSeikatsuKasan).toFixed(1)),
             kasanTotal: unitKasanTotal,
             sewaninKasan: unitSewaninKasan,
-            seikatsuKasan: unitSeikatsuKasan
+            seikatsuKasan: unitSeikatsuKasan,
+            monthlyStaffHours: unitMonthlyStaffHours
           };
         }) : undefined;
 
@@ -641,6 +791,7 @@ function AppContent() {
           sewaninKasan: buildingSewaninKasan,
           seikatsuKasan: buildingSeikatsuKasan,
           hasAdditional: hasAdditional,
+          monthlyStaffHours: monthlyStaffHours,
           units: units
         };
 

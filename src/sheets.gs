@@ -752,25 +752,25 @@ function saveCalculationResults(params) {
 
     // 月の配置時間の保存（行38-41）
     if (results.monthlyStaffHours) {
-      // 行38: 平日の日数×8時間
+      // 行38: 平日の日数×8時間（整数）
       var totalMonthlyHours = results.monthlyStaffHours.totalMonthlyHours || 0;
-      sheet.getRange(38, targetCol).setValue(totalMonthlyHours);
-      Logger.log('Saved total monthly hours: ' + totalMonthlyHours + ' to cell (38, ' + targetCol + ')');
+      sheet.getRange(38, targetCol).setValue(Math.round(totalMonthlyHours));
+      Logger.log('Saved total monthly hours: ' + Math.round(totalMonthlyHours) + ' to cell (38, ' + targetCol + ')');
 
-      // 行39: 世話人の月の配置時間
+      // 行39: 世話人の月の配置時間（小数点1位）
       var monthlySewanin = results.monthlyStaffHours.sewanin || 0;
-      sheet.getRange(39, targetCol).setValue(monthlySewanin);
-      Logger.log('Saved monthly sewanin hours: ' + monthlySewanin + ' to cell (39, ' + targetCol + ')');
+      sheet.getRange(39, targetCol).setValue(Number(monthlySewanin.toFixed(1)));
+      Logger.log('Saved monthly sewanin hours: ' + monthlySewanin.toFixed(1) + ' to cell (39, ' + targetCol + ')');
 
-      // 行40: 生活支援員の月の配置時間
+      // 行40: 生活支援員の月の配置時間（小数点1位）
       var monthlySeikatsu = results.monthlyStaffHours.seikatsu || 0;
-      sheet.getRange(40, targetCol).setValue(monthlySeikatsu);
-      Logger.log('Saved monthly seikatsu hours: ' + monthlySeikatsu + ' to cell (40, ' + targetCol + ')');
+      sheet.getRange(40, targetCol).setValue(Number(monthlySeikatsu.toFixed(1)));
+      Logger.log('Saved monthly seikatsu hours: ' + monthlySeikatsu.toFixed(1) + ' to cell (40, ' + targetCol + ')');
 
-      // 行41: 加算時間の月の配置時間
+      // 行41: 加算時間の月の配置時間（整数）
       var monthlyKasan = results.monthlyStaffHours.kasanTotal || 0;
-      sheet.getRange(41, targetCol).setValue(monthlyKasan);
-      Logger.log('Saved monthly kasan hours: ' + monthlyKasan + ' to cell (41, ' + targetCol + ')');
+      sheet.getRange(41, targetCol).setValue(Math.round(monthlyKasan));
+      Logger.log('Saved monthly kasan hours: ' + Math.round(monthlyKasan) + ' to cell (41, ' + targetCol + ')');
     }
 
     return {
