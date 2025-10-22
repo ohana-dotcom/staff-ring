@@ -372,6 +372,37 @@ function apiCalc(params) {
     var totalStaffHours = aggregateStaffHours(unitResults);
     Logger.log('Total staff hours - sewanin: ' + totalStaffHours.sewanin + ', seikatsu: ' + totalStaffHours.seikatsu);
 
+    // 対象月の平日日数を計算
+    var weekdaysInMonth = getWeekdaysInMonth(yearNum, monthNum);
+    var totalMonthlyHours = weekdaysInMonth * 8;
+    Logger.log('Weekdays in target month: ' + weekdaysInMonth + ', total monthly hours: ' + totalMonthlyHours);
+
+    // 月の配置時間を計算（週の配置時間 × (平日日数×8 / 40)）
+    var monthlyMultiplier = totalMonthlyHours / 40;
+    var monthlyStaffHours = {
+      weekdaysInMonth: weekdaysInMonth,
+      totalMonthlyHours: totalMonthlyHours,
+      sewanin: totalStaffHours.sewanin * monthlyMultiplier,
+      seikatsu: totalStaffHours.seikatsu * monthlyMultiplier,
+      kasanTotal: totalStaffHours.kasanTotal * monthlyMultiplier
+    };
+    Logger.log('Monthly staff hours - sewanin: ' + monthlyStaffHours.sewanin + ', seikatsu: ' + monthlyStaffHours.seikatsu);
+
+    // totalStaffHoursにmonthlyStaffHoursを追加
+    totalStaffHours.monthlyStaffHours = monthlyStaffHours;
+
+    // 各ユニットにもmonthlyStaffHoursを追加
+    for (var i = 0; i < unitResults.length; i++) {
+      var ur = unitResults[i];
+      ur.monthlyStaffHours = {
+        weekdaysInMonth: weekdaysInMonth,
+        totalMonthlyHours: totalMonthlyHours,
+        sewanin: ur.staffHours.sewanin * monthlyMultiplier,
+        seikatsu: ur.staffHours.seikatsu * monthlyMultiplier,
+        kasanTotal: ur.staffHours.kasanTotal * monthlyMultiplier
+      };
+    }
+
     // レスポンス用のinputRowsを生成（フロントエンド表示用）
     var responseInputRows = [];
     if (inputRows && inputRows.length > 0) {

@@ -685,7 +685,8 @@ function AppContent() {
               allocation: {
                 sewanin: sewaninKasan,
                 seikatsu: seikatsuKasan
-              }
+              },
+              monthlyStaffHours: result.totalStaffHours.monthlyStaffHours
             }
           });
         }
@@ -897,7 +898,7 @@ function AppContent() {
                       {isSaving ? '保存中...' : isSaved ? '✓ 保存済み（再保存する）' : '計算結果を保存'}
                     </Button>
                     <Typography variant="caption" color="text.secondary">
-                      行28-37に平均人数と配置時間を保存します
+                      行28-41に平均人数と配置時間（週・月）を保存します
                     </Typography>
                   </Stack>
 

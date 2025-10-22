@@ -117,7 +117,7 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
         <Box sx={{ p: 1.5 }}>
         <Stack spacing={2}>
 
-          {/* 全体集計 */}
+          {/* 全体集計 - 週の配置時間 */}
           <Box>
             <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', fontSize: '1rem', mb: 1 }}>
               <AccessTimeIcon sx={{ mr: 1, fontSize: '1.2rem', color: 'primary.main' }} />
@@ -210,6 +210,30 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
             </Card>
           </Box>
 
+          {/* 全体集計 - 月の配置時間 */}
+          {totalStaffHours.monthlyStaffHours && (
+            <Box>
+              <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', fontSize: '1rem', mb: 1 }}>
+                <AccessTimeIcon sx={{ mr: 1, fontSize: '1.2rem', color: 'primary.main' }} />
+                施設全体の配置時間（月）
+              </Typography>
+              <Card variant="outlined" sx={{ bgcolor: 'grey.50' }}>
+                <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+                  <Stack spacing={2}>
+                    <Typography variant="body2" color="text.secondary" textAlign="center">
+                      平日 {totalStaffHours.monthlyStaffHours.weekdaysInMonth}日 × 8時間 = {totalStaffHours.monthlyStaffHours.totalMonthlyHours}時間
+                    </Typography>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr 1fr' }, gap: 2 }}>
+                      <StatCard title="世話人 合計" value={totalStaffHours.monthlyStaffHours.sewanin} unit="時間" color="success.main" />
+                      <StatCard title="生活支援員 合計" value={totalStaffHours.monthlyStaffHours.seikatsu} unit="時間" color="info.main" />
+                      <StatCard title="人員配置体制加算Ⅰ 合計" value={totalStaffHours.monthlyStaffHours.kasanTotal} unit="時間" color="warning.main" />
+                    </Box>
+                  </Stack>
+                </CardContent>
+              </Card>
+            </Box>
+          )}
+
           {/* ユニット別内訳 */}
           <Box>
             <Box
@@ -256,7 +280,7 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
 
 // ユニットごとの結果を表示するカード
 function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
-  const { unitName, patternLabel, average, staffHours, periodDetails, fiscalYearData } = unitResult;
+  const { unitName, patternLabel, average, staffHours, monthlyStaffHours, periodDetails, fiscalYearData } = unitResult;
   const [showDetails, setShowDetails] = useState(false);
 
   return (
@@ -345,25 +369,29 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
               平均利用人数
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr 1fr' }, gap: 1, mb: 1, textAlign: 'center' }}>
-              {Object.entries(average.byKubun).map(([kubun, avg]) => (
-                <Box key={kubun}>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>区分 {kubun}</Typography>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>{avg.toFixed(2)}</Typography>
-                </Box>
-              ))}
+              {Object.entries(average.byKubun).map(([kubun, avg]) => {
+                // 平均利用人数は小数点第二位を切り上げ
+                const roundedAvg = Math.ceil(avg * 100) / 100;
+                return (
+                  <Box key={kubun}>
+                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>区分 {kubun}</Typography>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>{roundedAvg.toFixed(2)}</Typography>
+                  </Box>
+                );
+              })}
             </Box>
             <Divider sx={{ my: 1 }} />
             <Box textAlign="center">
               <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>合計平均利用人数</Typography>
               <Typography variant="h5" sx={{ fontWeight: 600, color: 'primary.main', fontSize: '1.5rem' }}>
-                {average.total.toFixed(2)} <Typography component="span" variant="body2" color="text.secondary">人</Typography>
+                {(Math.ceil(average.total * 100) / 100).toFixed(2)} <Typography component="span" variant="body2" color="text.secondary">人</Typography>
               </Typography>
             </Box>
           </Box>
 
           <Divider />
 
-          {/* 人員配置時間 */}
+          {/* 人員配置時間（週） */}
           <Box>
             <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', fontSize: '0.85rem', mb: 0.5 }}>
               <AccessTimeIcon sx={{ mr: 0.5, fontSize: '1rem', color: 'text.secondary' }} />
@@ -375,6 +403,27 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
               <StatCard title="人員配置体制加算Ⅰ" value={staffHours.kasanTotal} unit="時間" color="warning.dark" />
             </Stack>
           </Box>
+
+          {/* 人員配置時間（月） */}
+          {monthlyStaffHours && (
+            <>
+              <Divider />
+              <Box>
+                <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', fontSize: '0.85rem', mb: 0.5 }}>
+                  <AccessTimeIcon sx={{ mr: 0.5, fontSize: '1rem', color: 'text.secondary' }} />
+                  人員配置時間（月）
+                </Typography>
+                <Typography variant="caption" color="text.secondary" display="block" textAlign="center" sx={{ mb: 1 }}>
+                  平日 {monthlyStaffHours.weekdaysInMonth}日 × 8時間 = {monthlyStaffHours.totalMonthlyHours}時間
+                </Typography>
+                <Stack spacing={1}>
+                  <StatCard title="世話人" value={monthlyStaffHours.sewanin} unit="時間" color="success.dark" />
+                  <StatCard title="生活支援員" value={monthlyStaffHours.seikatsu} unit="時間" color="info.dark" />
+                  <StatCard title="人員配置体制加算Ⅰ" value={monthlyStaffHours.kasanTotal} unit="時間" color="warning.dark" />
+                </Stack>
+              </Box>
+            </>
+          )}
         </Stack>
       </CardContent>
     </Card>
@@ -383,12 +432,15 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
 
 // 数値を表示するシンプルなカード（1行レイアウト）
 function StatCard({ title, value, unit, color }: { title: string, value: number, unit: string, color?: string }) {
+  // 配置時間は小数点第一位を切り上げ
+  const roundedValue = Math.ceil(value * 10) / 10;
+
   return (
     <Card variant="outlined" sx={{ flex: 1 }}>
       <CardContent sx={{ p: 2, '&:last-child': { pb: 2 }, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Typography variant="body1" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 500 }}>{title}</Typography>
         <Typography variant="h5" component="div" sx={{ fontWeight: 700, color: color || 'text.primary', fontSize: '1.5rem' }}>
-          {value.toFixed(1)} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
+          {roundedValue.toFixed(1)} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
         </Typography>
       </CardContent>
     </Card>

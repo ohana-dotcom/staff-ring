@@ -52,6 +52,14 @@ export interface StaffHours {
   kasanTotal: number;
 }
 
+export interface MonthlyStaffHours {
+  weekdaysInMonth: number;        // 平日の日数
+  totalMonthlyHours: number;      // 平日日数×8時間
+  sewanin: number;                // 世話人の月の配置時間
+  seikatsu: number;               // 生活支援員の月の配置時間
+  kasanTotal: number;             // 加算時間の月の配置時間
+}
+
 export interface MonthData {
   year: number;
   month: number;
@@ -95,6 +103,7 @@ export interface UnitResult {
   patternLabel: string;
   average: Average;
   staffHours: StaffHours;
+  monthlyStaffHours?: MonthlyStaffHours;  // 月の配置時間
   periodDetails?: PeriodDetails;      // パターン2,3の場合
   fiscalYearData?: FiscalYearData;    // パターン4の場合
 }
@@ -108,6 +117,7 @@ export interface TotalStaffHours {
     seikatsu: number;
     status: string;
   };
+  monthlyStaffHours?: MonthlyStaffHours;  // 施設全体の月の配置時間
 }
 
 export interface CalcResponse {

@@ -4,6 +4,30 @@
  */
 
 /**
+ * getWeekdaysInMonth - 指定された年月の平日日数を計算
+ * @param {number} year - 年
+ * @param {number} month - 月（1-12）
+ * @returns {number} 平日の日数
+ */
+function getWeekdaysInMonth(year, month) {
+  var weekdays = 0;
+  var date = new Date(year, month - 1, 1); // month は 0-based なので -1
+  var daysInMonth = new Date(year, month, 0).getDate();
+
+  for (var day = 1; day <= daysInMonth; day++) {
+    var currentDate = new Date(year, month - 1, day);
+    var dayOfWeek = currentDate.getDay();
+    // 0=日曜, 6=土曜 を除外
+    if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+      weekdays++;
+    }
+  }
+
+  Logger.log('Weekdays in ' + year + '/' + month + ': ' + weekdays);
+  return weekdays;
+}
+
+/**
  * getFacilityMeta - GH管理表からGHメタ情報を取得
  * @returns {Array<Object>} 施設情報の配列（GHコード単位でグルーピング）
  */
@@ -725,6 +749,29 @@ function saveCalculationResults(params) {
     var kasanTotal = results.staffHours.kasanTotal || 0;
     sheet.getRange(37, targetCol).setValue(kasanTotal);
     Logger.log('Saved kasan total: ' + kasanTotal + ' to cell (37, ' + targetCol + ')');
+
+    // 月の配置時間の保存（行38-41）
+    if (results.monthlyStaffHours) {
+      // 行38: 平日の日数×8時間
+      var totalMonthlyHours = results.monthlyStaffHours.totalMonthlyHours || 0;
+      sheet.getRange(38, targetCol).setValue(totalMonthlyHours);
+      Logger.log('Saved total monthly hours: ' + totalMonthlyHours + ' to cell (38, ' + targetCol + ')');
+
+      // 行39: 世話人の月の配置時間
+      var monthlySewanin = results.monthlyStaffHours.sewanin || 0;
+      sheet.getRange(39, targetCol).setValue(monthlySewanin);
+      Logger.log('Saved monthly sewanin hours: ' + monthlySewanin + ' to cell (39, ' + targetCol + ')');
+
+      // 行40: 生活支援員の月の配置時間
+      var monthlySeikatsu = results.monthlyStaffHours.seikatsu || 0;
+      sheet.getRange(40, targetCol).setValue(monthlySeikatsu);
+      Logger.log('Saved monthly seikatsu hours: ' + monthlySeikatsu + ' to cell (40, ' + targetCol + ')');
+
+      // 行41: 加算時間の月の配置時間
+      var monthlyKasan = results.monthlyStaffHours.kasanTotal || 0;
+      sheet.getRange(41, targetCol).setValue(monthlyKasan);
+      Logger.log('Saved monthly kasan hours: ' + monthlyKasan + ' to cell (41, ' + targetCol + ')');
+    }
 
     return {
       success: true,
