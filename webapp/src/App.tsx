@@ -531,45 +531,77 @@ function AppContent() {
     try {
       const newSnapshot: typeof savedSnapshot = {};
 
-      // 各GHの計算結果を保存
-      for (const [ghCode, result] of Object.entries(calcResults)) {
-        if (!result) continue;
+      // 建物単位でグループ化（horie と horie_ex は同じ建物）
+      const buildingGroups = new Map<string, { ghCodes: string[], facility: any }>();
 
-        const [year, month] = result.targetMonth.split('-').map(Number);
-        const sewaninAllocation = sewaninAllocations[ghCode] ?? 50;
+      Object.keys(calcResults).forEach(ghCode => {
+        const facility = ghMetaData.facilities.find(f => f.id === ghCode);
+        if (!facility) return;
 
-        // 各GHの全ユニットの平均人数を合算
-        const totalAverage = {
-          byKubun: {
-            '1以下': 0,
-            '2': 0,
-            '3': 0,
-            '4': 0,
-            '5': 0,
-            '6': 0
-          },
-          total: 0
-        };
+        // 建物の基本コード（_exを除去）
+        const baseCode = ghCode.replace(/_ex$/, '');
 
-        result.unitResults.forEach(unit => {
-          Object.keys(unit.average.byKubun).forEach(kubun => {
-            totalAverage.byKubun[kubun as keyof typeof totalAverage.byKubun] += unit.average.byKubun[kubun as keyof typeof unit.average.byKubun] || 0;
+        if (!buildingGroups.has(baseCode)) {
+          buildingGroups.set(baseCode, { ghCodes: [], facility });
+        }
+        buildingGroups.get(baseCode)!.ghCodes.push(ghCode);
+      });
+
+      // 各建物単位で処理
+      for (const [baseCode, { ghCodes, facility }] of buildingGroups.entries()) {
+        // 建物内の全GHの結果を集約
+        const allUnits: Array<{
+          unitName: string;
+          isAdditional: boolean;
+          staffHours: { sewanin: number; seikatsu: number; kasanTotal: number };
+          ghCode: string;
+        }> = [];
+
+        let targetMonth = '';
+
+        ghCodes.forEach(ghCode => {
+          const result = calcResults[ghCode];
+          if (!result) return;
+
+          if (!targetMonth) targetMonth = result.targetMonth;
+
+          result.unitResults.forEach(unit => {
+            allUnits.push({
+              unitName: unit.unitName,
+              isAdditional: unit.isAdditional,
+              staffHours: unit.staffHours,
+              ghCode: ghCode
+            });
           });
-          totalAverage.total += unit.average.total || 0;
         });
 
-        // 加算配分を計算
-        const kasanTotal = result.totalStaffHours.kasanTotal || 0;
-        const sewaninKasan = Number((kasanTotal * sewaninAllocation / 100).toFixed(1));
-        const seikatsuKasan = Number((kasanTotal - sewaninKasan).toFixed(1));
+        // 建物全体の合計を計算
+        let buildingSewaninTotal = 0;
+        let buildingSeikatsuTotal = 0;
+        let buildingKasanTotal = 0;
 
-        // 世話人・生活支援員の合計時間（基本時間 + 加算配分）
-        const sewaninTotal = Number((result.totalStaffHours.sewanin + sewaninKasan).toFixed(1));
-        const seikatsuTotal = Number((result.totalStaffHours.seikatsu + seikatsuKasan).toFixed(1));
+        // 建物全体で使用する加算配分率（最初のGHの値を使用）
+        const sewaninAllocation = sewaninAllocations[ghCodes[0]] ?? 50;
 
-        // ユニット別の詳細を記録（追加ユニットがある場合のみ）
-        const hasAdditional = result.unitResults.some(u => u.isAdditional);
-        const units = hasAdditional ? result.unitResults.map(unit => {
+        allUnits.forEach(unit => {
+          buildingSewaninTotal += unit.staffHours.sewanin || 0;
+          buildingSeikatsuTotal += unit.staffHours.seikatsu || 0;
+          buildingKasanTotal += unit.staffHours.kasanTotal || 0;
+        });
+
+        // 建物全体の加算配分
+        const buildingSewaninKasan = Number((buildingKasanTotal * sewaninAllocation / 100).toFixed(1));
+        const buildingSeikatsuKasan = Number((buildingKasanTotal - buildingSewaninKasan).toFixed(1));
+
+        // 建物全体の合計時間（基本時間 + 加算配分）
+        const buildingSewaninFinal = Number((buildingSewaninTotal + buildingSewaninKasan).toFixed(1));
+        const buildingSeikatsuFinal = Number((buildingSeikatsuTotal + buildingSeikatsuKasan).toFixed(1));
+
+        // 追加ユニットがあるか判定
+        const hasAdditional = allUnits.some(u => u.isAdditional);
+
+        // ユニット別詳細（追加がある場合のみ）
+        const units = hasAdditional ? allUnits.map(unit => {
           const unitKasanTotal = unit.staffHours.kasanTotal || 0;
           const unitSewaninKasan = Number((unitKasanTotal * sewaninAllocation / 100).toFixed(1));
           const unitSeikatsuKasan = Number((unitKasanTotal - unitSewaninKasan).toFixed(1));
@@ -585,32 +617,63 @@ function AppContent() {
           };
         }) : undefined;
 
-        // スナップショットを記録
-        const facility = ghMetaData.facilities.find(f => f.id === ghCode);
-        newSnapshot[ghCode] = {
-          ghName: facility?.name || ghCode,
-          sewaninTotal: sewaninTotal,
-          seikatsuTotal: seikatsuTotal,
-          kasanTotal: kasanTotal,
-          sewaninKasan: sewaninKasan,
-          seikatsuKasan: seikatsuKasan,
+        // スナップショットを建物単位で記録（キーはbaseCode）
+        newSnapshot[baseCode] = {
+          ghName: facility?.name || baseCode,
+          sewaninTotal: buildingSewaninFinal,
+          seikatsuTotal: buildingSeikatsuFinal,
+          kasanTotal: buildingKasanTotal,
+          sewaninKasan: buildingSewaninKasan,
+          seikatsuKasan: buildingSeikatsuKasan,
           hasAdditional: hasAdditional,
           units: units
         };
 
-        await apiClient.saveCalculationResults({
-          ghId: ghCode,
-          targetYear: year,
-          targetMonth: month,
-          results: {
-            average: totalAverage,
-            staffHours: result.totalStaffHours,
-            allocation: {
-              sewanin: sewaninKasan,
-              seikatsu: seikatsuKasan
+        // API保存は各GHコード単位で実行
+        for (const ghCode of ghCodes) {
+          const result = calcResults[ghCode];
+          if (!result) continue;
+
+          const [year, month] = result.targetMonth.split('-').map(Number);
+          const allocation = sewaninAllocations[ghCode] ?? 50;
+
+          const totalAverage = {
+            byKubun: {
+              '1以下': 0,
+              '2': 0,
+              '3': 0,
+              '4': 0,
+              '5': 0,
+              '6': 0
+            },
+            total: 0
+          };
+
+          result.unitResults.forEach(unit => {
+            Object.keys(unit.average.byKubun).forEach(kubun => {
+              totalAverage.byKubun[kubun as keyof typeof totalAverage.byKubun] += unit.average.byKubun[kubun as keyof typeof unit.average.byKubun] || 0;
+            });
+            totalAverage.total += unit.average.total || 0;
+          });
+
+          const kasanTotal = result.totalStaffHours.kasanTotal || 0;
+          const sewaninKasan = Number((kasanTotal * allocation / 100).toFixed(1));
+          const seikatsuKasan = Number((kasanTotal - sewaninKasan).toFixed(1));
+
+          await apiClient.saveCalculationResults({
+            ghId: ghCode,
+            targetYear: year,
+            targetMonth: month,
+            results: {
+              average: totalAverage,
+              staffHours: result.totalStaffHours,
+              allocation: {
+                sewanin: sewaninKasan,
+                seikatsu: seikatsuKasan
+              }
             }
-          }
-        });
+          });
+        }
       }
 
       // 保存成功時にスナップショットと保存済みフラグを更新
