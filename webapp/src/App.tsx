@@ -366,11 +366,12 @@ function AppContent() {
     }
   }, [allResidentsData, ghMetaData]);
 
-  useEffect(() => {
-    if (ghMetaData && ghMetaData.facilities.length > 0) {
-      fetchAllResidents();
-    }
-  }, [calcYear, calcMonth, ghMetaData]);
+  // 自動読み込みは停止 - ユーザーが明示的に「データ読み込み」ボタンを押すまで読み込まない
+  // useEffect(() => {
+  //   if (ghMetaData && ghMetaData.facilities.length > 0) {
+  //     fetchAllResidents();
+  //   }
+  // }, [calcYear, calcMonth, ghMetaData]);
 
   const prevMonthLastDay = new Date(calcYear, calcMonth - 1, 0);
   const prevDays = prevMonthLastDay.getDate();
@@ -500,6 +501,9 @@ function AppContent() {
       console.log('All calculations completed', results);
       setCalcResults(results);
       setShowCalcResults(true); // 計算結果ページを表示
+
+      // ページトップにスクロール
+      window.scrollTo({ top: 0, behavior: 'smooth' });
 
     } catch (error) {
       console.error('Calculation failed:', error);
