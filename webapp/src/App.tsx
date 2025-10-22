@@ -19,18 +19,16 @@ import {
   Paper,
   Stack,
   CircularProgress,
-  Table,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell
+  Collapse,
+  IconButton
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import {
   Groups as GroupsIcon,
   Refresh as RefreshIcon,
   Calculate as CalculateIcon,
-  CheckCircle as CheckCircleIcon
+  CheckCircle as CheckCircleIcon,
+  ExpandMore as ExpandMoreIcon
 } from '@mui/icons-material';
 import { FacilityTable } from './components/FacilityTable';
 import { StaffingResult } from './components/StaffingResult';
@@ -116,6 +114,131 @@ interface SavedUnitData {
   total: number;
 }
 
+// 保存結果カードコンポーネント
+function SavedResultCard({ snapshot }: {
+  snapshot: {
+    ghName: string;
+    sewaninTotal: number;
+    seikatsuTotal: number;
+    kasanTotal: number;
+    sewaninKasan: number;
+    seikatsuKasan: number;
+    hasAdditional: boolean;
+    units?: Array<{
+      unitName: string;
+      isAdditional: boolean;
+      sewaninTotal: number;
+      seikatsuTotal: number;
+      kasanTotal: number;
+      sewaninKasan: number;
+      seikatsuKasan: number;
+    }>;
+  }
+}) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', overflow: 'hidden' }}>
+      <Box sx={{ p: 2 }}>
+        {/* メインヘッダー（追加がある場合はクリック可能） */}
+        {snapshot.hasAdditional ? (
+          <Box
+            onClick={() => setExpanded(!expanded)}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              cursor: 'pointer',
+              '&:hover': { bgcolor: 'action.hover' },
+              p: 1,
+              m: -1,
+              borderRadius: 1
+            }}
+          >
+            <IconButton
+              size="small"
+              sx={{
+                transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                transition: 'transform 0.3s'
+              }}
+            >
+              <ExpandMoreIcon />
+            </IconButton>
+            <Typography variant="h6" sx={{ fontWeight: 600, ml: 1, flexGrow: 1 }}>
+              {snapshot.ghName}
+            </Typography>
+          </Box>
+        ) : (
+          <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+            {snapshot.ghName}
+          </Typography>
+        )}
+
+        {/* 合算データ */}
+        <Stack spacing={1} sx={{ mt: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Typography variant="body2" color="text.secondary">世話人:</Typography>
+            <Typography variant="body1" sx={{ fontWeight: 600 }}>
+              {snapshot.sewaninTotal.toFixed(1)}({snapshot.sewaninKasan.toFixed(1)})h
+            </Typography>
+          </Box>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Typography variant="body2" color="text.secondary">生活支援員:</Typography>
+            <Typography variant="body1" sx={{ fontWeight: 600 }}>
+              {snapshot.seikatsuTotal.toFixed(1)}({snapshot.seikatsuKasan.toFixed(1)})h
+            </Typography>
+          </Box>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Typography variant="body2" color="text.secondary">加算時間:</Typography>
+            <Typography variant="body1" sx={{ fontWeight: 600 }}>
+              {snapshot.kasanTotal.toFixed(1)}h
+            </Typography>
+          </Box>
+        </Stack>
+
+        {/* ユニット別詳細（追加がある場合のみ） */}
+        {snapshot.hasAdditional && snapshot.units && (
+          <Collapse in={expanded}>
+            <Box sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5 }}>
+                ユニット別詳細:
+              </Typography>
+              <Stack spacing={2}>
+                {snapshot.units.map((unit, index) => (
+                  <Paper key={index} elevation={0} sx={{ p: 1.5, bgcolor: 'grey.50' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
+                      {unit.isAdditional ? '追加' : '本体'}
+                    </Typography>
+                    <Stack spacing={0.5}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <Typography variant="caption" color="text.secondary">世話人:</Typography>
+                        <Typography variant="caption">
+                          {unit.sewaninTotal.toFixed(1)}({unit.sewaninKasan.toFixed(1)})h
+                        </Typography>
+                      </Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <Typography variant="caption" color="text.secondary">生活支援員:</Typography>
+                        <Typography variant="caption">
+                          {unit.seikatsuTotal.toFixed(1)}({unit.seikatsuKasan.toFixed(1)})h
+                        </Typography>
+                      </Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <Typography variant="caption" color="text.secondary">加算時間:</Typography>
+                        <Typography variant="caption">
+                          {unit.kasanTotal.toFixed(1)}h
+                        </Typography>
+                      </Box>
+                    </Stack>
+                  </Paper>
+                ))}
+              </Stack>
+            </Box>
+          </Collapse>
+        )}
+      </Box>
+    </Paper>
+  );
+}
+
 function AppContent() {
   const now = new Date();
   const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
@@ -147,9 +270,17 @@ function AppContent() {
     seikatsuTotal: number;
     kasanTotal: number;
     sewaninKasan: number;
-    sewaninKasanPercent: number;
     seikatsuKasan: number;
-    seikatsuKasanPercent: number;
+    hasAdditional: boolean;
+    units?: Array<{
+      unitName: string;
+      isAdditional: boolean;
+      sewaninTotal: number;
+      seikatsuTotal: number;
+      kasanTotal: number;
+      sewaninKasan: number;
+      seikatsuKasan: number;
+    }>;
   }>>({});
 
   const { data: ghMetaData, isLoading: isLoadingMeta, error: metaError } = useGhMeta();
@@ -436,6 +567,24 @@ function AppContent() {
         const sewaninTotal = Number((result.totalStaffHours.sewanin + sewaninKasan).toFixed(1));
         const seikatsuTotal = Number((result.totalStaffHours.seikatsu + seikatsuKasan).toFixed(1));
 
+        // ユニット別の詳細を記録（追加ユニットがある場合のみ）
+        const hasAdditional = result.unitResults.some(u => u.isAdditional);
+        const units = hasAdditional ? result.unitResults.map(unit => {
+          const unitKasanTotal = unit.staffHours.kasanTotal || 0;
+          const unitSewaninKasan = Number((unitKasanTotal * sewaninAllocation / 100).toFixed(1));
+          const unitSeikatsuKasan = Number((unitKasanTotal - unitSewaninKasan).toFixed(1));
+
+          return {
+            unitName: unit.unitName,
+            isAdditional: unit.isAdditional,
+            sewaninTotal: Number((unit.staffHours.sewanin + unitSewaninKasan).toFixed(1)),
+            seikatsuTotal: Number((unit.staffHours.seikatsu + unitSeikatsuKasan).toFixed(1)),
+            kasanTotal: unitKasanTotal,
+            sewaninKasan: unitSewaninKasan,
+            seikatsuKasan: unitSeikatsuKasan
+          };
+        }) : undefined;
+
         // スナップショットを記録
         const facility = ghMetaData.facilities.find(f => f.id === ghCode);
         newSnapshot[ghCode] = {
@@ -444,9 +593,9 @@ function AppContent() {
           seikatsuTotal: seikatsuTotal,
           kasanTotal: kasanTotal,
           sewaninKasan: sewaninKasan,
-          sewaninKasanPercent: sewaninAllocation,
           seikatsuKasan: seikatsuKasan,
-          seikatsuKasanPercent: 100 - sewaninAllocation
+          hasAdditional: hasAdditional,
+          units: units
         };
 
         await apiClient.saveCalculationResults({
@@ -652,30 +801,11 @@ function AppContent() {
                       <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600, mb: 2 }}>
                         保存時の計算結果:
                       </Typography>
-                      <Table size="small" sx={{ border: 1, borderColor: 'divider' }}>
-                        <TableHead>
-                          <TableRow sx={{ bgcolor: 'grey.100' }}>
-                            <TableCell sx={{ fontWeight: 600 }}>GH名</TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 600 }}>世話人</TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 600 }}>生活支援員</TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 600 }}>加算時間</TableCell>
-                          </TableRow>
-                        </TableHead>
-                        <TableBody>
-                          {Object.entries(savedSnapshot).map(([ghCode, snapshot]) => (
-                            <TableRow key={ghCode}>
-                              <TableCell>{snapshot.ghName}</TableCell>
-                              <TableCell align="right">
-                                {snapshot.sewaninTotal.toFixed(1)}({snapshot.sewaninKasan.toFixed(1)})h
-                              </TableCell>
-                              <TableCell align="right">
-                                {snapshot.seikatsuTotal.toFixed(1)}({snapshot.seikatsuKasan.toFixed(1)})h
-                              </TableCell>
-                              <TableCell align="right">{snapshot.kasanTotal.toFixed(1)}h</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
+                      <Stack spacing={2}>
+                        {Object.entries(savedSnapshot).map(([ghCode, snapshot]) => (
+                          <SavedResultCard key={ghCode} snapshot={snapshot} />
+                        ))}
+                      </Stack>
                     </Box>
                   )}
                 </Stack>
