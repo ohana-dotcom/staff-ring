@@ -221,7 +221,7 @@ function SavedResultCard({ snapshot }: {
               月の配置時間
             </Typography>
             <Typography variant="caption" color="text.secondary" display="block" textAlign="center" sx={{ mb: 1 }}>
-              平日 {snapshot.monthlyStaffHours.weekdaysInMonth}日 × 8時間 = {Math.round(snapshot.monthlyStaffHours.totalMonthlyHours)}時間
+              平日 {snapshot.monthlyStaffHours.weekdaysInMonth}日 × 8時間 = {Math.ceil(snapshot.monthlyStaffHours.totalMonthlyHours)}時間
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1.5, textAlign: 'center' }}>
               {/* 1行目: ラベル */}
@@ -231,13 +231,13 @@ function SavedResultCard({ snapshot }: {
 
               {/* 2行目: 値 */}
               <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                {snapshot.monthlyStaffHours.sewanin.toFixed(1)}({Math.round(snapshot.monthlyStaffHours.sewaninKasan)})h
+                {(Math.ceil(snapshot.monthlyStaffHours.sewanin * 10) / 10).toFixed(1)}({Math.ceil(snapshot.monthlyStaffHours.sewaninKasan)})h
               </Typography>
               <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                {snapshot.monthlyStaffHours.seikatsu.toFixed(1)}({Math.round(snapshot.monthlyStaffHours.seikatsuKasan)})h
+                {(Math.ceil(snapshot.monthlyStaffHours.seikatsu * 10) / 10).toFixed(1)}({Math.ceil(snapshot.monthlyStaffHours.seikatsuKasan)})h
               </Typography>
               <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                {Math.round(snapshot.monthlyStaffHours.kasanTotal)}h
+                {Math.ceil(snapshot.monthlyStaffHours.kasanTotal)}h
               </Typography>
             </Box>
           </Box>
@@ -293,13 +293,13 @@ function SavedResultCard({ snapshot }: {
 
                           {/* 2行目: 値 */}
                           <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                            {unit.monthlyStaffHours.sewanin.toFixed(1)}({Math.round(unit.monthlyStaffHours.sewaninKasan)})h
+                            {(Math.ceil(unit.monthlyStaffHours.sewanin * 10) / 10).toFixed(1)}({Math.ceil(unit.monthlyStaffHours.sewaninKasan)})h
                           </Typography>
                           <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                            {unit.monthlyStaffHours.seikatsu.toFixed(1)}({Math.round(unit.monthlyStaffHours.seikatsuKasan)})h
+                            {(Math.ceil(unit.monthlyStaffHours.seikatsu * 10) / 10).toFixed(1)}({Math.ceil(unit.monthlyStaffHours.seikatsuKasan)})h
                           </Typography>
                           <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                            {Math.round(unit.monthlyStaffHours.kasanTotal)}h
+                            {Math.ceil(unit.monthlyStaffHours.kasanTotal)}h
                           </Typography>
                         </Box>
                       </>
