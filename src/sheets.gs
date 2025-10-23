@@ -69,6 +69,9 @@ function getFacilityMeta() {
       var capacity = row[3];      // D列: 定員
       var roomNumbers = row[4];   // E列: 部屋番号一覧
 
+      // デバッグ: 読み取ったGHコードを確認
+      Logger.log('Row ' + (i + 2) + ': ghName="' + ghName + '", ghCode="' + ghCode + '"');
+
       // 空行をスキップ
       if (!ghName || !ghCode) {
         continue;
@@ -94,7 +97,7 @@ function getFacilityMeta() {
         }
       }
 
-      // GHコードとGH名の両方から追加番号を検出（全角・半角対応）
+      // GHコードから追加番号を検出（_ex1〜_ex9のサフィックスのみで判断）
       var additionalNumber = 0; // 0 = 本館, 1-9 = 追加1〜追加9
 
       // 全角数字を半角に変換するヘルパー関数
@@ -104,29 +107,13 @@ function getFacilityMeta() {
         });
       }
 
-      // 方法1: GHコードから検出（例：gh_nishinari_ex1、gh_nishinari_ex１ → 1）
+      // GHコードから検出（例：gh_nishinari_ex1、gh_nishinari_ex１ → 1）
       var ghCodeNormalized = toHalfWidth(String(ghCode));
       var codeMatch = ghCodeNormalized.match(/_ex(\d)$/i);
       if (codeMatch) {
         var num = parseInt(codeMatch[1]);
         if (num >= 1 && num <= 9) {
           additionalNumber = num;
-        }
-      }
-
-      // 方法2: GH名から検出（例：堀江GH（追加1）、堀江GH（追加１） → 1）
-      // GHコードで検出できなかった場合のみGH名をチェック
-      if (additionalNumber === 0) {
-        var ghNameNormalized = toHalfWidth(ghName);
-        var nameMatch = ghNameNormalized.match(/[（(]追加(\d)[）)]/);
-        if (nameMatch) {
-          var num = parseInt(nameMatch[1]);
-          if (num >= 1 && num <= 9) {
-            additionalNumber = num;
-          }
-        } else if (ghName.indexOf('（追加）') !== -1 || ghName.indexOf('(追加)') !== -1) {
-          // 番号なしの「（追加）」は追加1として扱う
-          additionalNumber = 1;
         }
       }
 
