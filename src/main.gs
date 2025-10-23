@@ -338,7 +338,8 @@ function apiCalc(params) {
         unitName: unit.name,
         openingDate: unit.openingDate,
         capacity: unit.capacity,
-        isAdditional: unit.isAdditional,
+        isAdditional: unit.isAdditional,  // 後方互換性のため残す
+        additionalNumber: unit.additionalNumber || 0,  // 0=本館, 1-9=追加1〜追加9
         pattern: pattern,
         patternLabel: patternLabels[pattern],
         average: average,

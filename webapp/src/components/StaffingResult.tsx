@@ -280,8 +280,11 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
 
 // ユニットごとの結果を表示するカード
 function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
-  const { unitName, patternLabel, average, staffHours, monthlyStaffHours, periodDetails, fiscalYearData } = unitResult;
+  const { unitName, additionalNumber, patternLabel, average, staffHours, monthlyStaffHours, periodDetails, fiscalYearData } = unitResult;
   const [showDetails, setShowDetails] = useState(false);
+
+  // ユニット名の表示（追加番号があれば「追加N」を追加）
+  const displayUnitName = additionalNumber > 0 ? `${unitName}（追加${additionalNumber}）` : unitName;
 
   return (
     <Card variant="outlined">
@@ -289,7 +292,7 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
         <Stack spacing={1.5}>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
             <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>{unitName}</Typography>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>{displayUnitName}</Typography>
               <Chip label={patternLabel} size="small" color="info" variant="outlined" sx={{ fontSize: '0.7rem', height: '20px' }} />
             </Box>
             {(periodDetails || fiscalYearData) && (

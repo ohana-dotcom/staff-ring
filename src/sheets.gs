@@ -94,15 +94,28 @@ function getFacilityMeta() {
         }
       }
 
-      // GH名に「（追加）」が含まれているかチェック
-      var isAdditional = ghName.indexOf('（追加）') !== -1 || ghName.indexOf('(追加)') !== -1;
+      // GH名に「（追加）」「（追加1）」〜「（追加9）」が含まれているかチェック
+      var additionalNumber = 0; // 0 = 本館, 1-9 = 追加1〜追加9
+
+      // 「（追加N）」または「(追加N)」の形式をチェック（N = 1-9）
+      var additionalMatch = ghName.match(/[（(]追加(\d)[）)]/);
+      if (additionalMatch) {
+        var num = parseInt(additionalMatch[1]);
+        if (num >= 1 && num <= 9) {
+          additionalNumber = num;
+        }
+      } else if (ghName.indexOf('（追加）') !== -1 || ghName.indexOf('(追加)') !== -1) {
+        // 番号なしの「（追加）」は追加1として扱う
+        additionalNumber = 1;
+      }
 
       // ユニット情報を作成
       var unit = {
         name: ghName,
         openingDate: openingDateStr,
         capacity: capacityNum,
-        isAdditional: isAdditional,
+        additionalNumber: additionalNumber, // 0=本館, 1-9=追加1〜追加9
+        isAdditional: additionalNumber > 0, // 後方互換性のため残す
         roomNumbers: roomNumbersArray
       };
 
@@ -118,7 +131,7 @@ function getFacilityMeta() {
       ghMap[ghCode].units.push(unit);
 
       // 本館（非追加ユニット）の名前をdisplayNameとして使用
-      if (!isAdditional && !ghMap[ghCode].displayName) {
+      if (additionalNumber === 0 && !ghMap[ghCode].displayName) {
         ghMap[ghCode].displayName = ghName;
       }
     }
@@ -175,7 +188,7 @@ function getTemplateSpreadsheetId(ghCode) {
 }
 
 /**
- * normalizeGhName - GH名を正規化（「(追加)」「（追加）」を除去、空白除去）
+ * normalizeGhName - GH名を正規化（「(追加)」「（追加）」「（追加1）」〜「（追加9）」を除去、空白除去）
  * @param {string} ghName - GH名
  * @returns {string} 正規化されたGH名
  */
@@ -183,8 +196,8 @@ function normalizeGhName(ghName) {
   if (!ghName) return '';
 
   return String(ghName)
-    .replace(/\(追加\)/g, '')
-    .replace(/（追加）/g, '')
+    .replace(/\(追加[1-9]?\)/g, '')   // (追加)、(追加1)〜(追加9)を除去
+    .replace(/（追加[1-9]?）/g, '')   // （追加）、（追加1）〜（追加9）を除去
     .replace(/\s+/g, '')
     .trim();
 }

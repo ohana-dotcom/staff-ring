@@ -103,7 +103,8 @@ interface TableRow {
 interface SavedUnitData {
   unitName: string;
   ghCode: string;
-  isAdditional: boolean;
+  isAdditional: boolean;  // 後方互換性のため残す
+  additionalNumber: number;  // 0=本館, 1-9=追加1〜追加9
   byKubun: {
     '1以下': number;
     '2': number;
@@ -136,7 +137,8 @@ function SavedResultCard({ snapshot }: {
     };
     units?: Array<{
       unitName: string;
-      isAdditional: boolean;
+      isAdditional: boolean;  // 後方互換性のため残す
+      additionalNumber?: number;  // 0=本館, 1-9=追加1〜追加9
       sewaninTotal: number;
       seikatsuTotal: number;
       kasanTotal: number;
@@ -251,61 +253,70 @@ function SavedResultCard({ snapshot }: {
                 ユニット別詳細:
               </Typography>
               <Stack spacing={2}>
-                {snapshot.units.map((unit, index) => (
-                  <Paper key={index} elevation={0} sx={{ p: 1.5, bgcolor: 'grey.50' }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
-                      {unit.isAdditional ? '追加' : '本体'}
-                    </Typography>
+                {snapshot.units.map((unit, index) => {
+                  // ユニット名の表示（追加番号を含む）
+                  const displayLabel = unit.additionalNumber && unit.additionalNumber > 0
+                    ? `追加${unit.additionalNumber}`
+                    : unit.isAdditional
+                      ? '追加'
+                      : '本体';
 
-                    {/* 週の配置時間 */}
-                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', display: 'block', mb: 0.5 }}>
-                      週の配置時間
-                    </Typography>
-                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, textAlign: 'center', mb: 1 }}>
-                      {/* 1行目: ラベル */}
-                      <Typography variant="caption" color="text.secondary">世話人</Typography>
-                      <Typography variant="caption" color="text.secondary">生活支援員</Typography>
-                      <Typography variant="caption" color="text.secondary">加算時間</Typography>
+                  return (
+                    <Paper key={index} elevation={0} sx={{ p: 1.5, bgcolor: 'grey.50' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
+                        {displayLabel}
+                      </Typography>
 
-                      {/* 2行目: 値 */}
-                      <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                        {Math.ceil(unit.sewaninTotal)}({Math.ceil(unit.sewaninKasan)})h
+                      {/* 週の配置時間 */}
+                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', display: 'block', mb: 0.5 }}>
+                        週の配置時間
                       </Typography>
-                      <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                        {Math.ceil(unit.seikatsuTotal)}({Math.ceil(unit.seikatsuKasan)})h
-                      </Typography>
-                      <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                        {Math.ceil(unit.kasanTotal)}h
-                      </Typography>
-                    </Box>
+                      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, textAlign: 'center', mb: 1 }}>
+                        {/* 1行目: ラベル */}
+                        <Typography variant="caption" color="text.secondary">世話人</Typography>
+                        <Typography variant="caption" color="text.secondary">生活支援員</Typography>
+                        <Typography variant="caption" color="text.secondary">加算時間</Typography>
 
-                    {/* 月の配置時間 */}
-                    {unit.monthlyStaffHours && (
-                      <>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', display: 'block', mb: 0.5, mt: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
-                          月の配置時間
+                        {/* 2行目: 値 */}
+                        <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                          {Math.ceil(unit.sewaninTotal)}({Math.ceil(unit.sewaninKasan)})h
                         </Typography>
-                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, textAlign: 'center' }}>
-                          {/* 1行目: ラベル */}
-                          <Typography variant="caption" color="text.secondary">世話人</Typography>
-                          <Typography variant="caption" color="text.secondary">生活支援員</Typography>
-                          <Typography variant="caption" color="text.secondary">加算時間</Typography>
+                        <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                          {Math.ceil(unit.seikatsuTotal)}({Math.ceil(unit.seikatsuKasan)})h
+                        </Typography>
+                        <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                          {Math.ceil(unit.kasanTotal)}h
+                        </Typography>
+                      </Box>
 
-                          {/* 2行目: 値 */}
-                          <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                            {Math.ceil(unit.monthlyStaffHours.sewanin)}({Math.ceil(unit.monthlyStaffHours.sewaninKasan)})h
+                      {/* 月の配置時間 */}
+                      {unit.monthlyStaffHours && (
+                        <>
+                          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', display: 'block', mb: 0.5, mt: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
+                            月の配置時間
                           </Typography>
-                          <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                            {Math.ceil(unit.monthlyStaffHours.seikatsu)}({Math.ceil(unit.monthlyStaffHours.seikatsuKasan)})h
-                          </Typography>
-                          <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                            {Math.ceil(unit.monthlyStaffHours.kasanTotal)}h
-                          </Typography>
-                        </Box>
-                      </>
-                    )}
-                  </Paper>
-                ))}
+                          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, textAlign: 'center' }}>
+                            {/* 1行目: ラベル */}
+                            <Typography variant="caption" color="text.secondary">世話人</Typography>
+                            <Typography variant="caption" color="text.secondary">生活支援員</Typography>
+                            <Typography variant="caption" color="text.secondary">加算時間</Typography>
+
+                            {/* 2行目: 値 */}
+                            <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                              {Math.ceil(unit.monthlyStaffHours.sewanin)}({Math.ceil(unit.monthlyStaffHours.sewaninKasan)})h
+                            </Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                              {Math.ceil(unit.monthlyStaffHours.seikatsu)}({Math.ceil(unit.monthlyStaffHours.seikatsuKasan)})h
+                            </Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                              {Math.ceil(unit.monthlyStaffHours.kasanTotal)}h
+                            </Typography>
+                          </Box>
+                        </>
+                      )}
+                    </Paper>
+                  );
+                })}
               </Stack>
             </Box>
           </Collapse>

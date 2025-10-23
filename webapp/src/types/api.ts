@@ -100,7 +100,8 @@ export interface UnitResult {
   unitName: string;
   openingDate: string;
   capacity: number;
-  isAdditional: boolean;
+  isAdditional: boolean;  // 後方互換性のため残す
+  additionalNumber: number;  // 0=本館, 1-9=追加1〜追加9
   pattern: number;
   patternLabel: string;
   average: Average;
