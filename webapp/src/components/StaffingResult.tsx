@@ -283,8 +283,12 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
   const { unitName, additionalNumber, patternLabel, average, staffHours, monthlyStaffHours, periodDetails, fiscalYearData } = unitResult;
   const [showDetails, setShowDetails] = useState(false);
 
-  // ユニット名の表示（追加番号があれば「追加N」を追加）
-  const displayUnitName = additionalNumber > 0 ? `${unitName}（追加${additionalNumber}）` : unitName;
+  // ユニット名の表示
+  // GH名に既に（追加N）が含まれている場合はそのまま表示、含まれていない場合は追加
+  const hasAdditionalInName = /[（(]追加[1-9]?[）)]/.test(unitName);
+  const displayUnitName = (!hasAdditionalInName && additionalNumber > 0)
+    ? `${unitName}（追加${additionalNumber}）`
+    : unitName;
 
   return (
     <Card variant="outlined">
