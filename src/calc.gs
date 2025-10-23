@@ -273,19 +273,26 @@ function computeMonthlyStaffHours(avgTotals, weekdaysInMonth) {
       return (typeof num === 'number' && !isNaN(num) && isFinite(num)) ? num : 0;
     }
 
-    // 世話人: 合計平均利用人数 ÷ 6 × 平日日数 × 8
-    var sewanin = (safeNumber(total) / 6) * weekdaysInMonth * 8;
+    // 平均利用人数を小数第1位に切り上げ（表示と同じ値を使用）
+    var totalRounded = Math.ceil(safeNumber(total) * 10) / 10;
+    var kubun3Rounded = Math.ceil(safeNumber(byKubun['3']) * 10) / 10;
+    var kubun4Rounded = Math.ceil(safeNumber(byKubun['4']) * 10) / 10;
+    var kubun5Rounded = Math.ceil(safeNumber(byKubun['5']) * 10) / 10;
+    var kubun6Rounded = Math.ceil(safeNumber(byKubun['6']) * 10) / 10;
+
+    // 世話人: 合計平均利用人数（切り上げ後） ÷ 6 × 平日日数 × 8
+    var sewanin = (totalRounded / 6) * weekdaysInMonth * 8;
 
     // 生活支援員: (区分3÷9 + 区分4÷6 + 区分5÷4 + 区分6÷2.5) × 平日日数 × 8
     var seikatsu = (
-      (safeNumber(byKubun['3']) / 9) +
-      (safeNumber(byKubun['4']) / 6) +
-      (safeNumber(byKubun['5']) / 4) +
-      (safeNumber(byKubun['6']) / 2.5)
+      (kubun3Rounded / 9) +
+      (kubun4Rounded / 6) +
+      (kubun5Rounded / 4) +
+      (kubun6Rounded / 2.5)
     ) * weekdaysInMonth * 8;
 
-    // 人員配置体制加算Ⅰ: 合計平均利用人数 ÷ 12 × 平日日数 × 8
-    var kasanTotal = (safeNumber(total) / 12) * weekdaysInMonth * 8;
+    // 人員配置体制加算Ⅰ: 合計平均利用人数（切り上げ後） ÷ 12 × 平日日数 × 8
+    var kasanTotal = (totalRounded / 12) * weekdaysInMonth * 8;
 
     return {
       sewanin: sewanin,
