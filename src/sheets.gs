@@ -140,23 +140,20 @@ function getFacilityMeta() {
         roomNumbers: roomNumbersArray
       };
 
-      // GHコードの基本部分を取得（_ex1などを除去）
-      var baseGhCode = String(ghCode).replace(/_ex[1-9]$/i, '').replace(/_ex[１-９]$/g, '');
-
-      // 基本GHコードでグルーピング（同じGHの異なるユニットとして扱う）
-      if (!ghMap[baseGhCode]) {
-        ghMap[baseGhCode] = {
-          ghCode: baseGhCode, // 基本コードを保存
+      // GHコードでグルーピング（そのまま使用）
+      if (!ghMap[ghCode]) {
+        ghMap[ghCode] = {
+          ghCode: ghCode,
           displayName: '', // 後で本館の名前で上書き
           units: []
         };
       }
 
-      ghMap[baseGhCode].units.push(unit);
+      ghMap[ghCode].units.push(unit);
 
       // 本館（非追加ユニット）の名前をdisplayNameとして使用
-      if (additionalNumber === 0 && !ghMap[baseGhCode].displayName) {
-        ghMap[baseGhCode].displayName = ghName;
+      if (additionalNumber === 0 && !ghMap[ghCode].displayName) {
+        ghMap[ghCode].displayName = ghName;
       }
     }
 

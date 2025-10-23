@@ -655,14 +655,14 @@ function AppContent() {
         const facility = ghMetaData.facilities.find(f => f.id === ghCode);
         if (!facility) return;
 
-        // 建物の基本コード（_exを除去）
-        const baseCode = ghCode.replace(/_ex$/, '');
+        // 建物の基本コード（_ex1〜_ex9を除去）
+        const baseCode = ghCode.replace(/_ex[1-9]?$/i, '');
 
         if (!buildingGroups.has(baseCode)) {
           buildingGroups.set(baseCode, { ghCodes: [], facility });
         } else {
-          // すでにグループが存在する場合、本体（_exなし）のfacilityを優先
-          if (!ghCode.endsWith('_ex')) {
+          // すでにグループが存在する場合、本体（_ex1〜_ex9なし）のfacilityを優先
+          if (!/_ex[1-9]?$/i.test(ghCode)) {
             buildingGroups.get(baseCode)!.facility = facility;
           }
         }
@@ -1183,12 +1183,12 @@ function AppContent() {
                 const facility = ghMetaData?.facilities.find(f => f.id === ghCode);
                 if (!facility) return;
 
-                const baseCode = ghCode.replace(/_ex$/, '');
+                const baseCode = ghCode.replace(/_ex[1-9]?$/i, '');
 
                 if (!buildingGroups.has(baseCode)) {
                   buildingGroups.set(baseCode, { ghCodes: [], facility });
                 } else {
-                  if (!ghCode.endsWith('_ex')) {
+                  if (!/_ex[1-9]?$/i.test(ghCode)) {
                     buildingGroups.get(baseCode)!.facility = facility;
                   }
                 }
@@ -1226,7 +1226,7 @@ function AppContent() {
 
                   const fac = ghMetaData?.facilities.find(f => f.id === ghCode);
                   const unitName = fac?.name || ghCode;
-                  const isAdditional = ghCode.endsWith('_ex');
+                  const isAdditional = /_ex[1-9]?$/i.test(ghCode);
 
                   allUnits.push({
                     unitName: unitName,
