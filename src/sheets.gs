@@ -94,11 +94,19 @@ function getFacilityMeta() {
         }
       }
 
-      // GHコードとGH名の両方から追加番号を検出
+      // GHコードとGH名の両方から追加番号を検出（全角・半角対応）
       var additionalNumber = 0; // 0 = 本館, 1-9 = 追加1〜追加9
 
-      // 方法1: GHコードから検出（例：gh_nishinari_ex1 → 1）
-      var codeMatch = String(ghCode).match(/_ex(\d)$/);
+      // 全角数字を半角に変換するヘルパー関数
+      function toHalfWidth(str) {
+        return str.replace(/[０-９]/g, function(s) {
+          return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+        });
+      }
+
+      // 方法1: GHコードから検出（例：gh_nishinari_ex1、gh_nishinari_ex１ → 1）
+      var ghCodeNormalized = toHalfWidth(String(ghCode));
+      var codeMatch = ghCodeNormalized.match(/_ex(\d)$/i);
       if (codeMatch) {
         var num = parseInt(codeMatch[1]);
         if (num >= 1 && num <= 9) {
@@ -106,10 +114,11 @@ function getFacilityMeta() {
         }
       }
 
-      // 方法2: GH名から検出（例：堀江GH（追加1） → 1）
+      // 方法2: GH名から検出（例：堀江GH（追加1）、堀江GH（追加１） → 1）
       // GHコードで検出できなかった場合のみGH名をチェック
       if (additionalNumber === 0) {
-        var nameMatch = ghName.match(/[（(]追加(\d)[）)]/);
+        var ghNameNormalized = toHalfWidth(ghName);
+        var nameMatch = ghNameNormalized.match(/[（(]追加(\d)[）)]/);
         if (nameMatch) {
           var num = parseInt(nameMatch[1]);
           if (num >= 1 && num <= 9) {
