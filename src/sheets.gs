@@ -94,19 +94,31 @@ function getFacilityMeta() {
         }
       }
 
-      // GH名に「（追加）」「（追加1）」〜「（追加9）」が含まれているかチェック
+      // GHコードとGH名の両方から追加番号を検出
       var additionalNumber = 0; // 0 = 本館, 1-9 = 追加1〜追加9
 
-      // 「（追加N）」または「(追加N)」の形式をチェック（N = 1-9）
-      var additionalMatch = ghName.match(/[（(]追加(\d)[）)]/);
-      if (additionalMatch) {
-        var num = parseInt(additionalMatch[1]);
+      // 方法1: GHコードから検出（例：gh_nishinari_ex1 → 1）
+      var codeMatch = String(ghCode).match(/_ex(\d)$/);
+      if (codeMatch) {
+        var num = parseInt(codeMatch[1]);
         if (num >= 1 && num <= 9) {
           additionalNumber = num;
         }
-      } else if (ghName.indexOf('（追加）') !== -1 || ghName.indexOf('(追加)') !== -1) {
-        // 番号なしの「（追加）」は追加1として扱う
-        additionalNumber = 1;
+      }
+
+      // 方法2: GH名から検出（例：堀江GH（追加1） → 1）
+      // GHコードで検出できなかった場合のみGH名をチェック
+      if (additionalNumber === 0) {
+        var nameMatch = ghName.match(/[（(]追加(\d)[）)]/);
+        if (nameMatch) {
+          var num = parseInt(nameMatch[1]);
+          if (num >= 1 && num <= 9) {
+            additionalNumber = num;
+          }
+        } else if (ghName.indexOf('（追加）') !== -1 || ghName.indexOf('(追加)') !== -1) {
+          // 番号なしの「（追加）」は追加1として扱う
+          additionalNumber = 1;
+        }
       }
 
       // ユニット情報を作成
