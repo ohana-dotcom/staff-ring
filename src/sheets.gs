@@ -729,26 +729,26 @@ function saveCalculationResults(params) {
     sheet.getRange(34, targetCol).setValue(totalAverage);
     Logger.log('Saved total average: ' + totalAverage + ' to cell (34, ' + targetCol + ')');
 
-    // 行35: 世話人「XX.X(YY.Y)」形式 - 基本時間+加算(加算)
+    // 行35: 世話人「XX(YY)」形式 - 週の配置時間は整数表示（切り上げ）
     var sewaninHours = results.staffHours.sewanin || 0;
     var sewaninKasan = results.allocation.sewanin || 0;
     var sewaninTotal = sewaninHours + sewaninKasan;
-    var sewaninText = sewaninTotal.toFixed(1) + '(' + sewaninKasan.toFixed(1) + ')';
+    var sewaninText = Math.ceil(sewaninTotal) + '(' + Math.ceil(sewaninKasan) + ')';
     sheet.getRange(35, targetCol).setValue(sewaninText);
     Logger.log('Saved sewanin text: ' + sewaninText + ' to cell (35, ' + targetCol + ')');
 
-    // 行36: 生活支援員「XX.X(YY.Y)」形式 - 基本時間+加算(加算)
+    // 行36: 生活支援員「XX(YY)」形式 - 週の配置時間は整数表示（切り上げ）
     var seikatsuHours = results.staffHours.seikatsu || 0;
     var seikatsuKasan = results.allocation.seikatsu || 0;
     var seikatsuTotal = seikatsuHours + seikatsuKasan;
-    var seikatsuText = seikatsuTotal.toFixed(1) + '(' + seikatsuKasan.toFixed(1) + ')';
+    var seikatsuText = Math.ceil(seikatsuTotal) + '(' + Math.ceil(seikatsuKasan) + ')';
     sheet.getRange(36, targetCol).setValue(seikatsuText);
     Logger.log('Saved seikatsu text: ' + seikatsuText + ' to cell (36, ' + targetCol + ')');
 
-    // 行37: 加算時間合計
+    // 行37: 加算時間合計（整数・切り上げ）
     var kasanTotal = results.staffHours.kasanTotal || 0;
-    sheet.getRange(37, targetCol).setValue(kasanTotal);
-    Logger.log('Saved kasan total: ' + kasanTotal + ' to cell (37, ' + targetCol + ')');
+    sheet.getRange(37, targetCol).setValue(Math.ceil(kasanTotal));
+    Logger.log('Saved kasan total: ' + Math.ceil(kasanTotal) + ' to cell (37, ' + targetCol + ')');
 
     // 月の配置時間の保存（行38-41）
     if (results.monthlyStaffHours) {

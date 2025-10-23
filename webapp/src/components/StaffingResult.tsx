@@ -339,18 +339,22 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
               </Typography>
               <Box sx={{ mt: 1, p: 1.5, bgcolor: 'background.paper', borderRadius: 1 }}>
                 <Typography variant="caption" sx={{ fontWeight: 600, display: 'block', mb: 1 }}>
-                  確定平均利用人数: {fiscalYearData.confirmedAverage?.toFixed(2) || 'なし'}人
+                  確定平均利用人数: {fiscalYearData.confirmedAverage ? (Math.ceil(fiscalYearData.confirmedAverage * 10) / 10).toFixed(1) : 'なし'}人
                 </Typography>
                 <Divider sx={{ my: 1 }} />
                 <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
                   区分別確定平均:
                 </Typography>
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1 }}>
-                  {fiscalYearData.confirmedAverageByKubun ? Object.entries(fiscalYearData.confirmedAverageByKubun).map(([kubun, avg]) => (
-                    <Typography key={kubun} variant="caption">
-                      区分{kubun}: {typeof avg === 'number' ? avg.toFixed(2) : Number(avg || 0).toFixed(2)}
-                    </Typography>
-                  )) : (
+                  {fiscalYearData.confirmedAverageByKubun ? Object.entries(fiscalYearData.confirmedAverageByKubun).map(([kubun, avg]) => {
+                    const avgNum = typeof avg === 'number' ? avg : Number(avg || 0);
+                    const roundedAvg = Math.ceil(avgNum * 10) / 10;
+                    return (
+                      <Typography key={kubun} variant="caption">
+                        区分{kubun}: {roundedAvg.toFixed(1)}
+                      </Typography>
+                    );
+                  }) : (
                     <Typography variant="caption" color="text.secondary">
                       区分別データなし
                     </Typography>
@@ -370,12 +374,12 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr 1fr' }, gap: 1, mb: 1, textAlign: 'center' }}>
               {Object.entries(average.byKubun).map(([kubun, avg]) => {
-                // 平均利用人数は小数点第二位を切り上げ
-                const roundedAvg = Math.ceil(avg * 100) / 100;
+                // 平均利用人数は小数第2位を切り上げて小数第1位まで表示
+                const roundedAvg = Math.ceil(avg * 10) / 10;
                 return (
                   <Box key={kubun}>
                     <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>区分 {kubun}</Typography>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>{roundedAvg.toFixed(2)}</Typography>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>{roundedAvg.toFixed(1)}</Typography>
                   </Box>
                 );
               })}
@@ -384,7 +388,7 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
             <Box textAlign="center">
               <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>合計平均利用人数</Typography>
               <Typography variant="h5" sx={{ fontWeight: 600, color: 'primary.main', fontSize: '1.5rem' }}>
-                {(Math.ceil(average.total * 100) / 100).toFixed(2)} <Typography component="span" variant="body2" color="text.secondary">人</Typography>
+                {(Math.ceil(average.total * 10) / 10).toFixed(1)} <Typography component="span" variant="body2" color="text.secondary">人</Typography>
               </Typography>
             </Box>
           </Box>
@@ -432,15 +436,10 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
 
 // 数値を表示するシンプルなカード（1行レイアウト）
 function StatCard({ title, value, unit, color, isMonthlyTime, kasanValue }: { title: string, value: number, unit: string, color?: string, isMonthlyTime?: boolean, kasanValue?: number }) {
-  // 配置時間は小数点第一位を切り上げ
-  const roundedValue = Math.ceil(value * 10) / 10;
+  // 時間は全て整数表示（切り上げ）
+  const displayValue = Math.ceil(value);
 
-  // 月の時間表示の場合: 人数は小数点1位（切り上げ）、時間（合計・加算）は整数（切り上げ）
-  const displayValue = isMonthlyTime
-    ? (title.includes('合計') || title.includes('加算') ? Math.ceil(value) : roundedValue.toFixed(1))
-    : roundedValue.toFixed(1);
-
-  // 月の時間でkasanValueがある場合は「XX.X(YY)h」フォーマット
+  // 月の時間でkasanValueがある場合は「XX(YY)h」フォーマット
   const finalDisplay = (isMonthlyTime && kasanValue !== undefined && !title.includes('加算'))
     ? `${displayValue}(${Math.ceil(kasanValue)})`
     : displayValue;

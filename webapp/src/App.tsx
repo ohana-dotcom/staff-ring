@@ -203,13 +203,13 @@ function SavedResultCard({ snapshot }: {
 
             {/* 2行目: 値 */}
             <Typography variant="body1" sx={{ fontWeight: 600 }}>
-              {snapshot.sewaninTotal.toFixed(1)}({snapshot.sewaninKasan.toFixed(1)})h
+              {Math.ceil(snapshot.sewaninTotal)}({Math.ceil(snapshot.sewaninKasan)})h
             </Typography>
             <Typography variant="body1" sx={{ fontWeight: 600 }}>
-              {snapshot.seikatsuTotal.toFixed(1)}({snapshot.seikatsuKasan.toFixed(1)})h
+              {Math.ceil(snapshot.seikatsuTotal)}({Math.ceil(snapshot.seikatsuKasan)})h
             </Typography>
             <Typography variant="body1" sx={{ fontWeight: 600 }}>
-              {snapshot.kasanTotal.toFixed(1)}h
+              {Math.ceil(snapshot.kasanTotal)}h
             </Typography>
           </Box>
         </Box>
@@ -269,13 +269,13 @@ function SavedResultCard({ snapshot }: {
 
                       {/* 2行目: 値 */}
                       <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                        {unit.sewaninTotal.toFixed(1)}({unit.sewaninKasan.toFixed(1)})h
+                        {Math.ceil(unit.sewaninTotal)}({Math.ceil(unit.sewaninKasan)})h
                       </Typography>
                       <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                        {unit.seikatsuTotal.toFixed(1)}({unit.seikatsuKasan.toFixed(1)})h
+                        {Math.ceil(unit.seikatsuTotal)}({Math.ceil(unit.seikatsuKasan)})h
                       </Typography>
                       <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                        {unit.kasanTotal.toFixed(1)}h
+                        {Math.ceil(unit.kasanTotal)}h
                       </Typography>
                     </Box>
 
