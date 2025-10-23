@@ -826,6 +826,17 @@ function AppContent() {
           const sewaninKasan = Math.ceil(kasanTotal * allocation / 100);
           const seikatsuKasan = Math.ceil(kasanTotal - sewaninKasan);
 
+          // 月の配置時間に加算配分を適用（すべて整数化）
+          const monthlyStaffHours = result.totalStaffHours.monthlyStaffHours ? {
+            weekdaysInMonth: result.totalStaffHours.monthlyStaffHours.weekdaysInMonth,
+            totalMonthlyHours: Math.ceil(result.totalStaffHours.monthlyStaffHours.totalMonthlyHours || 0),
+            sewanin: Math.ceil(result.totalStaffHours.monthlyStaffHours.sewanin || 0),
+            seikatsu: Math.ceil(result.totalStaffHours.monthlyStaffHours.seikatsu || 0),
+            kasanTotal: Math.ceil(result.totalStaffHours.monthlyStaffHours.kasanTotal || 0),
+            sewaninKasan: Math.ceil((result.totalStaffHours.monthlyStaffHours.kasanTotal || 0) * allocation / 100),
+            seikatsuKasan: Math.ceil((result.totalStaffHours.monthlyStaffHours.kasanTotal || 0) - Math.ceil((result.totalStaffHours.monthlyStaffHours.kasanTotal || 0) * allocation / 100))
+          } : undefined;
+
           await apiClient.saveCalculationResults({
             ghId: ghCode,
             targetYear: year,
@@ -837,7 +848,7 @@ function AppContent() {
                 sewanin: sewaninKasan,
                 seikatsu: seikatsuKasan
               },
-              monthlyStaffHours: result.totalStaffHours.monthlyStaffHours
+              monthlyStaffHours: monthlyStaffHours
             }
           });
         }
