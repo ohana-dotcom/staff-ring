@@ -711,7 +711,7 @@ function saveCalculationResults(params) {
 
     Logger.log('Target column index: ' + targetCol + ' (month index: ' + monthIndex + ')');
 
-    // 行28〜33: 区分別平均利用人数を保存
+    // 行28〜33: 区分別平均利用人数を保存（小数点1位表示：第2位を切り上げ）
     var kubunOrder = ['1以下', '2', '3', '4', '5', '6'];
     var startRow = 28;
 
@@ -720,14 +720,20 @@ function saveCalculationResults(params) {
       var avgValue = results.average.byKubun[kubun] || 0;
       var cellRow = startRow + i;
 
-      sheet.getRange(cellRow, targetCol).setValue(avgValue);
-      Logger.log('Saved kubun ' + kubun + ' average: ' + avgValue + ' to cell (' + cellRow + ', ' + targetCol + ')');
+      // 小数第2位を切り上げて小数第1位まで表示
+      var avgRounded = Math.ceil(avgValue * 10) / 10;
+      var avgText = avgRounded.toFixed(1);
+
+      sheet.getRange(cellRow, targetCol).setValue(avgText);
+      Logger.log('Saved kubun ' + kubun + ' average: ' + avgText + ' to cell (' + cellRow + ', ' + targetCol + ')');
     }
 
-    // 行34: 合計平均利用人数を保存
+    // 行34: 合計平均利用人数を保存（小数点1位表示：第2位を切り上げ）
     var totalAverage = results.average.total || 0;
-    sheet.getRange(34, targetCol).setValue(totalAverage);
-    Logger.log('Saved total average: ' + totalAverage + ' to cell (34, ' + targetCol + ')');
+    var totalAvgRounded = Math.ceil(totalAverage * 10) / 10;
+    var totalAvgText = totalAvgRounded.toFixed(1);
+    sheet.getRange(34, targetCol).setValue(totalAvgText);
+    Logger.log('Saved total average: ' + totalAvgText + ' to cell (34, ' + targetCol + ')');
 
     // 行35: 世話人「XX(YY)」形式 - 週の配置時間は整数表示（切り上げ）
     var sewaninHours = results.staffHours.sewanin || 0;
@@ -757,21 +763,17 @@ function saveCalculationResults(params) {
       sheet.getRange(38, targetCol).setValue(Math.ceil(totalMonthlyHours));
       Logger.log('Saved total monthly hours: ' + Math.ceil(totalMonthlyHours) + ' to cell (38, ' + targetCol + ')');
 
-      // 行39: 世話人の月の配置時間「XX.X(YY)」形式（人数は小数点1位切り上げ、加算時間は整数切り上げ）
+      // 行39: 世話人の月の配置時間「XX(YY)」形式（整数・切り上げ）
       var monthlySewanin = results.monthlyStaffHours.sewanin || 0;
       var monthlySewaninKasan = results.monthlyStaffHours.sewaninKasan || 0;
-      var monthlySewaninRounded = Math.ceil(monthlySewanin * 10) / 10;
-      var monthlySewaninKasanRounded = Math.ceil(monthlySewaninKasan);
-      var monthlySewaninText = monthlySewaninRounded.toFixed(1) + '(' + monthlySewaninKasanRounded + ')';
+      var monthlySewaninText = Math.ceil(monthlySewanin) + '(' + Math.ceil(monthlySewaninKasan) + ')';
       sheet.getRange(39, targetCol).setValue(monthlySewaninText);
       Logger.log('Saved monthly sewanin text: ' + monthlySewaninText + ' to cell (39, ' + targetCol + ')');
 
-      // 行40: 生活支援員の月の配置時間「XX.X(YY)」形式（人数は小数点1位切り上げ、加算時間は整数切り上げ）
+      // 行40: 生活支援員の月の配置時間「XX(YY)」形式（整数・切り上げ）
       var monthlySeikatsu = results.monthlyStaffHours.seikatsu || 0;
       var monthlySeikatsuKasan = results.monthlyStaffHours.seikatsuKasan || 0;
-      var monthlySeikatsuRounded = Math.ceil(monthlySeikatsu * 10) / 10;
-      var monthlySeikatsuKasanRounded = Math.ceil(monthlySeikatsuKasan);
-      var monthlySeikatsuText = monthlySeikatsuRounded.toFixed(1) + '(' + monthlySeikatsuKasanRounded + ')';
+      var monthlySeikatsuText = Math.ceil(monthlySeikatsu) + '(' + Math.ceil(monthlySeikatsuKasan) + ')';
       sheet.getRange(40, targetCol).setValue(monthlySeikatsuText);
       Logger.log('Saved monthly seikatsu text: ' + monthlySeikatsuText + ' to cell (40, ' + targetCol + ')');
 

@@ -231,10 +231,10 @@ function SavedResultCard({ snapshot }: {
 
               {/* 2行目: 値 */}
               <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                {(Math.ceil(snapshot.monthlyStaffHours.sewanin * 10) / 10).toFixed(1)}({Math.ceil(snapshot.monthlyStaffHours.sewaninKasan)})h
+                {Math.ceil(snapshot.monthlyStaffHours.sewanin)}({Math.ceil(snapshot.monthlyStaffHours.sewaninKasan)})h
               </Typography>
               <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                {(Math.ceil(snapshot.monthlyStaffHours.seikatsu * 10) / 10).toFixed(1)}({Math.ceil(snapshot.monthlyStaffHours.seikatsuKasan)})h
+                {Math.ceil(snapshot.monthlyStaffHours.seikatsu)}({Math.ceil(snapshot.monthlyStaffHours.seikatsuKasan)})h
               </Typography>
               <Typography variant="body1" sx={{ fontWeight: 600 }}>
                 {Math.ceil(snapshot.monthlyStaffHours.kasanTotal)}h
@@ -293,10 +293,10 @@ function SavedResultCard({ snapshot }: {
 
                           {/* 2行目: 値 */}
                           <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                            {(Math.ceil(unit.monthlyStaffHours.sewanin * 10) / 10).toFixed(1)}({Math.ceil(unit.monthlyStaffHours.sewaninKasan)})h
+                            {Math.ceil(unit.monthlyStaffHours.sewanin)}({Math.ceil(unit.monthlyStaffHours.sewaninKasan)})h
                           </Typography>
                           <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                            {(Math.ceil(unit.monthlyStaffHours.seikatsu * 10) / 10).toFixed(1)}({Math.ceil(unit.monthlyStaffHours.seikatsuKasan)})h
+                            {Math.ceil(unit.monthlyStaffHours.seikatsu)}({Math.ceil(unit.monthlyStaffHours.seikatsuKasan)})h
                           </Typography>
                           <Typography variant="caption" sx={{ fontWeight: 600 }}>
                             {Math.ceil(unit.monthlyStaffHours.kasanTotal)}h
@@ -700,13 +700,13 @@ function AppContent() {
           buildingKasanTotal += unit.staffHours.kasanTotal || 0;
         });
 
-        // 建物全体の加算配分
-        const buildingSewaninKasan = Number((buildingKasanTotal * sewaninAllocation / 100).toFixed(1));
-        const buildingSeikatsuKasan = Number((buildingKasanTotal - buildingSewaninKasan).toFixed(1));
+        // 建物全体の加算配分（整数・切り上げ）
+        const buildingSewaninKasan = Math.ceil(buildingKasanTotal * sewaninAllocation / 100);
+        const buildingSeikatsuKasan = Math.ceil(buildingKasanTotal - buildingSewaninKasan);
 
-        // 建物全体の合計時間（基本時間 + 加算配分）
-        const buildingSewaninFinal = Number((buildingSewaninTotal + buildingSewaninKasan).toFixed(1));
-        const buildingSeikatsuFinal = Number((buildingSeikatsuTotal + buildingSeikatsuKasan).toFixed(1));
+        // 建物全体の合計時間（基本時間 + 加算配分）（整数・切り上げ）
+        const buildingSewaninFinal = Math.ceil(buildingSewaninTotal + buildingSewaninKasan);
+        const buildingSeikatsuFinal = Math.ceil(buildingSeikatsuTotal + buildingSeikatsuKasan);
 
         // 追加ユニットがあるか判定
         const hasAdditional = allUnits.some(u => u.isAdditional);
@@ -734,20 +734,20 @@ function AppContent() {
             }
           });
 
-          // 月の配置時間の加算配分
-          monthlyStaffHours.sewaninKasan = Number((monthlyStaffHours.kasanTotal * sewaninAllocation / 100).toFixed(1));
-          monthlyStaffHours.seikatsuKasan = Number((monthlyStaffHours.kasanTotal - monthlyStaffHours.sewaninKasan).toFixed(1));
+          // 月の配置時間の加算配分（整数・切り上げ）
+          monthlyStaffHours.sewaninKasan = Math.ceil(monthlyStaffHours.kasanTotal * sewaninAllocation / 100);
+          monthlyStaffHours.seikatsuKasan = Math.ceil(monthlyStaffHours.kasanTotal - monthlyStaffHours.sewaninKasan);
 
-          // 基本+加算で合計を更新
-          monthlyStaffHours.sewanin = Number((monthlyStaffHours.sewanin + monthlyStaffHours.sewaninKasan).toFixed(1));
-          monthlyStaffHours.seikatsu = Number((monthlyStaffHours.seikatsu + monthlyStaffHours.seikatsuKasan).toFixed(1));
+          // 基本+加算で合計を更新（整数・切り上げ）
+          monthlyStaffHours.sewanin = Math.ceil(monthlyStaffHours.sewanin + monthlyStaffHours.sewaninKasan);
+          monthlyStaffHours.seikatsu = Math.ceil(monthlyStaffHours.seikatsu + monthlyStaffHours.seikatsuKasan);
         }
 
         // ユニット別詳細（追加がある場合のみ）
         const units = hasAdditional ? allUnits.map(unit => {
           const unitKasanTotal = unit.staffHours.kasanTotal || 0;
-          const unitSewaninKasan = Number((unitKasanTotal * sewaninAllocation / 100).toFixed(1));
-          const unitSeikatsuKasan = Number((unitKasanTotal - unitSewaninKasan).toFixed(1));
+          const unitSewaninKasan = Math.ceil(unitKasanTotal * sewaninAllocation / 100);
+          const unitSeikatsuKasan = Math.ceil(unitKasanTotal - unitSewaninKasan);
 
           // ユニット別の月の配置時間
           const result = calcResults[unit.ghCode];
@@ -761,20 +761,20 @@ function AppContent() {
           } : undefined;
 
           if (unitMonthlyStaffHours && unitMonthly) {
-            // 月の配置時間の加算配分
-            unitMonthlyStaffHours.sewaninKasan = Number((unitMonthlyStaffHours.kasanTotal * sewaninAllocation / 100).toFixed(1));
-            unitMonthlyStaffHours.seikatsuKasan = Number((unitMonthlyStaffHours.kasanTotal - unitMonthlyStaffHours.sewaninKasan).toFixed(1));
+            // 月の配置時間の加算配分（整数・切り上げ）
+            unitMonthlyStaffHours.sewaninKasan = Math.ceil(unitMonthlyStaffHours.kasanTotal * sewaninAllocation / 100);
+            unitMonthlyStaffHours.seikatsuKasan = Math.ceil(unitMonthlyStaffHours.kasanTotal - unitMonthlyStaffHours.sewaninKasan);
 
-            // 基本+加算で合計を計算
-            unitMonthlyStaffHours.sewanin = Number(((unitMonthly.sewanin || 0) + unitMonthlyStaffHours.sewaninKasan).toFixed(1));
-            unitMonthlyStaffHours.seikatsu = Number(((unitMonthly.seikatsu || 0) + unitMonthlyStaffHours.seikatsuKasan).toFixed(1));
+            // 基本+加算で合計を計算（整数・切り上げ）
+            unitMonthlyStaffHours.sewanin = Math.ceil((unitMonthly.sewanin || 0) + unitMonthlyStaffHours.sewaninKasan);
+            unitMonthlyStaffHours.seikatsu = Math.ceil((unitMonthly.seikatsu || 0) + unitMonthlyStaffHours.seikatsuKasan);
           }
 
           return {
             unitName: unit.unitName,
             isAdditional: unit.isAdditional,
-            sewaninTotal: Number((unit.staffHours.sewanin + unitSewaninKasan).toFixed(1)),
-            seikatsuTotal: Number((unit.staffHours.seikatsu + unitSeikatsuKasan).toFixed(1)),
+            sewaninTotal: Math.ceil(unit.staffHours.sewanin + unitSewaninKasan),
+            seikatsuTotal: Math.ceil(unit.staffHours.seikatsu + unitSeikatsuKasan),
             kasanTotal: unitKasanTotal,
             sewaninKasan: unitSewaninKasan,
             seikatsuKasan: unitSeikatsuKasan,
@@ -823,8 +823,8 @@ function AppContent() {
           });
 
           const kasanTotal = result.totalStaffHours.kasanTotal || 0;
-          const sewaninKasan = Number((kasanTotal * allocation / 100).toFixed(1));
-          const seikatsuKasan = Number((kasanTotal - sewaninKasan).toFixed(1));
+          const sewaninKasan = Math.ceil(kasanTotal * allocation / 100);
+          const seikatsuKasan = Math.ceil(kasanTotal - sewaninKasan);
 
           await apiClient.saveCalculationResults({
             ghId: ghCode,
