@@ -396,6 +396,23 @@ function AppContent() {
 
   const { data: ghMetaData, isLoading: isLoadingMeta, error: metaError } = useGhMeta();
 
+  // デバッグ: GH metadataの内容を確認
+  useEffect(() => {
+    if (ghMetaData) {
+      console.log('===== GH Metadata =====');
+      console.log('Total facilities:', ghMetaData.facilities.length);
+      ghMetaData.facilities.forEach((facility, index) => {
+        console.log(`[${index}] ${facility.id}: ${facility.name}`);
+        console.log(`  - displayName: ${facility.displayName}`);
+        console.log(`  - units: ${facility.units?.length || 0}`);
+        facility.units?.forEach((unit, uIndex) => {
+          console.log(`    [${uIndex}] ${unit.unitName} (additionalNumber: ${unit.additionalNumber}, isAdditional: ${unit.isAdditional})`);
+        });
+      });
+      console.log('=======================');
+    }
+  }, [ghMetaData]);
+
   // Fetch residents for all GH codes (including _ex units)
   const fetchAllResidents = async () => {
     if (!ghMetaData || ghMetaData.facilities.length === 0) return;
