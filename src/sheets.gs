@@ -766,14 +766,16 @@ function saveCalculationResults(params) {
       // 行39: 世話人の月の配置時間「XX(YY)」形式（整数・切り上げ）
       var monthlySewanin = results.monthlyStaffHours.sewanin || 0;
       var monthlySewaninKasan = results.monthlyStaffHours.sewaninKasan || 0;
-      var monthlySewaninText = Math.ceil(monthlySewanin) + '(' + Math.ceil(monthlySewaninKasan) + ')';
+      var monthlySewaninTotal = monthlySewanin + monthlySewaninKasan;
+      var monthlySewaninText = Math.ceil(monthlySewaninTotal) + '(' + Math.ceil(monthlySewaninKasan) + ')';
       sheet.getRange(39, targetCol).setValue(monthlySewaninText);
       Logger.log('Saved monthly sewanin text: ' + monthlySewaninText + ' to cell (39, ' + targetCol + ')');
 
       // 行40: 生活支援員の月の配置時間「XX(YY)」形式（整数・切り上げ）
       var monthlySeikatsu = results.monthlyStaffHours.seikatsu || 0;
       var monthlySeikatsuKasan = results.monthlyStaffHours.seikatsuKasan || 0;
-      var monthlySeikatsuText = Math.ceil(monthlySeikatsu) + '(' + Math.ceil(monthlySeikatsuKasan) + ')';
+      var monthlySeikatsuTotal = monthlySeikatsu + monthlySeikatsuKasan;
+      var monthlySeikatsuText = Math.ceil(monthlySeikatsuTotal) + '(' + Math.ceil(monthlySeikatsuKasan) + ')';
       sheet.getRange(40, targetCol).setValue(monthlySeikatsuText);
       Logger.log('Saved monthly seikatsu text: ' + monthlySeikatsuText + ' to cell (40, ' + targetCol + ')');
 
