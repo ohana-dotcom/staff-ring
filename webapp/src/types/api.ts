@@ -16,6 +16,8 @@ export interface FacilityUnit {
   openingDate: string;
   capacity: number;
   roomNumbers?: string[];
+  isAdditional: boolean;  // 追加棟かどうか
+  additionalNumber: number;  // 0=本館, 1-9=追加1〜追加9
 }
 
 export interface GhMetaResponse {

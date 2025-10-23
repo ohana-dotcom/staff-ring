@@ -52,7 +52,9 @@ export class ApiClient {
             unitName: u.name, // 完全なユニット名を保持（例: "ONE GROUP HOME 西成（追加）"）
             openingDate: u.openingDate,
             capacity: u.capacity,
-            roomNumbers: u.roomNumbers || []
+            roomNumbers: u.roomNumbers || [],
+            isAdditional: u.isAdditional,
+            additionalNumber: u.additionalNumber
           })) || []
         };
       })

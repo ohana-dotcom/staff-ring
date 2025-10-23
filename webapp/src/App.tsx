@@ -779,7 +779,8 @@ function AppContent() {
 
           // ユニット別の月の配置時間
           const result = calcResults[unit.ghCode];
-          const unitMonthly = result?.unitResults.find(u => u.unitName === unit.unitName)?.monthlyStaffHours;
+          const unitResult = result?.unitResults.find(u => u.unitName === unit.unitName);
+          const unitMonthly = unitResult?.monthlyStaffHours;
           const unitMonthlyStaffHours = unitMonthly ? {
             sewanin: 0,
             seikatsu: 0,
@@ -801,6 +802,7 @@ function AppContent() {
           return {
             unitName: unit.unitName,
             isAdditional: unit.isAdditional,
+            additionalNumber: unitResult?.additionalNumber || 0,
             sewaninTotal: Math.ceil(unit.staffHours.sewanin + unitSewaninKasan),
             seikatsuTotal: Math.ceil(unit.staffHours.seikatsu + unitSeikatsuKasan),
             kasanTotal: unitKasanTotal,
