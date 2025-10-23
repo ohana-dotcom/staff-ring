@@ -257,6 +257,49 @@ function computeStaffHours(avgTotals) {
 }
 
 /**
+ * computeMonthlyStaffHours - 平均利用人数から月の配置時間を直接計算
+ * @param {Object} avgTotals - 平均人数
+ * @param {number} weekdaysInMonth - 対象月の平日日数
+ * @returns {Object} 月の人員配置時間
+ */
+function computeMonthlyStaffHours(avgTotals, weekdaysInMonth) {
+  try {
+    var total = avgTotals.total || 0;
+    var byKubun = avgTotals.byKubun;
+
+    // 安全な数値変換（NaN対策）
+    function safeNumber(value) {
+      var num = Number(value);
+      return (typeof num === 'number' && !isNaN(num) && isFinite(num)) ? num : 0;
+    }
+
+    // 世話人: 合計平均利用人数 ÷ 6 × 平日日数 × 8
+    var sewanin = (safeNumber(total) / 6) * weekdaysInMonth * 8;
+
+    // 生活支援員: (区分3÷9 + 区分4÷6 + 区分5÷4 + 区分6÷2.5) × 平日日数 × 8
+    var seikatsu = (
+      (safeNumber(byKubun['3']) / 9) +
+      (safeNumber(byKubun['4']) / 6) +
+      (safeNumber(byKubun['5']) / 4) +
+      (safeNumber(byKubun['6']) / 2.5)
+    ) * weekdaysInMonth * 8;
+
+    // 人員配置体制加算Ⅰ: 合計平均利用人数 ÷ 12 × 平日日数 × 8
+    var kasanTotal = (safeNumber(total) / 12) * weekdaysInMonth * 8;
+
+    return {
+      sewanin: sewanin,
+      seikatsu: seikatsu,
+      kasanTotal: kasanTotal
+    };
+
+  } catch (error) {
+    Logger.log('Error in computeMonthlyStaffHours: ' + error.message);
+    throw new Error('Failed to compute monthly staff hours: ' + error.message);
+  }
+}
+
+/**
  * aggregateStaffHours - 複数ユニットの人員配置時間を合算
  * @param {Array<Object>} unitResults - ユニット別計算結果の配列
  * @returns {Object} 合算された人員配置時間

@@ -377,29 +377,46 @@ function apiCalc(params) {
     var totalMonthlyHours = weekdaysInMonth * 8;
     Logger.log('Weekdays in target month: ' + weekdaysInMonth + ', total monthly hours: ' + totalMonthlyHours);
 
-    // 月の配置時間を計算（週の配置時間 × (平日日数×8 / 40)）
-    var monthlyMultiplier = totalMonthlyHours / 40;
-    var monthlyStaffHours = {
-      weekdaysInMonth: weekdaysInMonth,
-      totalMonthlyHours: totalMonthlyHours,
-      sewanin: totalStaffHours.sewanin * monthlyMultiplier,
-      seikatsu: totalStaffHours.seikatsu * monthlyMultiplier,
-      kasanTotal: totalStaffHours.kasanTotal * monthlyMultiplier
+    // 全ユニットの平均利用人数を合算
+    var totalAverage = {
+      byKubun: {
+        '1以下': 0,
+        '2': 0,
+        '3': 0,
+        '4': 0,
+        '5': 0,
+        '6': 0
+      },
+      total: 0
     };
+
+    for (var i = 0; i < unitResults.length; i++) {
+      var avg = unitResults[i].average;
+      for (var kubun in totalAverage.byKubun) {
+        totalAverage.byKubun[kubun] += avg.byKubun[kubun] || 0;
+      }
+      totalAverage.total += avg.total || 0;
+    }
+
+    // 月の配置時間を計算（平均利用人数から直接計算）
+    var monthlyStaffHours = computeMonthlyStaffHours(totalAverage, weekdaysInMonth);
+    monthlyStaffHours.weekdaysInMonth = weekdaysInMonth;
+    monthlyStaffHours.totalMonthlyHours = totalMonthlyHours;
     Logger.log('Monthly staff hours - sewanin: ' + monthlyStaffHours.sewanin + ', seikatsu: ' + monthlyStaffHours.seikatsu);
 
     // totalStaffHoursにmonthlyStaffHoursを追加
     totalStaffHours.monthlyStaffHours = monthlyStaffHours;
 
-    // 各ユニットにもmonthlyStaffHoursを追加
+    // 各ユニットにもmonthlyStaffHoursを追加（各ユニットの平均利用人数から計算）
     for (var i = 0; i < unitResults.length; i++) {
       var ur = unitResults[i];
+      var unitMonthly = computeMonthlyStaffHours(ur.average, weekdaysInMonth);
       ur.monthlyStaffHours = {
         weekdaysInMonth: weekdaysInMonth,
         totalMonthlyHours: totalMonthlyHours,
-        sewanin: ur.staffHours.sewanin * monthlyMultiplier,
-        seikatsu: ur.staffHours.seikatsu * monthlyMultiplier,
-        kasanTotal: ur.staffHours.kasanTotal * monthlyMultiplier
+        sewanin: unitMonthly.sewanin,
+        seikatsu: unitMonthly.seikatsu,
+        kasanTotal: unitMonthly.kasanTotal
       };
     }
 
