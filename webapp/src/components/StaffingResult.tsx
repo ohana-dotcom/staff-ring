@@ -23,8 +23,9 @@ import {
   Apartment as ApartmentIcon,
   People as PeopleIcon,
   AccessTime as AccessTimeIcon,
+  Schedule as ScheduleIcon,
   ExpandMore as ExpandMoreIcon,
-  Groups as GroupsIcon
+  Tune as TuneIcon
 } from '@mui/icons-material';
 import { alpha, useTheme } from '@mui/material/styles';
 import type { CalcResponse, UnitResult } from '../types/api';
@@ -99,6 +100,15 @@ export function StaffingResult({
 
   const { facility, targetMonth, unitResults, totalStaffHours } = calcResponse;
   const hasMonthlyTotals = Boolean(totalStaffHours.monthlyStaffHours);
+
+  // 最初のユニットからユニット情報を取得（通常1ユニットのみ）
+  const firstUnit = unitResults[0];
+  const unitLabel = firstUnit?.additionalNumber > 0
+    ? `追加${firstUnit.additionalNumber}`
+    : firstUnit?.additionalNumber === 0
+      ? '本館'
+      : '';
+  const chipColor = firstUnit?.additionalNumber > 0 ? 'secondary' : 'primary';
 
   const customAllocation = useMemo(() => {
     const kasanTotal = totalStaffHours.kasanTotal || 0;
@@ -180,12 +190,27 @@ export function StaffingResult({
               <ApartmentIcon sx={{ color: 'primary.main', fontSize: '1.75rem' }} />
             </Box>
             <Box>
-              <Typography variant="h6" sx={{ fontSize: '1.3rem', fontWeight: 600, color: 'text.primary' }}>
-                {facility.displayName}
-              </Typography>
+              <Stack direction="row" alignItems="center" gap={1}>
+                <Typography variant="h6" sx={{ fontSize: '1.3rem', fontWeight: 600, color: 'text.primary' }}>
+                  {facility.displayName}
+                </Typography>
+                {unitLabel && (
+                  <Chip
+                    label={unitLabel}
+                    color={chipColor}
+                    variant="filled"
+                    sx={{
+                      height: 20,
+                      px: 1,
+                      fontSize: '0.7rem',
+                      fontWeight: 600
+                    }}
+                  />
+                )}
+              </Stack>
               <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }}>
                 <Stack direction="row" spacing={0.5} alignItems="center">
-                  <AccessTimeIcon sx={{ fontSize: '1rem', color: 'text.secondary' }} />
+                  <ScheduleIcon sx={{ fontSize: '1rem', color: 'text.secondary' }} />
                   <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.9rem' }}>
                     {targetMonth}
                   </Typography>
@@ -304,6 +329,7 @@ export function StaffingResult({
                         }}
                       >
                         <Stack direction="row" alignItems="center" spacing={1}>
+                          <TuneIcon sx={{ fontSize: '1.2rem', color: 'primary.main' }} />
                           <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>
                             加算配分の調整
                           </Typography>
@@ -964,7 +990,7 @@ function StatCard({ title, value, unit, color, breakdown, isMonthlyTime, kasanVa
           <Typography
             variant="h3"
             component="span"
-            sx={{ fontSize: { xs: '1.75rem', md: '2rem' }, fontWeight: 700, color: accentColor }}
+            sx={{ fontSize: { xs: '1.75rem', md: '2rem' }, fontWeight: 400, color: accentColor }}
           >
             {finalDisplay}
           </Typography>
