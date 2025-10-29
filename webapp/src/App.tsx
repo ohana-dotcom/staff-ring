@@ -100,7 +100,7 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           textTransform: 'none',
-          borderRadius: 999,
+          borderRadius: 4,
         },
       },
     },
@@ -121,7 +121,7 @@ const theme = createTheme({
     MuiChip: {
       styleOverrides: {
         root: {
-          borderRadius: 999,
+          borderRadius: 4,
           fontWeight: 600,
         },
       },
@@ -1138,18 +1138,13 @@ function AppContent() {
                         return (
                           <Box key={ghCode}>
                             {hasMultipleResults && (
-                              <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, ml: 2 }}>
-                                <Box sx={{ width: 20, height: 20, mr: 1 }}>
-                                  <Typography variant="caption" sx={{ fontFamily: 'monospace', fontSize: '1rem' }}>
-                                    {resultIndex === groupResults.length - 1 ? '└' : '├'}
-                                  </Typography>
-                                </Box>
+                              <Box sx={{ mb: 1.5, ml: 2 }}>
                                 <Chip
                                   label={unitLabel}
                                   size="small"
                                   color={additionalNumber > 0 ? 'secondary' : 'primary'}
-                                  variant="outlined"
-                                  sx={{ fontWeight: 600 }}
+                                  variant="filled"
+                                  sx={{ fontWeight: 600, fontSize: '0.75rem' }}
                                 />
                               </Box>
                             )}
@@ -1541,18 +1536,13 @@ function AppContent() {
                       return (
                         <Box key={unit.key}>
                           {hasMultipleUnits && (
-                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, ml: 2 }}>
-                              <Box sx={{ width: 20, height: 20, mr: 1 }}>
-                                <Typography variant="caption" sx={{ fontFamily: 'monospace', fontSize: '1rem' }}>
-                                  {unitIndex === allUnits.length - 1 ? '└' : '├'}
-                                </Typography>
-                              </Box>
+                            <Box sx={{ mb: 1.5, ml: 2 }}>
                               <Chip
                                 label={unitLabel}
                                 size="small"
                                 color={unit.isAdditional || unit.additionalNumber > 0 ? 'secondary' : 'primary'}
-                                variant="outlined"
-                                sx={{ fontWeight: 600 }}
+                                variant="filled"
+                                sx={{ fontWeight: 600, fontSize: '0.75rem' }}
                               />
                             </Box>
                           )}

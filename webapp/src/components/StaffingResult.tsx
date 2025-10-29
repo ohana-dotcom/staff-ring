@@ -43,7 +43,7 @@ const tabsSharedSx = {
     minHeight: 'auto',
     px: 2.5,
     py: 1,
-    borderRadius: '999px',
+    borderRadius: '4px',
     border: '1px solid',
     borderColor: 'divider',
     textTransform: 'none',
@@ -95,6 +95,7 @@ export function StaffingResult({
   const [expanded, setExpanded] = useState(true);
   const [activeTotalTab, setActiveTotalTab] = useState<TabKey>('weekly');
   const [unitBreakdownExpanded, setUnitBreakdownExpanded] = useState(false);
+  const [allocationExpanded, setAllocationExpanded] = useState(false);
 
   const { facility, targetMonth, unitResults, totalStaffHours } = calcResponse;
   const hasMonthlyTotals = Boolean(totalStaffHours.monthlyStaffHours);
@@ -284,14 +285,23 @@ export function StaffingResult({
                         borderRadius: 2,
                         bgcolor: 'background.paper',
                         boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
-                        p: { xs: 2, sm: 2.5 }
+                        overflow: 'hidden'
                       }}
                     >
                       <Stack
+                        onClick={() => setAllocationExpanded(!allocationExpanded)}
                         direction={{ xs: 'column', md: 'row' }}
                         justifyContent="space-between"
                         spacing={1}
                         alignItems={{ xs: 'flex-start', md: 'center' }}
+                        sx={{
+                          p: { xs: 2, sm: 2.5 },
+                          cursor: 'pointer',
+                          transition: 'background-color 200ms ease',
+                          '&:hover': {
+                            bgcolor: 'grey.50'
+                          }
+                        }}
                       >
                         <Stack direction="row" alignItems="center" spacing={1}>
                           <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>
@@ -300,61 +310,73 @@ export function StaffingResult({
                           <Tooltip title="スライダーで世話人と生活支援員への配分比率を調整できます">
                             <InfoIcon sx={{ fontSize: '1rem', color: 'text.secondary' }} />
                           </Tooltip>
+                          <ExpandMoreIcon
+                            sx={{
+                              transform: allocationExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                              transition: 'transform 0.3s',
+                              color: 'text.secondary',
+                              ml: 'auto'
+                            }}
+                          />
                         </Stack>
                         <Typography variant="body2" color="text.secondary">
                           合計 {Math.ceil(totalStaffHours.kasanTotal)} 時間
                         </Typography>
                       </Stack>
 
-                      <Box sx={{ mt: 2 }}>
-                        <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
-                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                            世話人 {sewaninAllocation}%
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                            生活支援員 {100 - sewaninAllocation}%
-                          </Typography>
-                        </Stack>
-                        <Slider
-                          value={100 - sewaninAllocation}
-                          onChange={(_, value) => onSewaninAllocationChange(100 - (value as number))}
-                          min={0}
-                          max={100}
-                          step={5}
-                          marks={[{ value: 50, label: '50%' }]}
-                          valueLabelDisplay="auto"
-                          valueLabelFormat={(value) => `世話人 ${100 - value}%`}
-                          sx={{
-                            '& .MuiSlider-markLabel': { fontSize: '0.7rem' },
-                            '& .MuiSlider-thumb': {
-                              width: 16,
-                              height: 16
-                            }
-                          }}
-                        />
-                      </Box>
+                      <Collapse in={allocationExpanded}>
+                        <Box sx={{ px: { xs: 2, sm: 2.5 }, pb: { xs: 2, sm: 2.5 } }}>
+                          <Box sx={{ mt: 2 }}>
+                            <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
+                              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                                世話人 {sewaninAllocation}%
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                                生活支援員 {100 - sewaninAllocation}%
+                              </Typography>
+                            </Stack>
+                            <Slider
+                              value={100 - sewaninAllocation}
+                              onChange={(_, value) => onSewaninAllocationChange(100 - (value as number))}
+                              min={0}
+                              max={100}
+                              step={5}
+                              marks={[{ value: 50, label: '50%' }]}
+                              valueLabelDisplay="auto"
+                              valueLabelFormat={(value) => `世話人 ${100 - value}%`}
+                              sx={{
+                                '& .MuiSlider-markLabel': { fontSize: '0.7rem' },
+                                '& .MuiSlider-thumb': {
+                                  width: 16,
+                                  height: 16
+                                }
+                              }}
+                            />
+                          </Box>
 
-                      <Box
-                        sx={{
-                          display: 'grid',
-                          gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-                          gap: 2,
-                          mt: 2
-                        }}
-                      >
-                        <AllocationResult
-                          label="世話人へ配分"
-                          value={customAllocation.sewanin}
-                          percentage={sewaninAllocation}
-                          tone="success"
-                        />
-                        <AllocationResult
-                          label="生活支援員へ配分"
-                          value={customAllocation.seikatsu}
-                          percentage={100 - sewaninAllocation}
-                          tone="info"
-                        />
-                      </Box>
+                          <Box
+                            sx={{
+                              display: 'grid',
+                              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+                              gap: 2,
+                              mt: 2
+                            }}
+                          >
+                            <AllocationResult
+                              label="世話人へ配分"
+                              value={customAllocation.sewanin}
+                              percentage={sewaninAllocation}
+                              tone="success"
+                            />
+                            <AllocationResult
+                              label="生活支援員へ配分"
+                              value={customAllocation.seikatsu}
+                              percentage={100 - sewaninAllocation}
+                              tone="info"
+                            />
+                          </Box>
+                        </Box>
+                      </Collapse>
                     </Box>
                   )}
                 </Stack>
@@ -724,7 +746,8 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                 gap: 1.5
               }}
             >
-              {Object.entries(average.byKubun).map(([kubun, avg]) => {
+              {(['1以下', '2', '3', '4', '5', '6'] as const).map((kubun) => {
+                const avg = average.byKubun[kubun] || 0;
                 const rounded = Math.ceil(avg * 10) / 10;
                 const hasValue = rounded > 0;
 
