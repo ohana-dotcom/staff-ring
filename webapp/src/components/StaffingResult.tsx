@@ -459,7 +459,7 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                     color="success.dark"
                     isMonthlyTime
                     kasanValue={monthlyStaffHours.sewaninKasan}
-                    breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 6 × 平日${monthlyStaffHours.weekdaysInMonth}日 × 8`}
+                    breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 6 × 月の日数 ${monthlyStaffHours.weekdaysInMonth}日 × 8時間`}
                   />
                   <StatCard
                     title="生活支援員"
@@ -473,7 +473,7 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                       const k4 = (Math.ceil(average.byKubun['4'] * 10) / 10).toFixed(1);
                       const k5 = (Math.ceil(average.byKubun['5'] * 10) / 10).toFixed(1);
                       const k6 = (Math.ceil(average.byKubun['6'] * 10) / 10).toFixed(1);
-                      return `(区分3: ${k3}人 ÷ 9 + 区分4: ${k4}人 ÷ 6 + 区分5: ${k5}人 ÷ 4 + 区分6: ${k6}人 ÷ 2.5) × 平日${monthlyStaffHours.weekdaysInMonth}日 × 8`;
+                      return `(区分3: ${k3}人 ÷ 9 + 区分4: ${k4}人 ÷ 6 + 区分5: ${k5}人 ÷ 4 + 区分6: ${k6}人 ÷ 2.5) × 月の日数 ${monthlyStaffHours.weekdaysInMonth}日 × 8時間`;
                     })()}
                   />
                   <StatCard
@@ -482,7 +482,7 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                     unit="時間"
                     color="warning.dark"
                     isMonthlyTime
-                    breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 12 × 平日${monthlyStaffHours.weekdaysInMonth}日 × 8`}
+                    breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 12 × 月の日数 ${monthlyStaffHours.weekdaysInMonth}日 × 8時間`}
                   />
                 </Stack>
               </Box>
@@ -507,18 +507,23 @@ function StatCard({ title, value, unit, color, isMonthlyTime, kasanValue, breakd
   return (
     <Card variant="outlined" sx={{ flex: 1 }}>
       <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-          <Box sx={{ flex: 1 }}>
-            <Typography variant="body1" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 500, mb: 0.25 }}>{title}</Typography>
-            {breakdown && (
-              <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.85rem', lineHeight: 1.3 }}>
+        <Stack spacing={0.5}>
+          <Typography variant="body1" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 500 }}>{title}</Typography>
+          {breakdown && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.9rem', lineHeight: 1.4, flex: 1 }}>
                 {breakdown}
               </Typography>
-            )}
-          </Box>
-          <Typography variant="h5" component="div" sx={{ fontWeight: 700, color: color || 'text.primary', fontSize: '1.5rem', whiteSpace: 'nowrap' }}>
-            {finalDisplay} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
-          </Typography>
+              <Typography variant="h5" component="div" sx={{ fontWeight: 700, color: color || 'text.primary', fontSize: '1.5rem', whiteSpace: 'nowrap' }}>
+                = {finalDisplay} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
+              </Typography>
+            </Box>
+          )}
+          {!breakdown && (
+            <Typography variant="h5" component="div" sx={{ fontWeight: 700, color: color || 'text.primary', fontSize: '1.5rem' }}>
+              {finalDisplay} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
+            </Typography>
+          )}
         </Stack>
       </CardContent>
     </Card>
