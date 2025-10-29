@@ -409,9 +409,33 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
               人員配置時間（週）
             </Typography>
             <Stack spacing={1}>
-              <StatCard title="世話人" value={staffHours.sewanin} unit="時間" color="success.dark" />
-              <StatCard title="生活支援員" value={staffHours.seikatsu} unit="時間" color="info.dark" />
-              <StatCard title="人員配置体制加算Ⅰ" value={staffHours.kasanTotal} unit="時間" color="warning.dark" />
+              <StatCard
+                title="世話人"
+                value={staffHours.sewanin}
+                unit="時間"
+                color="success.dark"
+                breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 6 × 40`}
+              />
+              <StatCard
+                title="生活支援員"
+                value={staffHours.seikatsu}
+                unit="時間"
+                color="info.dark"
+                breakdown={(() => {
+                  const k3 = (Math.ceil(average.byKubun['3'] * 10) / 10).toFixed(1);
+                  const k4 = (Math.ceil(average.byKubun['4'] * 10) / 10).toFixed(1);
+                  const k5 = (Math.ceil(average.byKubun['5'] * 10) / 10).toFixed(1);
+                  const k6 = (Math.ceil(average.byKubun['6'] * 10) / 10).toFixed(1);
+                  return `(区分3: ${k3}人 ÷ 9 + 区分4: ${k4}人 ÷ 6 + 区分5: ${k5}人 ÷ 4 + 区分6: ${k6}人 ÷ 2.5) × 40`;
+                })()}
+              />
+              <StatCard
+                title="人員配置体制加算Ⅰ"
+                value={staffHours.kasanTotal}
+                unit="時間"
+                color="warning.dark"
+                breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 12 × 40`}
+              />
             </Stack>
           </Box>
 
@@ -428,9 +452,38 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                   平日 {monthlyStaffHours.weekdaysInMonth}日 × 8時間 = {Math.ceil(monthlyStaffHours.totalMonthlyHours)}時間
                 </Typography>
                 <Stack spacing={1}>
-                  <StatCard title="世話人" value={monthlyStaffHours.sewanin} unit="時間" color="success.dark" isMonthlyTime kasanValue={monthlyStaffHours.sewaninKasan} />
-                  <StatCard title="生活支援員" value={monthlyStaffHours.seikatsu} unit="時間" color="info.dark" isMonthlyTime kasanValue={monthlyStaffHours.seikatsuKasan} />
-                  <StatCard title="人員配置体制加算Ⅰ" value={monthlyStaffHours.kasanTotal} unit="時間" color="warning.dark" isMonthlyTime />
+                  <StatCard
+                    title="世話人"
+                    value={monthlyStaffHours.sewanin}
+                    unit="時間"
+                    color="success.dark"
+                    isMonthlyTime
+                    kasanValue={monthlyStaffHours.sewaninKasan}
+                    breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 6 × 平日${monthlyStaffHours.weekdaysInMonth}日 × 8`}
+                  />
+                  <StatCard
+                    title="生活支援員"
+                    value={monthlyStaffHours.seikatsu}
+                    unit="時間"
+                    color="info.dark"
+                    isMonthlyTime
+                    kasanValue={monthlyStaffHours.seikatsuKasan}
+                    breakdown={(() => {
+                      const k3 = (Math.ceil(average.byKubun['3'] * 10) / 10).toFixed(1);
+                      const k4 = (Math.ceil(average.byKubun['4'] * 10) / 10).toFixed(1);
+                      const k5 = (Math.ceil(average.byKubun['5'] * 10) / 10).toFixed(1);
+                      const k6 = (Math.ceil(average.byKubun['6'] * 10) / 10).toFixed(1);
+                      return `(区分3: ${k3}人 ÷ 9 + 区分4: ${k4}人 ÷ 6 + 区分5: ${k5}人 ÷ 4 + 区分6: ${k6}人 ÷ 2.5) × 平日${monthlyStaffHours.weekdaysInMonth}日 × 8`;
+                    })()}
+                  />
+                  <StatCard
+                    title="人員配置体制加算Ⅰ"
+                    value={monthlyStaffHours.kasanTotal}
+                    unit="時間"
+                    color="warning.dark"
+                    isMonthlyTime
+                    breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 12 × 平日${monthlyStaffHours.weekdaysInMonth}日 × 8`}
+                  />
                 </Stack>
               </Box>
             </>
@@ -442,7 +495,7 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
 }
 
 // 数値を表示するシンプルなカード（1行レイアウト）
-function StatCard({ title, value, unit, color, isMonthlyTime, kasanValue }: { title: string, value: number, unit: string, color?: string, isMonthlyTime?: boolean, kasanValue?: number }) {
+function StatCard({ title, value, unit, color, isMonthlyTime, kasanValue, breakdown }: { title: string, value: number, unit: string, color?: string, isMonthlyTime?: boolean, kasanValue?: number, breakdown?: string }) {
   // 時間は全て整数表示（切り上げ）
   const displayValue = Math.ceil(value);
 
@@ -453,11 +506,20 @@ function StatCard({ title, value, unit, color, isMonthlyTime, kasanValue }: { ti
 
   return (
     <Card variant="outlined" sx={{ flex: 1 }}>
-      <CardContent sx={{ p: 2, '&:last-child': { pb: 2 }, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="body1" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 500 }}>{title}</Typography>
-        <Typography variant="h5" component="div" sx={{ fontWeight: 700, color: color || 'text.primary', fontSize: '1.5rem' }}>
-          {finalDisplay} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
-        </Typography>
+      <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+        <Stack spacing={0.5}>
+          <Stack direction="row" alignItems="center" justifyContent="space-between">
+            <Typography variant="body1" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 500 }}>{title}</Typography>
+            <Typography variant="h5" component="div" sx={{ fontWeight: 700, color: color || 'text.primary', fontSize: '1.5rem' }}>
+              {finalDisplay} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
+            </Typography>
+          </Stack>
+          {breakdown && (
+            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem', textAlign: 'center', display: 'block' }}>
+              {breakdown}
+            </Typography>
+          )}
+        </Stack>
       </CardContent>
     </Card>
   );
