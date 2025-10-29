@@ -12,8 +12,7 @@ import {
   Slider,
   Tooltip,
   Chip,
-  Collapse,
-  IconButton
+  Collapse
 } from '@mui/material';
 import {
   OpenInNew as OpenInNewIcon,
@@ -36,7 +35,7 @@ interface StaffingResultProps {
 
 export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, sewaninAllocation, onSewaninAllocationChange }: StaffingResultProps) {
   const [expanded, setExpanded] = useState(true); // 全体アコーディオンの開閉状態
-  const [unitExpanded, setUnitExpanded] = useState(false); // ユニット別内訳アコーディオンの開閉状態
+  const unitExpanded = true; // ユニット別内訳は常に表示
 
   const { facility, targetMonth, unitResults, totalStaffHours } = calcResponse;
 
@@ -53,35 +52,56 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
 
   return (
     <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', overflow: 'hidden' }}>
-      {/* ヘッダー（クリックで開閉） */}
+      {/* ヘッダー（白ベース+青アクセント） */}
       <Box
         sx={{
-          bgcolor: 'primary.main',
-          color: 'white',
-          p: 1.5,
+          bgcolor: 'white',
+          borderLeft: '4px solid',
+          borderLeftColor: 'primary.main',
+          borderBottom: 1,
+          borderBottomColor: 'divider',
+          p: 2,
           cursor: 'pointer',
           '&:hover': {
-            bgcolor: 'primary.dark'
+            bgcolor: 'grey.50'
           }
         }}
         onClick={() => setExpanded(!expanded)}
       >
         <Stack direction="row" justifyContent="space-between" alignItems="center">
-          <Stack direction="row" alignItems="center" spacing={1}>
-            <IconButton
-              size="small"
+          <Stack direction="row" alignItems="center" spacing={2}>
+            <Box
               sx={{
-                color: 'white',
-                transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                transition: 'transform 0.3s'
+                width: 40,
+                height: 40,
+                bgcolor: '#e3f2fd',
+                borderRadius: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
               }}
             >
-              <ExpandMoreIcon />
-            </IconButton>
+              <AccessTimeIcon sx={{ color: 'primary.main', fontSize: '1.5rem' }} />
+            </Box>
             <Box>
-              <Typography variant="h6" sx={{ fontSize: '1.1rem' }}>{facility.displayName} - 計算結果</Typography>
-              <Typography variant="body2" sx={{ opacity: 0.9, fontSize: '0.85rem' }}>
-                対象月: {targetMonth}
+              <Typography variant="h6" sx={{ fontSize: '1.25rem', fontWeight: 500, color: 'text.primary' }}>
+                {facility.displayName}
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.875rem', mt: 0.5 }}>
+                <AccessTimeIcon sx={{ fontSize: '1rem', verticalAlign: 'middle', mr: 0.5 }} />
+                {targetMonth}
+                <Chip
+                  label="計算結果"
+                  size="small"
+                  sx={{
+                    ml: 1,
+                    height: 20,
+                    bgcolor: '#e3f2fd',
+                    color: 'primary.main',
+                    fontSize: '0.75rem',
+                    fontWeight: 500
+                  }}
+                />
               </Typography>
             </Box>
           </Stack>
@@ -96,8 +116,8 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
                 endIcon={<OpenInNewIcon fontSize="small" />}
                 onClick={(e) => e.stopPropagation()}
                 sx={{
-                  bgcolor: 'white',
-                  color: 'primary.main',
+                  bgcolor: 'primary.main',
+                  color: 'white',
                   fontWeight: 600,
                   fontSize: '0.75rem',
                   py: 0.5,
@@ -235,39 +255,30 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
             </Box>
           )}
 
-          {/* ユニット別内訳 */}
+          {/* ユニット別内訳 - インラインバッジスタイル */}
           <Box>
             <Box
               sx={{
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                cursor: 'pointer',
-                p: 1,
-                borderRadius: 1,
-                '&:hover': {
-                  bgcolor: 'action.hover'
-                }
+                gap: 1,
+                fontSize: '1rem',
+                fontWeight: 600,
+                color: 'text.primary',
+                padding: '8px 16px',
+                bgcolor: 'background.paper',
+                borderRadius: '4px',
+                border: 1,
+                borderColor: 'divider',
+                mb: 0
               }}
-              onClick={() => setUnitExpanded(!unitExpanded)}
             >
-              <IconButton
-                size="small"
-                sx={{
-                  transform: unitExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                  transition: 'transform 0.3s'
-                }}
-              >
-                <ExpandMoreIcon />
-              </IconButton>
-              <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', fontSize: '1rem', ml: 0.5 }}>
-                <ApartmentIcon sx={{ mr: 1, fontSize: '1.2rem', color: 'primary.main' }} />
-                ユニット別 計算内訳
-              </Typography>
+              <ApartmentIcon sx={{ fontSize: '1.25rem', color: 'primary.main' }} />
+              <span>ユニット別 計算内訳</span>
             </Box>
-            <Collapse in={unitExpanded}>
-              <Stack spacing={1.5} sx={{ mt: 1 }}>
-                {(() => {
-                  // 同じ施設のユニットをグループ化
+            <Stack spacing={1.5} sx={{ mt: 2 }}>
+              {(() => {
+                // 同じ施設のユニットをグループ化
                   const unitGroups = new Map<string, UnitResult[]>();
 
                   unitResults.forEach(unit => {
@@ -338,8 +349,7 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
                     );
                   });
                 })()}
-              </Stack>
-            </Collapse>
+            </Stack>
           </Box>
         </Stack>
         </Box>
