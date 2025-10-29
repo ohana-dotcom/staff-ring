@@ -495,12 +495,12 @@ function AppContent() {
     }
   }, [allResidentsData, ghMetaData]);
 
-  // ページ読み込み時に自動でデータ読み込み
+  // ページ読み込み時とcalcYear/calcMonth変更時に自動でデータ読み込み
   useEffect(() => {
-    if (ghMetaData && ghMetaData.facilities.length > 0 && !allResidentsData) {
+    if (ghMetaData && ghMetaData.facilities.length > 0) {
       fetchAllResidents();
     }
-  }, [ghMetaData]);
+  }, [ghMetaData, calcYear, calcMonth]);
 
   const prevMonthLastDay = new Date(calcYear, calcMonth - 1, 0);
   const prevDays = prevMonthLastDay.getDate();

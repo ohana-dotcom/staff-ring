@@ -21,7 +21,8 @@ import {
   Apartment as ApartmentIcon,
   People as PeopleIcon,
   AccessTime as AccessTimeIcon,
-  ExpandMore as ExpandMoreIcon
+  ExpandMore as ExpandMoreIcon,
+  Groups as GroupsIcon
 } from '@mui/icons-material';
 import type { CalcResponse, UnitResult } from '../types/api';
 
@@ -265,9 +266,78 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
             </Box>
             <Collapse in={unitExpanded}>
               <Stack spacing={1.5} sx={{ mt: 1 }}>
-                {unitResults.map((unit, index) => (
-                  <UnitResultCard key={index} unitResult={unit} />
-                ))}
+                {(() => {
+                  // 同じ施設のユニットをグループ化
+                  const unitGroups = new Map<string, UnitResult[]>();
+
+                  unitResults.forEach(unit => {
+                    // ユニット名から施設名を抽出（（追加N）を除去）
+                    const baseName = unit.unitName.replace(/[（(]追加[1-9]?[）)]/g, '').trim();
+                    if (!unitGroups.has(baseName)) {
+                      unitGroups.set(baseName, []);
+                    }
+                    unitGroups.get(baseName)!.push(unit);
+                  });
+
+                  // グループごとに表示
+                  return Array.from(unitGroups.values()).map((groupUnits, groupIndex) => {
+                    const hasMultipleUnits = groupUnits.length > 1;
+                    const baseName = groupUnits[0].unitName.replace(/[（(]追加[1-9]?[）)]/g, '').trim();
+
+                    return (
+                      <Box key={groupIndex}>
+                        {/* グループヘッダー（複数ユニットの場合のみ） */}
+                        {hasMultipleUnits && (
+                          <Paper elevation={0} sx={{ p: 1.5, mb: 1, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
+                            <Stack direction="row" spacing={1} alignItems="center">
+                              <GroupsIcon color="primary" sx={{ fontSize: '1.2rem' }} />
+                              <Box>
+                                <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.9rem' }}>
+                                  {baseName}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary">
+                                  {groupUnits.length}ユニット
+                                </Typography>
+                              </Box>
+                            </Stack>
+                          </Paper>
+                        )}
+
+                        {/* ユニットカード */}
+                        <Stack spacing={1.5}>
+                          {groupUnits.map((unit, unitIndex) => {
+                            const unitLabel = unit.additionalNumber > 0 ? `追加${unit.additionalNumber}` :
+                                             unit.additionalNumber === 0 ? '本館' : '';
+
+                            return (
+                              <Box key={unitIndex}>
+                                {hasMultipleUnits && (
+                                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5, ml: 2 }}>
+                                    <Box sx={{ width: 20, height: 20, mr: 1 }}>
+                                      <Typography variant="caption" sx={{ fontFamily: 'monospace', fontSize: '1rem' }}>
+                                        {unitIndex === groupUnits.length - 1 ? '└' : '├'}
+                                      </Typography>
+                                    </Box>
+                                    <Chip
+                                      label={unitLabel}
+                                      size="small"
+                                      color={unit.additionalNumber > 0 ? 'secondary' : 'primary'}
+                                      variant="outlined"
+                                      sx={{ fontWeight: 600, fontSize: '0.7rem', height: '20px' }}
+                                    />
+                                  </Box>
+                                )}
+                                <Box sx={{ ml: hasMultipleUnits ? 4 : 0 }}>
+                                  <UnitResultCard unitResult={unit} />
+                                </Box>
+                              </Box>
+                            );
+                          })}
+                        </Stack>
+                      </Box>
+                    );
+                  });
+                })()}
               </Stack>
             </Collapse>
           </Box>
@@ -414,7 +484,7 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                 value={staffHours.sewanin}
                 unit="時間"
                 color="success.dark"
-                breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 6 × 40`}
+                breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 6 × 40 = ${Math.ceil(staffHours.sewanin)}時間`}
               />
               <StatCard
                 title="生活支援員"
@@ -426,7 +496,7 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                   const k4 = (Math.ceil(average.byKubun['4'] * 10) / 10).toFixed(1);
                   const k5 = (Math.ceil(average.byKubun['5'] * 10) / 10).toFixed(1);
                   const k6 = (Math.ceil(average.byKubun['6'] * 10) / 10).toFixed(1);
-                  return `(区分3: ${k3}人 ÷ 9 + 区分4: ${k4}人 ÷ 6 + 区分5: ${k5}人 ÷ 4 + 区分6: ${k6}人 ÷ 2.5) × 40`;
+                  return `(区分3: ${k3}人 ÷ 9 + 区分4: ${k4}人 ÷ 6 + 区分5: ${k5}人 ÷ 4 + 区分6: ${k6}人 ÷ 2.5) × 40 = ${Math.ceil(staffHours.seikatsu)}時間`;
                 })()}
               />
               <StatCard
@@ -434,7 +504,7 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                 value={staffHours.kasanTotal}
                 unit="時間"
                 color="warning.dark"
-                breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 12 × 40`}
+                breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 12 × 40 = ${Math.ceil(staffHours.kasanTotal)}時間`}
               />
             </Stack>
           </Box>
@@ -459,7 +529,7 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                     color="success.dark"
                     isMonthlyTime
                     kasanValue={monthlyStaffHours.sewaninKasan}
-                    breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 6 × 月の日数 ${monthlyStaffHours.weekdaysInMonth}日 × 8時間`}
+                    breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 6 × 月の日数 ${monthlyStaffHours.weekdaysInMonth}日 × 8時間 = ${Math.ceil(monthlyStaffHours.sewanin)}時間`}
                   />
                   <StatCard
                     title="生活支援員"
@@ -473,7 +543,7 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                       const k4 = (Math.ceil(average.byKubun['4'] * 10) / 10).toFixed(1);
                       const k5 = (Math.ceil(average.byKubun['5'] * 10) / 10).toFixed(1);
                       const k6 = (Math.ceil(average.byKubun['6'] * 10) / 10).toFixed(1);
-                      return `(区分3: ${k3}人 ÷ 9 + 区分4: ${k4}人 ÷ 6 + 区分5: ${k5}人 ÷ 4 + 区分6: ${k6}人 ÷ 2.5) × 月の日数 ${monthlyStaffHours.weekdaysInMonth}日 × 8時間`;
+                      return `(区分3: ${k3}人 ÷ 9 + 区分4: ${k4}人 ÷ 6 + 区分5: ${k5}人 ÷ 4 + 区分6: ${k6}人 ÷ 2.5) × 月の日数 ${monthlyStaffHours.weekdaysInMonth}日 × 8時間 = ${Math.ceil(monthlyStaffHours.seikatsu)}時間`;
                     })()}
                   />
                   <StatCard
@@ -482,7 +552,7 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                     unit="時間"
                     color="warning.dark"
                     isMonthlyTime
-                    breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 12 × 月の日数 ${monthlyStaffHours.weekdaysInMonth}日 × 8時間`}
+                    breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 12 × 月の日数 ${monthlyStaffHours.weekdaysInMonth}日 × 8時間 = ${Math.ceil(monthlyStaffHours.kasanTotal)}時間`}
                   />
                 </Stack>
               </Box>
