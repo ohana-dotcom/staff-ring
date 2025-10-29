@@ -1054,25 +1054,93 @@ function AppContent() {
             )}
 
             {/* 計算結果 */}
-            {Object.entries(calcResults).map(([ghCode, result]) => {
-              if (!result) return null;
-              return (
-                <StaffingResult
-                  key={`result-${ghCode}`}
-                  calcResponse={result}
-                  spreadsheetUrl={ghMetaData?.spreadsheetUrl}
-                  spreadsheetName={ghMetaData?.spreadsheetName}
-                  sewaninAllocation={sewaninAllocations[ghCode] ?? 50}
-                  onSewaninAllocationChange={(value) => {
-                    setSewaninAllocations(prev => ({
-                      ...prev,
-                      [ghCode]: value
-                    }));
-                    setIsSaved(false); // スライダー変更時は未保存状態に
-                  }}
-                />
-              );
-            })}
+            {(() => {
+              // 同じ施設のGHコードをグループ化（ホーム画面と同じロジック）
+              const resultGroups = new Map<string, Array<[string, CalcResponse]>>();
+
+              Object.entries(calcResults).forEach(([ghCode, result]) => {
+                if (!result) return;
+                // GHコードからベースコードを抽出（_ex1, _ex2などを除去）
+                const baseCode = ghCode.replace(/_ex\d+$/i, '');
+                if (!resultGroups.has(baseCode)) {
+                  resultGroups.set(baseCode, []);
+                }
+                resultGroups.get(baseCode)!.push([ghCode, result]);
+              });
+
+              // グループごとに表示
+              return Array.from(resultGroups.values()).map((groupResults) => {
+                const hasMultipleResults = groupResults.length > 1;
+                const [firstGhCode, firstResult] = groupResults[0];
+                const baseName = firstResult.facility.displayName.replace(/[（(]追加[1-9]?[）)]/g, '').trim();
+
+                return (
+                  <Box key={firstGhCode} sx={{ mb: 3 }}>
+                    {/* GHグループヘッダー（複数ユニットの場合のみ） */}
+                    {hasMultipleResults && (
+                      <Paper elevation={0} sx={{ p: 2, mb: 2, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
+                        <Stack direction="row" spacing={1.5} alignItems="center">
+                          <GroupsIcon color="primary" sx={{ fontSize: '1.5rem' }} />
+                          <Box sx={{ flex: 1 }}>
+                            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1rem' }}>
+                              {baseName}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {groupResults.length}ユニット
+                            </Typography>
+                          </Box>
+                        </Stack>
+                      </Paper>
+                    )}
+
+                    {/* ユニット結果 */}
+                    <Stack spacing={2}>
+                      {groupResults.map(([ghCode, result], resultIndex) => {
+                        // additionalNumberを取得
+                        const additionalNumber = result.unitResults[0]?.additionalNumber ?? 0;
+                        const unitLabel = additionalNumber > 0 ? `追加${additionalNumber}` : '本館';
+
+                        return (
+                          <Box key={ghCode}>
+                            {hasMultipleResults && (
+                              <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, ml: 2 }}>
+                                <Box sx={{ width: 20, height: 20, mr: 1 }}>
+                                  <Typography variant="caption" sx={{ fontFamily: 'monospace', fontSize: '1rem' }}>
+                                    {resultIndex === groupResults.length - 1 ? '└' : '├'}
+                                  </Typography>
+                                </Box>
+                                <Chip
+                                  label={unitLabel}
+                                  size="small"
+                                  color={additionalNumber > 0 ? 'secondary' : 'primary'}
+                                  variant="outlined"
+                                  sx={{ fontWeight: 600 }}
+                                />
+                              </Box>
+                            )}
+                            <Box sx={{ ml: hasMultipleResults ? 4 : 0 }}>
+                              <StaffingResult
+                                calcResponse={result}
+                                spreadsheetUrl={ghMetaData?.spreadsheetUrl}
+                                spreadsheetName={ghMetaData?.spreadsheetName}
+                                sewaninAllocation={sewaninAllocations[ghCode] ?? 50}
+                                onSewaninAllocationChange={(value) => {
+                                  setSewaninAllocations(prev => ({
+                                    ...prev,
+                                    [ghCode]: value
+                                  }));
+                                  setIsSaved(false); // スライダー変更時は未保存状態に
+                                }}
+                              />
+                            </Box>
+                          </Box>
+                        );
+                      })}
+                    </Stack>
+                  </Box>
+                );
+              });
+            })()}
 
             {/* 全体保存ボタン */}
             {Object.keys(calcResults).length > 0 && (
