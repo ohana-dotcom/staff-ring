@@ -725,17 +725,27 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                   利用者平均（区分別）
                 </Typography>
               </Stack>
-              <Stack direction="row" spacing={1} alignItems="baseline">
-                <Typography variant="caption" color="text.secondary">
+              <Box
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  bgcolor: 'primary.main',
+                  color: 'primary.contrastText',
+                  px: 2,
+                  py: 0.75,
+                  borderRadius: 1,
+                  fontWeight: 500,
+                  boxShadow: '0 2px 4px rgba(25, 118, 210, 0.2)'
+                }}
+              >
+                <Typography variant="caption" sx={{ opacity: 0.9 }}>
                   合計
                 </Typography>
-                <Typography variant="h6" sx={{ fontWeight: 700, color: 'primary.main' }}>
-                  {(Math.ceil(average.total * 10) / 10).toFixed(1)}
+                <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                  {(Math.ceil(average.total * 10) / 10).toFixed(1)}人
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  人
-                </Typography>
-              </Stack>
+              </Box>
             </Stack>
 
             <Box
@@ -756,18 +766,36 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                     key={kubun}
                     sx={{
                       border: '1px solid',
-                      borderColor: (theme) => hasValue ? alpha(theme.palette.primary.main, 0.3) : theme.palette.divider,
-                      borderRadius: 1.5,
-                      bgcolor: (theme) => hasValue ? alpha(theme.palette.primary.main, 0.12) : theme.palette.background.paper,
+                      borderColor: hasValue ? '#90caf9' : 'transparent',
+                      borderRadius: 1,
+                      bgcolor: hasValue ? '#e3f2fd' : 'rgba(0, 0, 0, 0.04)',
                       textAlign: 'center',
-                      py: 1,
-                      px: 1
+                      py: 1.25,
+                      px: 1,
+                      transition: 'all 150ms ease'
                     }}
                   >
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: hasValue ? 'primary.main' : 'rgba(0, 0, 0, 0.38)',
+                        fontWeight: 500,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.08em',
+                        fontSize: '0.6875rem'
+                      }}
+                    >
                       区分{kubun}
                     </Typography>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mt: 0.5, color: hasValue ? 'primary.main' : 'text.primary' }}>
+                    <Typography
+                      variant="body1"
+                      sx={{
+                        fontWeight: 600,
+                        mt: 0.5,
+                        color: hasValue ? 'primary.main' : 'rgba(0, 0, 0, 0.38)',
+                        fontSize: hasValue ? '1.25rem' : '1rem'
+                      }}
+                    >
                       {rounded.toFixed(1)}
                     </Typography>
                   </Box>
@@ -988,7 +1016,7 @@ function AllocationResult({
           {label}
         </Typography>
         <Stack direction="row" justifyContent="space-between" alignItems="center">
-          <Typography variant="h6" sx={{ fontWeight: 700, color: accent }}>
+          <Typography variant="body1" sx={{ fontWeight: 600, color: accent }}>
             {formattedValue}
             <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 0.5 }}>
               時間

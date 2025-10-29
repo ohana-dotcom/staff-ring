@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>計算結果画面 - 現在のデザイン</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #1976d2;
+      --primary-light: #42a5f5;
+      --primary-dark: #1565c0;
+      --success: #2e7d32;
+      --info: #0288d1;
+      --warning: #f57c00;
+      --secondary: #dc004e;
+      --text-primary: rgba(0, 0, 0, 0.87);
+      --text-secondary: rgba(0, 0, 0, 0.6);
+      --divider: rgba(0, 0, 0, 0.12);
+      --background: #fafafa;
+      --surface: #ffffff;
+      --grey-50: #fafafa;
+    }
+
+    body {
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--background);
+      padding: 16px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .material-icons {
+      font-family: 'Material Icons';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 24px;
+      display: inline-block;
+      line-height: 1;
+      text-transform: none;
+      letter-spacing: normal;
+      word-wrap: normal;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    /* Paper */
+    .paper {
+      background: var(--surface);
+      border: 1px solid var(--divider);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      transition: box-shadow 250ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .paper:hover {
+      box-shadow: 0 12px 36px rgba(25, 118, 210, 0.12);
+    }
+
+    /* Header */
+    .header {
+      background: white;
+      border-left: 4px solid var(--primary);
+      border-bottom: 1px solid var(--divider);
+      padding: 24px;
+      cursor: pointer;
+      transition: background-color 200ms ease;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header:hover {
+      background: var(--grey-50);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .icon-wrapper {
+      width: 44px;
+      height: 44px;
+      background: rgba(25, 118, 210, 0.12);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-wrapper .material-icons {
+      color: var(--primary);
+      font-size: 1.75rem;
+    }
+
+    .header-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .header-subtitle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .header-subtitle .material-icons {
+      font-size: 1rem;
+      color: var(--text-secondary);
+    }
+
+    .header-subtitle-text {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    .chip {
+      height: 22px;
+      padding: 0 8px;
+      background: rgba(25, 118, 210, 0.12);
+      color: var(--primary);
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      margin-left: 8px;
+    }
+
+    .chip.filled-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .chip.filled-secondary {
+      background: var(--secondary);
+      color: white;
+    }
+
+    /* Content */
+    .content {
+      padding: 16px 24px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      padding: 8px 20px;
+      border-radius: 4px;
+      border: 1px solid var(--divider);
+      background: transparent;
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 200ms;
+    }
+
+    .tab.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(25, 118, 210, 0.15);
+    }
+
+    /* Stat Cards */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--divider);
+      border-radius: 4px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+    }
+
+    .stat-card.success::before {
+      background: var(--success);
+    }
+
+    .stat-card.info::before {
+      background: var(--info);
+    }
+
+    .stat-card.warning::before {
+      background: var(--warning);
+    }
+
+    .stat-title {
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    .stat-card.success .stat-value {
+      color: var(--success);
+    }
+
+    .stat-card.info .stat-value {
+      color: var(--info);
+    }
+
+    .stat-card.warning .stat-value {
+      color: var(--warning);
+    }
+
+    .stat-unit {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-left: 4px;
+    }
+
+    /* Collapsible Section */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--divider);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 200ms ease;
+      margin-top: 16px;
+    }
+
+    .section-header:hover {
+      background: var(--grey-50);
+    }
+
+    .section-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .expand-icon {
+      transition: transform 0.3s;
+      color: var(--text-secondary);
+    }
+
+    .expand-icon.expanded {
+      transform: rotate(180deg);
+    }
+
+    .section-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+
+    .section-content.expanded {
+      max-height: 1000px;
+    }
+
+    .section-body {
+      padding: 16px;
+      border: 1px solid var(--divider);
+      border-top: none;
+      border-radius: 0 0 4px 4px;
+      background: var(--surface);
+    }
+
+    /* Kubun Grid */
+    .kubun-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .kubun-card {
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.04);
+      text-align: center;
+      padding: 10px 8px;
+      transition: all 150ms ease;
+    }
+
+    .kubun-card.active {
+      border-color: #90caf9;
+      background: #e3f2fd;
+    }
+
+    .kubun-label {
+      font-size: 0.6875rem;
+      color: rgba(0, 0, 0, 0.38);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .kubun-value {
+      font-weight: 600;
+      margin-top: 4px;
+      font-size: 1rem;
+      color: rgba(0, 0, 0, 0.38);
+    }
+
+    .kubun-card.active .kubun-label {
+      color: var(--primary);
+    }
+
+    .kubun-card.active .kubun-value {
+      color: var(--primary);
+      font-size: 1.25rem;
+    }
+
+    /* Unit Label */
+    .unit-label {
+      margin-bottom: 12px;
+      margin-left: 16px;
+    }
+
+    /* Slider */
+    .slider-container {
+      margin-top: 16px;
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .slider-label {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .slider {
+      width: 100%;
+      height: 4px;
+      background: var(--divider);
+      border-radius: 2px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .slider-thumb {
+      width: 16px;
+      height: 16px;
+      background: var(--primary);
+      border-radius: 50%;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Allocation Result */
+    .allocation-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .allocation-card {
+      border: 1px solid var(--divider);
+      border-radius: 4px;
+      padding: 16px;
+      background: var(--surface);
+    }
+
+    .allocation-label {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .allocation-value {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .allocation-percentage {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-left: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Main Paper (本館) -->
+    <div class="paper">
+      <!-- Header -->
+      <div class="header">
+        <div class="header-left">
+          <div class="icon-wrapper">
+            <span class="material-icons">apartment</span>
+          </div>
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div class="header-title">ONEGROUPHOME西成</div>
+              <span class="chip filled-primary" style="font-size: 0.7rem; height: 20px;">本館</span>
+            </div>
+            <div class="header-subtitle">
+              <span class="material-icons">schedule</span>
+              <span class="header-subtitle-text">2025-11</span>
+              <span class="chip">計算結果</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="content">
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab active">週間の配置時間</button>
+          <button class="tab">月間の配置時間</button>
+        </div>
+
+        <!-- Stat Cards -->
+        <h3 style="font-weight: 600; margin-bottom: 16px; font-size: 1rem;">施設全体の週間配置時間</h3>
+        <div class="stat-grid">
+          <div class="stat-card success">
+            <div class="stat-title">世話人</div>
+            <div>
+              <span class="stat-value">27</span>
+              <span class="stat-unit">時間</span>
+            </div>
+          </div>
+          <div class="stat-card info">
+            <div class="stat-title">生活支援員</div>
+            <div>
+              <span class="stat-value">5</span>
+              <span class="stat-unit">時間</span>
+            </div>
+          </div>
+          <div class="stat-card warning">
+            <div class="stat-title">人員配置体制加算</div>
+            <div>
+              <span class="stat-value">14</span>
+              <span class="stat-unit">時間</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Allocation Adjustment (Collapsible) -->
+        <div class="section-header" onclick="toggleSection('allocation')">
+          <div class="section-header-left">
+            <span class="material-icons" style="font-size: 1.2rem; color: var(--primary);">tune</span>
+            <span class="section-title">加算配分の調整</span>
+            <span class="material-icons" style="font-size: 1rem; color: var(--text-secondary);">info</span>
+            <span class="material-icons expand-icon" id="allocation-icon">expand_more</span>
+          </div>
+          <span style="font-size: 0.875rem; color: var(--text-secondary);">合計 14 時間</span>
+        </div>
+        <div class="section-content" id="allocation-content">
+          <div class="section-body">
+            <div class="slider-container">
+              <div class="slider-labels">
+                <span class="slider-label">世話人 50%</span>
+                <span class="slider-label">生活支援員 50%</span>
+              </div>
+              <div class="slider">
+                <div class="slider-thumb"></div>
+              </div>
+            </div>
+
+            <div class="allocation-grid">
+              <div class="allocation-card">
+                <div class="allocation-label">世話人へ配分</div>
+                <div>
+                  <span class="allocation-value" style="color: var(--success);">6.7時間</span>
+                  <span class="allocation-percentage">50%</span>
+                </div>
+              </div>
+              <div class="allocation-card">
+                <div class="allocation-label">生活支援員へ配分</div>
+                <div>
+                  <span class="allocation-value" style="color: var(--info);">6.7時間</span>
+                  <span class="allocation-percentage">50%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unit Breakdown (Collapsible) -->
+        <div class="section-header" onclick="toggleSection('breakdown')" style="margin-top: 24px;">
+          <div class="section-header-left">
+            <span class="material-icons" style="font-size: 1.2rem; color: var(--primary);">apartment</span>
+            <span class="section-title">ユニット別 計算内訳</span>
+            <span class="material-icons expand-icon" id="breakdown-icon">expand_more</span>
+          </div>
+        </div>
+        <div class="section-content" id="breakdown-content">
+          <div class="section-body">
+            <h4 style="font-weight: 600; margin-bottom: 8px;">ONEGROUPHOME西成</h4>
+            <span class="chip" style="background: rgba(25, 118, 210, 0.12); color: var(--primary);">④ 前年度確定値</span>
+
+            <!-- Kubun Average -->
+            <div style="margin-top: 16px; border: 1px solid var(--divider); border-radius: 4px; padding: 20px; background: var(--surface);">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="material-icons" style="font-size: 1.1rem; color: var(--primary);">people</span>
+                  <span style="font-weight: 600; font-size: 0.95rem;">利用者平均（区分別）</span>
+                </div>
+                <div style="display: inline-flex; align-items: center; gap: 8px; background: var(--primary); color: white; padding: 6px 16px; border-radius: 4px; font-weight: 500; box-shadow: 0 2px 4px rgba(25, 118, 210, 0.2);">
+                  <span style="font-size: 0.8125rem; opacity: 0.9;">合計</span>
+                  <span style="font-size: 1.125rem; font-weight: 600;">4.0人</span>
+                </div>
+              </div>
+
+              <div class="kubun-grid">
+                <div class="kubun-card">
+                  <div class="kubun-label">区分1以下</div>
+                  <div class="kubun-value">0.8</div>
+                </div>
+                <div class="kubun-card active">
+                  <div class="kubun-label">区分2</div>
+                  <div class="kubun-value">2.2</div>
+                </div>
+                <div class="kubun-card active">
+                  <div class="kubun-label">区分3</div>
+                  <div class="kubun-value">1.1</div>
+                </div>
+                <div class="kubun-card">
+                  <div class="kubun-label">区分4</div>
+                  <div class="kubun-value">0.0</div>
+                </div>
+                <div class="kubun-card">
+                  <div class="kubun-label">区分5</div>
+                  <div class="kubun-value">0.0</div>
+                </div>
+                <div class="kubun-card">
+                  <div class="kubun-label">区分6</div>
+                  <div class="kubun-value">0.0</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Time Tabs -->
+            <div style="margin-top: 16px; border-top: 1px solid var(--divider); padding-top: 16px;">
+              <div class="tabs">
+                <button class="tab active">週間の配置時間</button>
+                <button class="tab">月間の配置時間</button>
+              </div>
+
+              <div class="stat-grid">
+                <div class="stat-card success">
+                  <div class="stat-title">世話人</div>
+                  <div>
+                    <span class="stat-value">27</span>
+                    <span class="stat-unit">時間</span>
+                  </div>
+                  <div style="font-size: 0.8125rem; color: var(--text-secondary); margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(0, 0, 0, 0.06);">
+                    平均利用人数 4.0人 ÷ 6 × 40 = 27時間
+                  </div>
+                </div>
+                <div class="stat-card info">
+                  <div class="stat-title">生活支援員</div>
+                  <div>
+                    <span class="stat-value">5</span>
+                    <span class="stat-unit">時間</span>
+                  </div>
+                  <div style="font-size: 0.8125rem; color: var(--text-secondary); margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(0, 0, 0, 0.06);">
+                    (区分3: 1.1人 ÷ 9 + 区分4: 0.0人 ÷ 6) × 40 = 5時間
+                  </div>
+                </div>
+                <div class="stat-card warning">
+                  <div class="stat-title">人員配置体制加算</div>
+                  <div>
+                    <span class="stat-value">14</span>
+                    <span class="stat-unit">時間</span>
+                  </div>
+                  <div style="font-size: 0.8125rem; color: var(--text-secondary); margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(0, 0, 0, 0.06);">
+                    平均利用人数 4.0人 ÷ 12 × 40 = 14時間
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Paper (追加1) -->
+    <div class="paper">
+      <!-- Header -->
+      <div class="header">
+        <div class="header-left">
+          <div class="icon-wrapper">
+            <span class="material-icons">apartment</span>
+          </div>
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div class="header-title">ONEGROUPHOME西成(追加1)</div>
+              <span class="chip filled-secondary" style="font-size: 0.7rem; height: 20px;">追加1</span>
+            </div>
+            <div class="header-subtitle">
+              <span class="material-icons">schedule</span>
+              <span class="header-subtitle-text">2025-11</span>
+              <span class="chip">計算結果</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="content">
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab active">週間の配置時間</button>
+          <button class="tab">月間の配置時間</button>
+        </div>
+
+        <!-- Stat Cards -->
+        <h3 style="font-weight: 600; margin-bottom: 16px; font-size: 1rem;">施設全体の週間配置時間</h3>
+        <div class="stat-grid">
+          <div class="stat-card success">
+            <div class="stat-title">世話人</div>
+            <div>
+              <span class="stat-value">7</span>
+              <span class="stat-unit">時間</span>
+            </div>
+          </div>
+          <div class="stat-card info">
+            <div class="stat-title">生活支援員</div>
+            <div>
+              <span class="stat-value">0</span>
+              <span class="stat-unit">時間</span>
+            </div>
+          </div>
+          <div class="stat-card warning">
+            <div class="stat-title">人員配置体制加算</div>
+            <div>
+              <span class="stat-value">4</span>
+              <span class="stat-unit">時間</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Allocation Adjustment (Collapsible) -->
+        <div class="section-header" onclick="toggleSection('allocation2')">
+          <div class="section-header-left">
+            <span class="material-icons" style="font-size: 1.2rem; color: var(--primary);">tune</span>
+            <span class="section-title">加算配分の調整</span>
+            <span class="material-icons" style="font-size: 1rem; color: var(--text-secondary);">info</span>
+            <span class="material-icons expand-icon" id="allocation2-icon">expand_more</span>
+          </div>
+          <span style="font-size: 0.875rem; color: var(--text-secondary);">合計 4 時間</span>
+        </div>
+        <div class="section-content" id="allocation2-content">
+          <div class="section-body">
+            <div class="slider-container">
+              <div class="slider-labels">
+                <span class="slider-label">世話人 50%</span>
+                <span class="slider-label">生活支援員 50%</span>
+              </div>
+              <div class="slider">
+                <div class="slider-thumb"></div>
+              </div>
+            </div>
+
+            <div class="allocation-grid">
+              <div class="allocation-card">
+                <div class="allocation-label">世話人へ配分</div>
+                <div>
+                  <span class="allocation-value" style="color: var(--success);">1.6時間</span>
+                  <span class="allocation-percentage">50%</span>
+                </div>
+              </div>
+              <div class="allocation-card">
+                <div class="allocation-label">生活支援員へ配分</div>
+                <div>
+                  <span class="allocation-value" style="color: var(--info);">1.6時間</span>
+                  <span class="allocation-percentage">50%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unit Breakdown (Collapsible) -->
+        <div class="section-header" onclick="toggleSection('breakdown2')" style="margin-top: 24px;">
+          <div class="section-header-left">
+            <span class="material-icons" style="font-size: 1.2rem; color: var(--primary);">apartment</span>
+            <span class="section-title">ユニット別 計算内訳</span>
+            <span class="material-icons expand-icon" id="breakdown2-icon">expand_more</span>
+          </div>
+        </div>
+        <div class="section-content" id="breakdown2-content">
+          <div class="section-body">
+            <h4 style="font-weight: 600; margin-bottom: 8px;">ONEGROUPHOME西成(追加1)</h4>
+            <span class="chip" style="background: rgba(25, 118, 210, 0.12); color: var(--primary);">② 直近6か月実績</span>
+
+            <!-- Kubun Average -->
+            <div style="margin-top: 16px; border: 1px solid var(--divider); border-radius: 4px; padding: 20px; background: var(--surface);">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span class="material-icons" style="font-size: 1.1rem; color: var(--primary);">people</span>
+                  <span style="font-weight: 600; font-size: 0.95rem;">利用者平均（区分別）</span>
+                </div>
+                <div style="display: inline-flex; align-items: center; gap: 8px; background: var(--primary); color: white; padding: 6px 16px; border-radius: 4px; font-weight: 500; box-shadow: 0 2px 4px rgba(25, 118, 210, 0.2);">
+                  <span style="font-size: 0.8125rem; opacity: 0.9;">合計</span>
+                  <span style="font-size: 1.125rem; font-weight: 600;">1.0人</span>
+                </div>
+              </div>
+
+              <div class="kubun-grid">
+                <div class="kubun-card active">
+                  <div class="kubun-label">区分1以下</div>
+                  <div class="kubun-value">1.0</div>
+                </div>
+                <div class="kubun-card">
+                  <div class="kubun-label">区分2</div>
+                  <div class="kubun-value">0.0</div>
+                </div>
+                <div class="kubun-card">
+                  <div class="kubun-label">区分3</div>
+                  <div class="kubun-value">0.0</div>
+                </div>
+                <div class="kubun-card">
+                  <div class="kubun-label">区分4</div>
+                  <div class="kubun-value">0.0</div>
+                </div>
+                <div class="kubun-card">
+                  <div class="kubun-label">区分5</div>
+                  <div class="kubun-value">0.0</div>
+                </div>
+                <div class="kubun-card">
+                  <div class="kubun-label">区分6</div>
+                  <div class="kubun-value">0.0</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleSection(sectionId) {
+      const content = document.getElementById(sectionId + '-content');
+      const icon = document.getElementById(sectionId + '-icon');
+
+      content.classList.toggle('expanded');
+      icon.classList.toggle('expanded');
+    }
+  </script>
+</body>
+</html>
