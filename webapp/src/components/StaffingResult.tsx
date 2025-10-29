@@ -12,8 +12,7 @@ import {
   Slider,
   Tooltip,
   Chip,
-  Collapse,
-  IconButton
+  Collapse
 } from '@mui/material';
 import {
   OpenInNew as OpenInNewIcon,
@@ -21,7 +20,8 @@ import {
   Apartment as ApartmentIcon,
   People as PeopleIcon,
   AccessTime as AccessTimeIcon,
-  ExpandMore as ExpandMoreIcon
+  ExpandMore as ExpandMoreIcon,
+  Groups as GroupsIcon
 } from '@mui/icons-material';
 import type { CalcResponse, UnitResult } from '../types/api';
 
@@ -35,7 +35,7 @@ interface StaffingResultProps {
 
 export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, sewaninAllocation, onSewaninAllocationChange }: StaffingResultProps) {
   const [expanded, setExpanded] = useState(true); // 全体アコーディオンの開閉状態
-  const [unitExpanded, setUnitExpanded] = useState(false); // ユニット別内訳アコーディオンの開閉状態
+  const unitExpanded = true; // ユニット別内訳は常に表示
 
   const { facility, targetMonth, unitResults, totalStaffHours } = calcResponse;
 
@@ -52,35 +52,56 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
 
   return (
     <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', overflow: 'hidden' }}>
-      {/* ヘッダー（クリックで開閉） */}
+      {/* ヘッダー（白ベース+青アクセント） */}
       <Box
         sx={{
-          bgcolor: 'primary.main',
-          color: 'white',
-          p: 1.5,
+          bgcolor: 'white',
+          borderLeft: '4px solid',
+          borderLeftColor: 'primary.main',
+          borderBottom: 1,
+          borderBottomColor: 'divider',
+          p: 2,
           cursor: 'pointer',
           '&:hover': {
-            bgcolor: 'primary.dark'
+            bgcolor: 'grey.50'
           }
         }}
         onClick={() => setExpanded(!expanded)}
       >
         <Stack direction="row" justifyContent="space-between" alignItems="center">
-          <Stack direction="row" alignItems="center" spacing={1}>
-            <IconButton
-              size="small"
+          <Stack direction="row" alignItems="center" spacing={2}>
+            <Box
               sx={{
-                color: 'white',
-                transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                transition: 'transform 0.3s'
+                width: 40,
+                height: 40,
+                bgcolor: '#e3f2fd',
+                borderRadius: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
               }}
             >
-              <ExpandMoreIcon />
-            </IconButton>
+              <AccessTimeIcon sx={{ color: 'primary.main', fontSize: '1.5rem' }} />
+            </Box>
             <Box>
-              <Typography variant="h6" sx={{ fontSize: '1.1rem' }}>{facility.displayName} - 計算結果</Typography>
-              <Typography variant="body2" sx={{ opacity: 0.9, fontSize: '0.85rem' }}>
-                対象月: {targetMonth}
+              <Typography variant="h6" sx={{ fontSize: '1.25rem', fontWeight: 500, color: 'text.primary' }}>
+                {facility.displayName}
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.875rem', mt: 0.5 }}>
+                <AccessTimeIcon sx={{ fontSize: '1rem', verticalAlign: 'middle', mr: 0.5 }} />
+                {targetMonth}
+                <Chip
+                  label="計算結果"
+                  size="small"
+                  sx={{
+                    ml: 1,
+                    height: 20,
+                    bgcolor: '#e3f2fd',
+                    color: 'primary.main',
+                    fontSize: '0.75rem',
+                    fontWeight: 500
+                  }}
+                />
               </Typography>
             </Box>
           </Stack>
@@ -95,8 +116,8 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
                 endIcon={<OpenInNewIcon fontSize="small" />}
                 onClick={(e) => e.stopPropagation()}
                 sx={{
-                  bgcolor: 'white',
-                  color: 'primary.main',
+                  bgcolor: 'primary.main',
+                  color: 'white',
                   fontWeight: 600,
                   fontSize: '0.75rem',
                   py: 0.5,
@@ -234,42 +255,101 @@ export function StaffingResult({ calcResponse, spreadsheetUrl, spreadsheetName, 
             </Box>
           )}
 
-          {/* ユニット別内訳 */}
+          {/* ユニット別内訳 - インラインバッジスタイル */}
           <Box>
             <Box
               sx={{
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                cursor: 'pointer',
-                p: 1,
-                borderRadius: 1,
-                '&:hover': {
-                  bgcolor: 'action.hover'
-                }
+                gap: 1,
+                fontSize: '1rem',
+                fontWeight: 600,
+                color: 'text.primary',
+                padding: '8px 16px',
+                bgcolor: 'background.paper',
+                borderRadius: '4px',
+                border: 1,
+                borderColor: 'divider',
+                mb: 0
               }}
-              onClick={() => setUnitExpanded(!unitExpanded)}
             >
-              <IconButton
-                size="small"
-                sx={{
-                  transform: unitExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                  transition: 'transform 0.3s'
-                }}
-              >
-                <ExpandMoreIcon />
-              </IconButton>
-              <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', fontSize: '1rem', ml: 0.5 }}>
-                <ApartmentIcon sx={{ mr: 1, fontSize: '1.2rem', color: 'primary.main' }} />
-                ユニット別 計算内訳
-              </Typography>
+              <ApartmentIcon sx={{ fontSize: '1.25rem', color: 'primary.main' }} />
+              <span>ユニット別 計算内訳</span>
             </Box>
-            <Collapse in={unitExpanded}>
-              <Stack spacing={1.5} sx={{ mt: 1 }}>
-                {unitResults.map((unit, index) => (
-                  <UnitResultCard key={index} unitResult={unit} />
-                ))}
-              </Stack>
-            </Collapse>
+            <Stack spacing={1.5} sx={{ mt: 2 }}>
+              {(() => {
+                // 同じ施設のユニットをグループ化
+                  const unitGroups = new Map<string, UnitResult[]>();
+
+                  unitResults.forEach(unit => {
+                    // ユニット名から施設名を抽出（（追加N）を除去）
+                    const baseName = unit.unitName.replace(/[（(]追加[1-9]?[）)]/g, '').trim();
+                    if (!unitGroups.has(baseName)) {
+                      unitGroups.set(baseName, []);
+                    }
+                    unitGroups.get(baseName)!.push(unit);
+                  });
+
+                  // グループごとに表示
+                  return Array.from(unitGroups.values()).map((groupUnits, groupIndex) => {
+                    const hasMultipleUnits = groupUnits.length > 1;
+                    const baseName = groupUnits[0].unitName.replace(/[（(]追加[1-9]?[）)]/g, '').trim();
+
+                    return (
+                      <Box key={groupIndex}>
+                        {/* グループヘッダー（複数ユニットの場合のみ） */}
+                        {hasMultipleUnits && (
+                          <Paper elevation={0} sx={{ p: 1.5, mb: 1, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
+                            <Stack direction="row" spacing={1} alignItems="center">
+                              <GroupsIcon color="primary" sx={{ fontSize: '1.2rem' }} />
+                              <Box>
+                                <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.9rem' }}>
+                                  {baseName}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary">
+                                  {groupUnits.length}ユニット
+                                </Typography>
+                              </Box>
+                            </Stack>
+                          </Paper>
+                        )}
+
+                        {/* ユニットカード */}
+                        <Stack spacing={1.5}>
+                          {groupUnits.map((unit, unitIndex) => {
+                            const unitLabel = unit.additionalNumber > 0 ? `追加${unit.additionalNumber}` :
+                                             unit.additionalNumber === 0 ? '本館' : '';
+
+                            return (
+                              <Box key={unitIndex}>
+                                {hasMultipleUnits && (
+                                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5, ml: 2 }}>
+                                    <Box sx={{ width: 20, height: 20, mr: 1 }}>
+                                      <Typography variant="caption" sx={{ fontFamily: 'monospace', fontSize: '1rem' }}>
+                                        {unitIndex === groupUnits.length - 1 ? '└' : '├'}
+                                      </Typography>
+                                    </Box>
+                                    <Chip
+                                      label={unitLabel}
+                                      size="small"
+                                      color={unit.additionalNumber > 0 ? 'secondary' : 'primary'}
+                                      variant="outlined"
+                                      sx={{ fontWeight: 600, fontSize: '0.7rem', height: '20px' }}
+                                    />
+                                  </Box>
+                                )}
+                                <Box sx={{ ml: hasMultipleUnits ? 4 : 0 }}>
+                                  <UnitResultCard unitResult={unit} />
+                                </Box>
+                              </Box>
+                            );
+                          })}
+                        </Stack>
+                      </Box>
+                    );
+                  });
+                })()}
+            </Stack>
           </Box>
         </Stack>
         </Box>
@@ -409,9 +489,33 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
               人員配置時間（週）
             </Typography>
             <Stack spacing={1}>
-              <StatCard title="世話人" value={staffHours.sewanin} unit="時間" color="success.dark" />
-              <StatCard title="生活支援員" value={staffHours.seikatsu} unit="時間" color="info.dark" />
-              <StatCard title="人員配置体制加算Ⅰ" value={staffHours.kasanTotal} unit="時間" color="warning.dark" />
+              <StatCard
+                title="世話人"
+                value={staffHours.sewanin}
+                unit="時間"
+                color="success.dark"
+                breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 6 × 40 = ${Math.ceil(staffHours.sewanin)}時間`}
+              />
+              <StatCard
+                title="生活支援員"
+                value={staffHours.seikatsu}
+                unit="時間"
+                color="info.dark"
+                breakdown={(() => {
+                  const k3 = (Math.ceil(average.byKubun['3'] * 10) / 10).toFixed(1);
+                  const k4 = (Math.ceil(average.byKubun['4'] * 10) / 10).toFixed(1);
+                  const k5 = (Math.ceil(average.byKubun['5'] * 10) / 10).toFixed(1);
+                  const k6 = (Math.ceil(average.byKubun['6'] * 10) / 10).toFixed(1);
+                  return `(区分3: ${k3}人 ÷ 9 + 区分4: ${k4}人 ÷ 6 + 区分5: ${k5}人 ÷ 4 + 区分6: ${k6}人 ÷ 2.5) × 40 = ${Math.ceil(staffHours.seikatsu)}時間`;
+                })()}
+              />
+              <StatCard
+                title="人員配置体制加算Ⅰ"
+                value={staffHours.kasanTotal}
+                unit="時間"
+                color="warning.dark"
+                breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 12 × 40 = ${Math.ceil(staffHours.kasanTotal)}時間`}
+              />
             </Stack>
           </Box>
 
@@ -428,9 +532,38 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
                   平日 {monthlyStaffHours.weekdaysInMonth}日 × 8時間 = {Math.ceil(monthlyStaffHours.totalMonthlyHours)}時間
                 </Typography>
                 <Stack spacing={1}>
-                  <StatCard title="世話人" value={monthlyStaffHours.sewanin} unit="時間" color="success.dark" isMonthlyTime kasanValue={monthlyStaffHours.sewaninKasan} />
-                  <StatCard title="生活支援員" value={monthlyStaffHours.seikatsu} unit="時間" color="info.dark" isMonthlyTime kasanValue={monthlyStaffHours.seikatsuKasan} />
-                  <StatCard title="人員配置体制加算Ⅰ" value={monthlyStaffHours.kasanTotal} unit="時間" color="warning.dark" isMonthlyTime />
+                  <StatCard
+                    title="世話人"
+                    value={monthlyStaffHours.sewanin}
+                    unit="時間"
+                    color="success.dark"
+                    isMonthlyTime
+                    kasanValue={monthlyStaffHours.sewaninKasan}
+                    breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 6 × 月の日数 ${monthlyStaffHours.weekdaysInMonth}日 × 8時間 = ${Math.ceil(monthlyStaffHours.sewanin)}時間`}
+                  />
+                  <StatCard
+                    title="生活支援員"
+                    value={monthlyStaffHours.seikatsu}
+                    unit="時間"
+                    color="info.dark"
+                    isMonthlyTime
+                    kasanValue={monthlyStaffHours.seikatsuKasan}
+                    breakdown={(() => {
+                      const k3 = (Math.ceil(average.byKubun['3'] * 10) / 10).toFixed(1);
+                      const k4 = (Math.ceil(average.byKubun['4'] * 10) / 10).toFixed(1);
+                      const k5 = (Math.ceil(average.byKubun['5'] * 10) / 10).toFixed(1);
+                      const k6 = (Math.ceil(average.byKubun['6'] * 10) / 10).toFixed(1);
+                      return `(区分3: ${k3}人 ÷ 9 + 区分4: ${k4}人 ÷ 6 + 区分5: ${k5}人 ÷ 4 + 区分6: ${k6}人 ÷ 2.5) × 月の日数 ${monthlyStaffHours.weekdaysInMonth}日 × 8時間 = ${Math.ceil(monthlyStaffHours.seikatsu)}時間`;
+                    })()}
+                  />
+                  <StatCard
+                    title="人員配置体制加算Ⅰ"
+                    value={monthlyStaffHours.kasanTotal}
+                    unit="時間"
+                    color="warning.dark"
+                    isMonthlyTime
+                    breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 12 × 月の日数 ${monthlyStaffHours.weekdaysInMonth}日 × 8時間 = ${Math.ceil(monthlyStaffHours.kasanTotal)}時間`}
+                  />
                 </Stack>
               </Box>
             </>
@@ -442,7 +575,7 @@ function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
 }
 
 // 数値を表示するシンプルなカード（1行レイアウト）
-function StatCard({ title, value, unit, color, isMonthlyTime, kasanValue }: { title: string, value: number, unit: string, color?: string, isMonthlyTime?: boolean, kasanValue?: number }) {
+function StatCard({ title, value, unit, color, isMonthlyTime, kasanValue, breakdown }: { title: string, value: number, unit: string, color?: string, isMonthlyTime?: boolean, kasanValue?: number, breakdown?: string }) {
   // 時間は全て整数表示（切り上げ）
   const displayValue = Math.ceil(value);
 
@@ -453,11 +586,20 @@ function StatCard({ title, value, unit, color, isMonthlyTime, kasanValue }: { ti
 
   return (
     <Card variant="outlined" sx={{ flex: 1 }}>
-      <CardContent sx={{ p: 2, '&:last-child': { pb: 2 }, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="body1" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 500 }}>{title}</Typography>
-        <Typography variant="h5" component="div" sx={{ fontWeight: 700, color: color || 'text.primary', fontSize: '1.5rem' }}>
-          {finalDisplay} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
-        </Typography>
+      <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="body1" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 500, mb: 0.25 }}>{title}</Typography>
+            {breakdown && (
+              <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.85rem', lineHeight: 1.3 }}>
+                {breakdown}
+              </Typography>
+            )}
+          </Box>
+          <Typography variant="h5" component="div" sx={{ fontWeight: 700, color: color || 'text.primary', fontSize: '1.5rem', whiteSpace: 'nowrap' }}>
+            {finalDisplay} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
+          </Typography>
+        </Stack>
       </CardContent>
     </Card>
   );

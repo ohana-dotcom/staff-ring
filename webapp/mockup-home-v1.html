@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ホーム画面 - 施設一覧</title>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1976d2;
+      --success: #2e7d32;
+      --info: #0288d1;
+      --warning: #f57c00;
+      --error: #d32f2f;
+      --text-primary: rgba(0, 0, 0, 0.87);
+      --text-secondary: rgba(0, 0, 0, 0.6);
+      --text-disabled: rgba(0, 0, 0, 0.38);
+      --divider: rgba(0, 0, 0, 0.12);
+      --surface: #ffffff;
+      --surface-variant: #f5f5f5;
+      --background: #fafafa;
+      --spacing-xs: 4px;
+      --spacing-sm: 8px;
+      --spacing-md: 16px;
+      --spacing-lg: 24px;
+      --spacing-xl: 32px;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --shadow-2: 0 2px 8px rgba(0, 0, 0, 0.1);
+      --transition-fast: 0.15s ease;
+      --transition-medium: 0.3s ease;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Roboto', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--background);
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: var(--spacing-md);
+    }
+
+    /* AppBar */
+    .app-bar {
+      background: var(--primary);
+      color: white;
+      padding: var(--spacing-md) var(--spacing-lg);
+      box-shadow: var(--shadow-2);
+      margin-bottom: var(--spacing-lg);
+    }
+
+    .app-bar-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .app-bar-title {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-md);
+      font-size: 1.25rem;
+      font-weight: 500;
+    }
+
+    /* Paper */
+    .paper {
+      background: var(--surface);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-bottom: var(--spacing-md);
+      box-shadow: var(--shadow-1);
+    }
+
+    /* ヘッダー - 白ベース + 青アクセント */
+    .header {
+      background: white;
+      border-left: 4px solid var(--primary);
+      border-bottom: 1px solid var(--divider);
+      padding: var(--spacing-lg);
+    }
+
+    .header-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-md);
+    }
+
+    .header-icon-wrapper {
+      width: 40px;
+      height: 40px;
+      background: #e3f2fd;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .header-icon {
+      font-size: 1.5rem;
+      color: var(--primary);
+    }
+
+    .header-title {
+      font-size: 1.25rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .header-subtitle {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px var(--spacing-sm);
+      border-radius: var(--radius-sm);
+      font-size: 0.75rem;
+      font-weight: 500;
+      margin-left: var(--spacing-sm);
+    }
+
+    .badge-primary {
+      background: #e3f2fd;
+      color: var(--primary);
+    }
+
+    .badge-success {
+      background: #e8f5e9;
+      color: var(--success);
+    }
+
+    /* Content */
+    .content {
+      padding: var(--spacing-md);
+    }
+
+    .section {
+      margin-bottom: var(--spacing-lg);
+    }
+
+    .section-header {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: var(--spacing-sm) var(--spacing-md);
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--divider);
+      margin-bottom: var(--spacing-md);
+    }
+
+    .section-icon {
+      font-size: 1.25rem;
+      color: var(--primary);
+    }
+
+    /* Facility Group */
+    .facility-group {
+      margin-bottom: var(--spacing-lg);
+    }
+
+    .facility-group-card {
+      background: var(--surface);
+      border: 1px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: var(--spacing-md);
+      margin-bottom: var(--spacing-md);
+      box-shadow: var(--shadow-1);
+    }
+
+    .facility-group-header {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-md);
+    }
+
+    .facility-group-icon-wrapper {
+      width: 40px;
+      height: 40px;
+      background: var(--primary);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+    }
+
+    .facility-group-info {
+      flex: 1;
+    }
+
+    .facility-group-name {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+
+    .facility-group-count {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+    }
+
+    /* Unit List - ツリー構造 */
+    .unit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      padding-left: 0;
+      margin-left: calc(var(--spacing-lg) + var(--spacing-sm));
+      margin-top: var(--spacing-md);
+      position: relative;
+    }
+
+    .unit-list::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: calc(-1 * var(--spacing-md));
+      width: 2px;
+      height: var(--spacing-md);
+      background: #e0e0e0;
+    }
+
+    .unit-item {
+      position: relative;
+      padding-left: var(--spacing-lg);
+      border-left: 2px solid #e0e0e0;
+    }
+
+    .unit-item:not(:last-child) {
+      margin-bottom: var(--spacing-lg);
+    }
+
+    .unit-item:last-child {
+      border-color: transparent;
+      padding-bottom: var(--spacing-lg);
+    }
+
+    .unit-item::before {
+      content: '';
+      display: block;
+      position: absolute;
+      top: 16px;
+      left: -2px;
+      width: var(--spacing-lg);
+      height: 2px;
+      border: solid #e0e0e0;
+      border-width: 0 0 2px 2px;
+    }
+
+    /* Unit Card */
+    .unit-card {
+      background: var(--surface);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      box-shadow: var(--shadow-1);
+      transition: box-shadow var(--transition-medium);
+    }
+
+    .unit-card:hover {
+      box-shadow: var(--shadow-2);
+    }
+
+    .unit-header {
+      background: var(--surface-variant);
+      padding: var(--spacing-sm) var(--spacing-md);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .unit-header-title {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .unit-content {
+      padding: var(--spacing-md);
+    }
+
+    /* Table */
+    .table-wrapper {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    th {
+      background: var(--surface-variant);
+      padding: var(--spacing-sm) var(--spacing-md);
+      text-align: left;
+      font-weight: 600;
+      color: var(--text-primary);
+      border-bottom: 2px solid var(--divider);
+    }
+
+    td {
+      padding: var(--spacing-sm) var(--spacing-md);
+      border-bottom: 1px solid var(--divider);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Input */
+    input, select {
+      width: 100%;
+      padding: var(--spacing-sm);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-sm);
+      font-size: 0.875rem;
+      font-family: inherit;
+      transition: border-color var(--transition-fast);
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* Button */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+      padding: var(--spacing-sm) var(--spacing-md);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #1565c0;
+      box-shadow: var(--shadow-2);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #2e7d32;
+      box-shadow: var(--shadow-2);
+    }
+
+    .btn-icon {
+      padding: var(--spacing-xs);
+      min-width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Material Icons */
+    .material-icons {
+      font-family: 'Material Icons';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 24px;
+      display: inline-block;
+      line-height: 1;
+      text-transform: none;
+      letter-spacing: normal;
+      word-wrap: normal;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    /* Actions */
+    .actions {
+      display: flex;
+      gap: var(--spacing-sm);
+      align-items: center;
+      justify-content: flex-end;
+      padding: var(--spacing-md);
+      border-top: 1px solid var(--divider);
+    }
+  </style>
+</head>
+<body>
+  <!-- AppBar -->
+  <div class="app-bar">
+    <div class="app-bar-content">
+      <div class="app-bar-title">
+        <span class="material-icons">groups</span>
+        <span>ONE 人員配置システム</span>
+      </div>
+      <div style="display: flex; gap: var(--spacing-md); align-items: center;">
+        <span style="font-size: 0.875rem; opacity: 0.9;">対象月: 2025年9月</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Main Paper -->
+    <div class="paper">
+      <!-- Header -->
+      <div class="header">
+        <div class="header-content">
+          <div class="header-left">
+            <div class="header-icon-wrapper">
+              <span class="material-icons header-icon">home</span>
+            </div>
+            <div>
+              <div class="header-title">施設一覧</div>
+              <div class="header-subtitle">
+                <span class="material-icons" style="font-size: 1rem;">calendar_today</span>
+                <span>2025年9月</span>
+                <span class="badge badge-primary">データ入力</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <button class="btn btn-primary">
+              <span class="material-icons" style="font-size: 1.25rem;">calculate</span>
+              <span>計算実行</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="content">
+        <!-- Section Header -->
+        <div class="section">
+          <div class="section-header">
+            <span class="material-icons section-icon">apartment</span>
+            <span>グループホーム 一覧</span>
+          </div>
+
+          <!-- Facility Group -->
+          <div class="facility-group">
+            <div class="facility-group-card">
+              <div class="facility-group-header">
+                <div class="facility-group-icon-wrapper">
+                  <span class="material-icons">domain</span>
+                </div>
+                <div class="facility-group-info">
+                  <div class="facility-group-name">ONE GROUP HOME 西成</div>
+                  <div class="facility-group-count">
+                    <span class="material-icons" style="font-size: 1rem;">apartment</span>
+                    <span>2ユニット</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Unit List -->
+            <div class="unit-list">
+              <!-- Unit 1: 本館 -->
+              <div class="unit-item">
+                <div class="unit-card">
+                  <div class="unit-header">
+                    <div class="unit-header-title">
+                      <span class="material-icons" style="font-size: 1.125rem;">home</span>
+                      <span>ONE GROUP HOME 西成 (本館)</span>
+                    </div>
+                    <span class="badge badge-success">入力済み</span>
+                  </div>
+                  <div class="unit-content">
+                    <div class="table-wrapper">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th style="width: 60px;">居室</th>
+                            <th>氏名</th>
+                            <th style="width: 100px;">区分</th>
+                            <th style="width: 100px;">増減</th>
+                            <th style="width: 100px;">日数</th>
+                            <th style="width: 80px;">操作</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>101</td>
+                            <td><input type="text" value="山田太郎" /></td>
+                            <td>
+                              <select>
+                                <option>1以下</option>
+                                <option>2</option>
+                                <option selected>3</option>
+                                <option>4</option>
+                                <option>5</option>
+                                <option>6</option>
+                              </select>
+                            </td>
+                            <td><input type="text" value="" /></td>
+                            <td><input type="text" value="30" /></td>
+                            <td>
+                              <button class="btn btn-icon" title="削除">
+                                <span class="material-icons" style="font-size: 1.25rem; color: var(--error);">delete</span>
+                              </button>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>102</td>
+                            <td><input type="text" value="田中花子" /></td>
+                            <td>
+                              <select>
+                                <option>1以下</option>
+                                <option>2</option>
+                                <option>3</option>
+                                <option selected>4</option>
+                                <option>5</option>
+                                <option>6</option>
+                              </select>
+                            </td>
+                            <td><input type="text" value="" /></td>
+                            <td><input type="text" value="30" /></td>
+                            <td>
+                              <button class="btn btn-icon" title="削除">
+                                <span class="material-icons" style="font-size: 1.25rem; color: var(--error);">delete</span>
+                              </button>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="actions">
+                    <button class="btn" style="background: var(--surface-variant); color: var(--text-primary);">
+                      <span class="material-icons" style="font-size: 1.25rem;">add</span>
+                      <span>行を追加</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Unit 2: 追加1 -->
+              <div class="unit-item">
+                <div class="unit-card">
+                  <div class="unit-header">
+                    <div class="unit-header-title">
+                      <span class="material-icons" style="font-size: 1.125rem;">add_business</span>
+                      <span>ONE GROUP HOME 西成(追加1)</span>
+                    </div>
+                    <span class="badge badge-success">入力済み</span>
+                  </div>
+                  <div class="unit-content">
+                    <div class="table-wrapper">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th style="width: 60px;">居室</th>
+                            <th>氏名</th>
+                            <th style="width: 100px;">区分</th>
+                            <th style="width: 100px;">増減</th>
+                            <th style="width: 100px;">日数</th>
+                            <th style="width: 80px;">操作</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>201</td>
+                            <td><input type="text" value="佐藤一郎" /></td>
+                            <td>
+                              <select>
+                                <option>1以下</option>
+                                <option>2</option>
+                                <option selected>3</option>
+                                <option>4</option>
+                                <option>5</option>
+                                <option>6</option>
+                              </select>
+                            </td>
+                            <td><input type="text" value="" /></td>
+                            <td><input type="text" value="30" /></td>
+                            <td>
+                              <button class="btn btn-icon" title="削除">
+                                <span class="material-icons" style="font-size: 1.25rem; color: var(--error);">delete</span>
+                              </button>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="actions">
+                    <button class="btn" style="background: var(--surface-variant); color: var(--text-primary);">
+                      <span class="material-icons" style="font-size: 1.25rem;">add</span>
+                      <span>行を追加</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

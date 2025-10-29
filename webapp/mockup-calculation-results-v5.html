@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>計算結果画面 v5 - 洗練された最高のデザイン</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      /* 洗練されたカラーパレット */
+      --primary: #1976d2;
+      --primary-light: #42a5f5;
+      --primary-dark: #1565c0;
+      --success: #2e7d32;
+      --info: #0288d1;
+      --warning: #f57c00;
+      --text-primary: rgba(0, 0, 0, 0.87);
+      --text-secondary: rgba(0, 0, 0, 0.6);
+      --text-disabled: rgba(0, 0, 0, 0.38);
+      --divider: rgba(0, 0, 0, 0.12);
+      --background: #fafafa;
+      --surface: #ffffff;
+      --surface-variant: #f5f5f5;
+
+      /* 8pxグリッドシステム */
+      --spacing-xs: 4px;
+      --spacing-sm: 8px;
+      --spacing-md: 16px;
+      --spacing-lg: 24px;
+      --spacing-xl: 32px;
+
+      /* 角丸 */
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+
+      /* 影（subtle） */
+      --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --shadow-2: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.05);
+      --shadow-3: 0 2px 4px rgba(0, 0, 0, 0.08), 0 2px 3px rgba(0, 0, 0, 0.05);
+
+      /* トランジション */
+      --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-medium: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    body {
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--background);
+      padding: var(--spacing-md);
+      line-height: 1.5;
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .material-icons {
+      font-family: 'Material Icons';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 24px;
+      display: inline-block;
+      line-height: 1;
+      text-transform: none;
+      letter-spacing: normal;
+      word-wrap: normal;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    /* Paper - 洗練されたカード */
+    .paper {
+      background: var(--surface);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-bottom: var(--spacing-md);
+      box-shadow: var(--shadow-1);
+      transition: box-shadow var(--transition-medium);
+    }
+
+    /* ヘッダー - 白ベース + 青アクセント */
+    .header {
+      background: white;
+      padding: var(--spacing-lg) var(--spacing-md);
+      border-bottom: 1px solid var(--divider);
+      border-left: 4px solid var(--primary);
+    }
+
+    .header-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-md);
+    }
+
+    .header-icon-wrapper {
+      width: 40px;
+      height: 40px;
+      background: #e3f2fd;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .header-icon {
+      font-size: 1.5rem !important;
+      color: var(--primary);
+    }
+
+    .header-info {
+      flex: 1;
+    }
+
+    .header-title {
+      font-size: 1.25rem;
+      font-weight: 500;
+      margin: 0;
+      color: var(--text-primary);
+      letter-spacing: 0.0125em;
+      line-height: 1.3;
+    }
+
+    .header-subtitle {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin: 0;
+      margin-top: var(--spacing-xs);
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+    }
+
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      background: #e3f2fd;
+      padding: 2px var(--spacing-sm);
+      border-radius: var(--radius-sm);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--primary);
+    }
+
+    /* コンテンツ */
+    .content {
+      padding: var(--spacing-md);
+    }
+
+    .section {
+      margin-bottom: var(--spacing-lg);
+      position: relative;
+    }
+
+    .section-header {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: 0.00938em;
+      padding: var(--spacing-sm) var(--spacing-md);
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--divider);
+      margin-bottom: 0;
+    }
+
+    .section-icon {
+      font-size: 1.25rem !important;
+      color: var(--primary);
+    }
+
+    /* 統計グリッド - 最高に洗練 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--spacing-md);
+      margin-bottom: var(--spacing-md);
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-sm);
+      padding: var(--spacing-md);
+      position: relative;
+      overflow: hidden;
+      transition: all var(--transition-medium);
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      transition: width var(--transition-fast);
+    }
+
+    .stat-card.sewanin::before {
+      background: var(--success);
+    }
+
+    .stat-card.seikatsu::before {
+      background: var(--info);
+    }
+
+    .stat-card.kasan::before {
+      background: var(--warning);
+    }
+
+    .stat-card:hover {
+      box-shadow: var(--shadow-2);
+      transform: translateY(-2px);
+    }
+
+    .stat-card:hover::before {
+      width: 6px;
+    }
+
+    .stat-header {
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: var(--spacing-sm);
+      letter-spacing: 0.01071em;
+    }
+
+    .stat-value-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--spacing-sm);
+      margin-bottom: var(--spacing-sm);
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: -0.00833em;
+    }
+
+    .stat-card.sewanin .stat-value {
+      color: var(--success);
+    }
+
+    .stat-card.seikatsu .stat-value {
+      color: var(--info);
+    }
+
+    .stat-card.kasan .stat-value {
+      color: var(--warning);
+    }
+
+    .stat-unit {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    .stat-formula {
+      padding-top: var(--spacing-sm);
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* 利用者平均セクション - データビジュアライゼーション風 */
+    .average-section {
+      background: var(--surface);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-sm);
+      padding: var(--spacing-md);
+      margin-top: var(--spacing-md);
+    }
+
+    .average-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--spacing-md);
+      padding-bottom: var(--spacing-sm);
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .average-title {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: 0.00938em;
+    }
+
+    .average-total {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      background: var(--primary);
+      color: white;
+      padding: 6px var(--spacing-md);
+      border-radius: var(--radius-sm);
+      font-weight: 500;
+      box-shadow: var(--shadow-1);
+    }
+
+    .average-total-label {
+      font-size: 0.8125rem;
+      opacity: 0.9;
+    }
+
+    .average-total-value {
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+
+    .kubun-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: var(--spacing-sm);
+    }
+
+    .kubun-item {
+      background: var(--surface-variant);
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 10px var(--spacing-sm);
+      text-align: center;
+      transition: all var(--transition-fast);
+    }
+
+    .kubun-label {
+      font-size: 0.6875rem;
+      color: var(--text-disabled);
+      margin-bottom: var(--spacing-xs);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .kubun-value {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-disabled);
+    }
+
+    .kubun-item.has-value {
+      background: #e3f2fd;
+      border-color: #90caf9;
+    }
+
+    .kubun-item.has-value .kubun-label {
+      color: var(--primary);
+    }
+
+    .kubun-item.has-value .kubun-value {
+      color: var(--primary);
+      font-size: 1.25rem;
+    }
+
+    /* 施設グループ - エレガントに */
+    .facility-group {
+      margin-bottom: var(--spacing-lg);
+    }
+
+    .facility-group-card {
+      background: var(--surface);
+      border: 1px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: var(--spacing-md);
+      margin-bottom: var(--spacing-md);
+      box-shadow: var(--shadow-1);
+    }
+
+    .facility-group-header {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-md);
+    }
+
+    .facility-group-icon-wrapper {
+      width: 40px;
+      height: 40px;
+      background: var(--primary);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .facility-group-icon {
+      color: white;
+      font-size: 1.5rem !important;
+    }
+
+    .facility-group-info {
+      flex: 1;
+    }
+
+    .facility-group-name {
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+      letter-spacing: 0.00938em;
+    }
+
+    .facility-group-count {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+    }
+
+    /* 時間配分調整 - シンプルに */
+    .allocation-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+      padding: 6px var(--spacing-sm);
+      background: var(--surface);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-sm);
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      margin-top: var(--spacing-sm);
+    }
+
+    .allocation-toggle:hover {
+      background: var(--surface-variant);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .allocation-toggle-icon {
+      font-size: 1rem !important;
+      transition: transform var(--transition-medium);
+    }
+
+    .allocation-toggle.expanded .allocation-toggle-icon {
+      transform: rotate(180deg);
+    }
+
+    .allocation-content {
+      margin-top: var(--spacing-md);
+      padding: var(--spacing-md);
+      background: var(--surface-variant);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--divider);
+    }
+
+    .allocation-slider {
+      margin-bottom: var(--spacing-md);
+    }
+
+    .allocation-slider-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: var(--spacing-sm);
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+
+    .allocation-slider-track {
+      position: relative;
+      height: 6px;
+      background: var(--divider);
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .allocation-slider-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: 50%;
+      background: var(--primary);
+      border-radius: 3px;
+      transition: width var(--transition-fast);
+    }
+
+    .allocation-slider-thumb {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 16px;
+      height: 16px;
+      background: white;
+      border: 2px solid var(--primary);
+      border-radius: 50%;
+      box-shadow: var(--shadow-1);
+      cursor: grab;
+      transition: all var(--transition-fast);
+    }
+
+    .allocation-slider-thumb:hover {
+      transform: translate(-50%, -50%) scale(1.15);
+      box-shadow: var(--shadow-2);
+    }
+
+    .allocation-slider-thumb:active {
+      cursor: grabbing;
+    }
+
+    .allocation-result-simple {
+      display: flex;
+      gap: var(--spacing-sm);
+      font-size: 0.8125rem;
+    }
+
+    .allocation-result-item {
+      flex: 1;
+      padding: var(--spacing-sm);
+      background: white;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--divider);
+      text-align: center;
+    }
+
+    .allocation-result-label {
+      color: var(--text-secondary);
+      margin-bottom: var(--spacing-xs);
+    }
+
+    .allocation-result-value {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* ユニットリスト - ツリー構造 */
+    .unit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      padding-left: 0;
+      margin-left: calc(var(--spacing-lg) + var(--spacing-sm));
+      margin-top: var(--spacing-md);
+      position: relative;
+    }
+
+    .unit-list::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: calc(-1 * var(--spacing-md));
+      width: 2px;
+      height: var(--spacing-md);
+      background: #e0e0e0;
+    }
+
+    .unit-item {
+      position: relative;
+      padding-left: var(--spacing-lg);
+      border-left: 2px solid #e0e0e0;
+    }
+
+    .unit-item:not(:last-child) {
+      margin-bottom: var(--spacing-lg);
+    }
+
+    .unit-item:last-child {
+      border-color: transparent;
+      padding-bottom: var(--spacing-lg);
+    }
+
+    .unit-item::before {
+      content: '';
+      display: block;
+      position: absolute;
+      top: 16px;
+      left: -2px;
+      width: var(--spacing-lg);
+      height: 2px;
+      border: solid #e0e0e0;
+      border-width: 0 0 2px 2px;
+    }
+
+    .unit-badge-row {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      margin-bottom: var(--spacing-sm);
+      padding-left: var(--spacing-xs);
+    }
+
+    .unit-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: rgba(0, 0, 0, 0.08);
+      color: var(--text-secondary);
+      transition: all var(--transition-fast);
+    }
+
+    .unit-chip.main {
+      background: rgba(0, 0, 0, 0.08);
+      color: var(--text-secondary);
+    }
+
+    .unit-chip.additional {
+      background: rgba(0, 0, 0, 0.08);
+      color: var(--text-secondary);
+    }
+
+    .unit-chip-icon {
+      font-size: 0.875rem !important;
+    }
+
+    .unit-name {
+      color: var(--text-primary);
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    /* ユニットカード */
+    .unit-card {
+      background: var(--surface);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      box-shadow: var(--shadow-1);
+      transition: box-shadow var(--transition-medium);
+    }
+
+    .unit-card:hover {
+      box-shadow: var(--shadow-2);
+    }
+
+    .unit-header {
+      background: var(--surface-variant);
+      padding: var(--spacing-sm) var(--spacing-md);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--divider);
+      transition: background var(--transition-fast);
+    }
+
+    .unit-header:hover {
+      background: #eeeeee;
+    }
+
+    .unit-header-title {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: 0.00938em;
+    }
+
+    .unit-content {
+      padding: var(--spacing-md);
+    }
+
+    /* タブ - 洗練 */
+    .tab-container {
+      display: flex;
+      gap: var(--spacing-xs);
+      margin-bottom: var(--spacing-md);
+      border-bottom: 2px solid var(--divider);
+    }
+
+    .tab {
+      padding: var(--spacing-sm) var(--spacing-md);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border: none;
+      background: none;
+      border-bottom: 2px solid transparent;
+      transition: all var(--transition-fast);
+      letter-spacing: 0.01071em;
+      position: relative;
+      margin-bottom: -2px;
+    }
+
+    .tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .tab:hover {
+      background: rgba(0, 0, 0, 0.04);
+      color: var(--text-primary);
+    }
+
+    /* アコーディオン - モダンに */
+    .accordion-header {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      padding: 0;
+      margin-bottom: var(--spacing-md);
+    }
+
+    /* レスポンシブ */
+    @media (max-width: 768px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .kubun-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .unit-list {
+        padding-left: var(--spacing-md);
+        margin-left: var(--spacing-md);
+      }
+    }
+
+    /* アニメーション */
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .unit-card {
+      animation: slideIn var(--transition-medium) ease-out;
+    }
+
+    /* フォーカス状態 */
+    .tab:focus,
+    .accordion-header:focus,
+    .unit-header:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- メインペーパー -->
+    <div class="paper">
+      <!-- ヘッダー -->
+      <div class="header">
+        <div class="header-content">
+          <div class="header-left">
+            <div class="header-icon-wrapper">
+              <span class="material-icons header-icon">assessment</span>
+            </div>
+            <div class="header-info">
+              <h1 class="header-title">ONE GROUP HOME 西成</h1>
+              <p class="header-subtitle">
+                <span class="material-icons" style="font-size: 1rem;">calendar_today</span>
+                <span>2025年9月</span>
+                <span class="header-badge">計算結果</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- コンテンツ -->
+      <div class="content">
+        <!-- ユニット別計算内訳 -->
+        <div class="section">
+          <div class="section-header">
+            <span class="material-icons section-icon">apartment</span>
+            <span>ユニット別 計算内訳</span>
+          </div>
+
+          <!-- 施設グループ -->
+          <div class="facility-group">
+            <!-- ユニットリスト -->
+            <div class="unit-list">
+              <!-- ユニット1: 本館 -->
+              <div class="unit-item">
+                <div class="unit-card">
+                  <div class="unit-header">
+                    <div class="unit-header-title">
+                      <span class="material-icons" style="font-size: 1.125rem;">assessment</span>
+                      <span>ONE GROUP HOME 西成 (本館)</span>
+                    </div>
+                    <span class="material-icons expand-icon expanded" style="color: rgba(0,0,0,0.6);">expand_more</span>
+                  </div>
+                  <div class="unit-content">
+                    <!-- タブ -->
+                    <div class="tab-container">
+                      <button class="tab active">週間の配置時間</button>
+                      <button class="tab">月間の配置時間</button>
+                    </div>
+
+                    <!-- 統計グリッド -->
+                    <div class="stats-grid">
+                      <div class="stat-card sewanin">
+                        <div class="stat-header">世話人</div>
+                        <div class="stat-value-row">
+                          <span class="stat-value">53</span>
+                          <span class="stat-unit">時間</span>
+                        </div>
+                        <div class="stat-formula">
+                          平均利用人数 8.0人 ÷ 6 × 40 = 53時間
+                        </div>
+                      </div>
+
+                      <div class="stat-card seikatsu">
+                        <div class="stat-header">生活支援員</div>
+                        <div class="stat-value-row">
+                          <span class="stat-value">38</span>
+                          <span class="stat-unit">時間</span>
+                        </div>
+                        <div class="stat-formula">
+                          (区分3: 2人÷9 + 区分4: 3人÷6 + 区分5: 2人÷4 + 区分6: 1人÷2.5) × 40 = 38時間
+                        </div>
+                      </div>
+
+                      <div class="stat-card kasan">
+                        <div class="stat-header">加算Ⅰ</div>
+                        <div class="stat-value-row">
+                          <span class="stat-value">27</span>
+                          <span class="stat-unit">時間</span>
+                        </div>
+                        <div class="stat-formula">
+                          平均利用人数 8.0人 ÷ 12 × 40 = 27時間
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 利用者平均 -->
+                    <div class="average-section">
+                      <div class="average-header">
+                        <div class="average-title">
+                          <span class="material-icons" style="font-size: 1.125rem;">people</span>
+                          <span>利用者平均（区分別）</span>
+                        </div>
+                        <div class="average-total">
+                          <span class="average-total-label">合計</span>
+                          <span class="average-total-value">8.0人</span>
+                        </div>
+                      </div>
+                      <div class="kubun-grid">
+                        <div class="kubun-item">
+                          <div class="kubun-label">区分1以下</div>
+                          <div class="kubun-value">0.0</div>
+                        </div>
+                        <div class="kubun-item">
+                          <div class="kubun-label">区分2</div>
+                          <div class="kubun-value">0.0</div>
+                        </div>
+                        <div class="kubun-item has-value">
+                          <div class="kubun-label">区分3</div>
+                          <div class="kubun-value">2.0</div>
+                        </div>
+                        <div class="kubun-item has-value">
+                          <div class="kubun-label">区分4</div>
+                          <div class="kubun-value">3.0</div>
+                        </div>
+                        <div class="kubun-item has-value">
+                          <div class="kubun-label">区分5</div>
+                          <div class="kubun-value">2.0</div>
+                        </div>
+                        <div class="kubun-item has-value">
+                          <div class="kubun-label">区分6</div>
+                          <div class="kubun-value">1.0</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 加算配分調整（折りたたみ） -->
+                    <div class="allocation-toggle">
+                      <span class="material-icons allocation-toggle-icon">expand_more</span>
+                      <span>加算配分を調整</span>
+                    </div>
+
+                    <div class="allocation-content" style="display: none;">
+                      <div class="allocation-slider">
+                        <div class="allocation-slider-label">
+                          <span>世話人 50%</span>
+                          <span>生活支援員 50%</span>
+                        </div>
+                        <div class="allocation-slider-track">
+                          <div class="allocation-slider-fill"></div>
+                          <div class="allocation-slider-thumb"></div>
+                        </div>
+                      </div>
+                      <div class="allocation-result-simple">
+                        <div class="allocation-result-item">
+                          <div class="allocation-result-label">世話人</div>
+                          <div class="allocation-result-value">13.5時間</div>
+                        </div>
+                        <div class="allocation-result-item">
+                          <div class="allocation-result-label">生活支援員</div>
+                          <div class="allocation-result-value">13.5時間</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ユニット2: 追加1 -->
+              <div class="unit-item">
+                <div class="unit-card">
+                  <div class="unit-header">
+                    <div class="unit-header-title">
+                      <span class="material-icons" style="font-size: 1.125rem;">assessment</span>
+                      <span>ONE GROUP HOME 西成(追加1)</span>
+                    </div>
+                    <span class="material-icons expand-icon expanded" style="color: rgba(0,0,0,0.6);">expand_more</span>
+                  </div>
+                  <div class="unit-content">
+                    <div class="tab-container">
+                      <button class="tab active">週間の配置時間</button>
+                      <button class="tab">月間の配置時間</button>
+                    </div>
+
+                    <div class="stats-grid">
+                      <div class="stat-card sewanin">
+                        <div class="stat-header">世話人</div>
+                        <div class="stat-value-row">
+                          <span class="stat-value">67</span>
+                          <span class="stat-unit">時間</span>
+                        </div>
+                        <div class="stat-formula">
+                          平均利用人数 10.0人 ÷ 6 × 40 = 67時間
+                        </div>
+                      </div>
+
+                      <div class="stat-card seikatsu">
+                        <div class="stat-header">生活支援員</div>
+                        <div class="stat-value-row">
+                          <span class="stat-value">47</span>
+                          <span class="stat-unit">時間</span>
+                        </div>
+                        <div class="stat-formula">
+                          (区分3: 3人÷9 + 区分4: 3人÷6 + 区分5: 2人÷4 + 区分6: 2人÷2.5) × 40 = 47時間
+                        </div>
+                      </div>
+
+                      <div class="stat-card kasan">
+                        <div class="stat-header">加算Ⅰ</div>
+                        <div class="stat-value-row">
+                          <span class="stat-value">33</span>
+                          <span class="stat-unit">時間</span>
+                        </div>
+                        <div class="stat-formula">
+                          平均利用人数 10.0人 ÷ 12 × 40 = 33時間
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="average-section">
+                      <div class="average-header">
+                        <div class="average-title">
+                          <span class="material-icons" style="font-size: 1.125rem;">people</span>
+                          <span>利用者平均（区分別）</span>
+                        </div>
+                        <div class="average-total">
+                          <span class="average-total-label">合計</span>
+                          <span class="average-total-value">10.0人</span>
+                        </div>
+                      </div>
+                      <div class="kubun-grid">
+                        <div class="kubun-item">
+                          <div class="kubun-label">区分1以下</div>
+                          <div class="kubun-value">0.0</div>
+                        </div>
+                        <div class="kubun-item">
+                          <div class="kubun-label">区分2</div>
+                          <div class="kubun-value">0.0</div>
+                        </div>
+                        <div class="kubun-item has-value">
+                          <div class="kubun-label">区分3</div>
+                          <div class="kubun-value">3.0</div>
+                        </div>
+                        <div class="kubun-item has-value">
+                          <div class="kubun-label">区分4</div>
+                          <div class="kubun-value">3.0</div>
+                        </div>
+                        <div class="kubun-item has-value">
+                          <div class="kubun-label">区分5</div>
+                          <div class="kubun-value">2.0</div>
+                        </div>
+                        <div class="kubun-item has-value">
+                          <div class="kubun-label">区分6</div>
+                          <div class="kubun-value">2.0</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 加算配分調整（折りたたみ） -->
+                    <div class="allocation-toggle">
+                      <span class="material-icons allocation-toggle-icon">expand_more</span>
+                      <span>加算配分を調整</span>
+                    </div>
+
+                    <div class="allocation-content" style="display: none;">
+                      <div class="allocation-slider">
+                        <div class="allocation-slider-label">
+                          <span>世話人 50%</span>
+                          <span>生活支援員 50%</span>
+                        </div>
+                        <div class="allocation-slider-track">
+                          <div class="allocation-slider-fill"></div>
+                          <div class="allocation-slider-thumb"></div>
+                        </div>
+                      </div>
+                      <div class="allocation-result-simple">
+                        <div class="allocation-result-item">
+                          <div class="allocation-result-label">世話人</div>
+                          <div class="allocation-result-value">16.5時間</div>
+                        </div>
+                        <div class="allocation-result-item">
+                          <div class="allocation-result-label">生活支援員</div>
+                          <div class="allocation-result-value">16.5時間</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 改善ポイント説明 -->
+    <div class="paper" style="background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border-color: #4caf50;">
+      <div style="padding: var(--spacing-md);">
+        <h3 style="color: #2e7d32; margin-bottom: var(--spacing-md); display: flex; align-items: center; gap: var(--spacing-sm); font-size: 1.125rem;">
+          <span class="material-icons">auto_awesome</span>
+          v5 - 洗練の極み
+        </h3>
+        <div style="display: grid; gap: var(--spacing-sm); color: #1b5e20; line-height: 1.6;">
+          <div><strong>🎨 デザインシステム:</strong> CSS変数で8pxグリッド、カラーパレット、トランジション完全統一</div>
+          <div><strong>✨ タイポグラフィ:</strong> フォントサイズ、ウェイト、レタースペーシングを最適化</div>
+          <div><strong>💎 統計カード:</strong> ホバーで浮き上がり＋左ボーダー拡大、数値は2rem・ウェイト400で洗練</div>
+          <div><strong>📊 データ表示:</strong> 区分ラベルを大文字＋レタースペーシング、値がある項目は視覚的に強調</div>
+          <div><strong>🎯 スペーシング:</strong> 全要素を8pxグリッドに統一、情報の呼吸感を確保</div>
+          <div><strong>🌟 マイクロインタラクション:</strong> subtle な影、滑らかなトランジション、ホバーフィードバック</div>
+          <div><strong>🔍 アクセシビリティ:</strong> フォーカス状態、カラーコントラスト、セマンティックHTML</div>
+          <div><strong>⚡ パフォーマンス:</strong> CSS変数で再計算削減、transform使用でGPU加速</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

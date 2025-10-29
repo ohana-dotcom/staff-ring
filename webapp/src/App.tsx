@@ -20,7 +20,8 @@ import {
   Stack,
   CircularProgress,
   Collapse,
-  IconButton
+  IconButton,
+  Chip
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import {
@@ -494,12 +495,12 @@ function AppContent() {
     }
   }, [allResidentsData, ghMetaData]);
 
-  // 自動読み込みは停止 - ユーザーが明示的に「データ読み込み」ボタンを押すまで読み込まない
-  // useEffect(() => {
-  //   if (ghMetaData && ghMetaData.facilities.length > 0) {
-  //     fetchAllResidents();
-  //   }
-  // }, [calcYear, calcMonth, ghMetaData]);
+  // ページ読み込み時とcalcYear/calcMonth変更時に自動でデータ読み込み
+  useEffect(() => {
+    if (ghMetaData && ghMetaData.facilities.length > 0) {
+      fetchAllResidents();
+    }
+  }, [ghMetaData, calcYear, calcMonth]);
 
   const prevMonthLastDay = new Date(calcYear, calcMonth - 1, 0);
   const prevDays = prevMonthLastDay.getDate();
@@ -1053,25 +1054,93 @@ function AppContent() {
             )}
 
             {/* 計算結果 */}
-            {Object.entries(calcResults).map(([ghCode, result]) => {
-              if (!result) return null;
-              return (
-                <StaffingResult
-                  key={`result-${ghCode}`}
-                  calcResponse={result}
-                  spreadsheetUrl={ghMetaData?.spreadsheetUrl}
-                  spreadsheetName={ghMetaData?.spreadsheetName}
-                  sewaninAllocation={sewaninAllocations[ghCode] ?? 50}
-                  onSewaninAllocationChange={(value) => {
-                    setSewaninAllocations(prev => ({
-                      ...prev,
-                      [ghCode]: value
-                    }));
-                    setIsSaved(false); // スライダー変更時は未保存状態に
-                  }}
-                />
-              );
-            })}
+            {(() => {
+              // 同じ施設のGHコードをグループ化（ホーム画面と同じロジック）
+              const resultGroups = new Map<string, Array<[string, CalcResponse]>>();
+
+              Object.entries(calcResults).forEach(([ghCode, result]) => {
+                if (!result) return;
+                // GHコードからベースコードを抽出（_ex1, _ex2などを除去）
+                const baseCode = ghCode.replace(/_ex\d+$/i, '');
+                if (!resultGroups.has(baseCode)) {
+                  resultGroups.set(baseCode, []);
+                }
+                resultGroups.get(baseCode)!.push([ghCode, result]);
+              });
+
+              // グループごとに表示
+              return Array.from(resultGroups.values()).map((groupResults) => {
+                const hasMultipleResults = groupResults.length > 1;
+                const [firstGhCode, firstResult] = groupResults[0];
+                const baseName = firstResult.facility.displayName.replace(/[（(]追加[1-9]?[）)]/g, '').trim();
+
+                return (
+                  <Box key={firstGhCode} sx={{ mb: 3 }}>
+                    {/* GHグループヘッダー（複数ユニットの場合のみ） */}
+                    {hasMultipleResults && (
+                      <Paper elevation={0} sx={{ p: 2, mb: 2, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
+                        <Stack direction="row" spacing={1.5} alignItems="center">
+                          <GroupsIcon color="primary" sx={{ fontSize: '1.5rem' }} />
+                          <Box sx={{ flex: 1 }}>
+                            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1rem' }}>
+                              {baseName}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {groupResults.length}ユニット
+                            </Typography>
+                          </Box>
+                        </Stack>
+                      </Paper>
+                    )}
+
+                    {/* ユニット結果 */}
+                    <Stack spacing={2}>
+                      {groupResults.map(([ghCode, result], resultIndex) => {
+                        // additionalNumberを取得
+                        const additionalNumber = result.unitResults[0]?.additionalNumber ?? 0;
+                        const unitLabel = additionalNumber > 0 ? `追加${additionalNumber}` : '本館';
+
+                        return (
+                          <Box key={ghCode}>
+                            {hasMultipleResults && (
+                              <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, ml: 2 }}>
+                                <Box sx={{ width: 20, height: 20, mr: 1 }}>
+                                  <Typography variant="caption" sx={{ fontFamily: 'monospace', fontSize: '1rem' }}>
+                                    {resultIndex === groupResults.length - 1 ? '└' : '├'}
+                                  </Typography>
+                                </Box>
+                                <Chip
+                                  label={unitLabel}
+                                  size="small"
+                                  color={additionalNumber > 0 ? 'secondary' : 'primary'}
+                                  variant="outlined"
+                                  sx={{ fontWeight: 600 }}
+                                />
+                              </Box>
+                            )}
+                            <Box sx={{ ml: hasMultipleResults ? 4 : 0 }}>
+                              <StaffingResult
+                                calcResponse={result}
+                                spreadsheetUrl={ghMetaData?.spreadsheetUrl}
+                                spreadsheetName={ghMetaData?.spreadsheetName}
+                                sewaninAllocation={sewaninAllocations[ghCode] ?? 50}
+                                onSewaninAllocationChange={(value) => {
+                                  setSewaninAllocations(prev => ({
+                                    ...prev,
+                                    [ghCode]: value
+                                  }));
+                                  setIsSaved(false); // スライダー変更時は未保存状態に
+                                }}
+                              />
+                            </Box>
+                          </Box>
+                        );
+                      })}
+                    </Stack>
+                  </Box>
+                );
+              });
+            })()}
 
             {/* 全体保存ボタン */}
             {Object.keys(calcResults).length > 0 && (
@@ -1372,39 +1441,110 @@ function AppContent() {
           </Paper>
 
           {/* 施設テーブル */}
-          {facilities.map((facility) => {
-            const units = facility.units || [];
+          {(() => {
+            // 同じdisplayNameを持つfacilityをグループ化（UI表示用）
+            const facilityGroups = new Map<string, typeof facilities>();
 
-            return units.map((unit, unitIndex) => {
-              const key = `${facility.id}-${unitIndex}`;
-              const meta = [
-                `開所日 ${facility.openingDate}`,
-                `定員 ${unit.capacity}名`
-              ];
+            facilities.forEach(facility => {
+              // GHコードからベースコードを抽出（_ex1, _ex2などを除去）
+              const baseCode = facility.id.replace(/_ex\d+$/i, '');
+              if (!facilityGroups.has(baseCode)) {
+                facilityGroups.set(baseCode, []);
+              }
+              facilityGroups.get(baseCode)!.push(facility);
+            });
 
-              const rows = facilityRows[key] || [
-                { room: '', name: '', kubun: '1以下', change: '', days: String(prevDays) },
-              ];
+            // グループごとに表示
+            return Array.from(facilityGroups.values()).map((groupFacilities) => {
+              const allUnits = groupFacilities.flatMap((facility, facilityIndex) =>
+                (facility.units || []).map((unit, unitIndex) => ({
+                  ...unit,
+                  facilityId: facility.id,
+                  facilityName: facility.name,
+                  facilityOpeningDate: facility.openingDate,
+                  key: `${facility.id}-${unitIndex}`
+                }))
+              );
+
+              const hasMultipleUnits = allUnits.length > 1;
+              const representativeFacility = groupFacilities[0];
 
               return (
-                <FacilityTable
-                  key={key}
-                  title={unit.unitName || facility.name}
-                  meta={meta}
-                  initialRows={rows}
-                  prevDays={prevDays}
-                  prevMonthLabel={prevMonthLabel}
-                  roomOptions={unit.roomNumbers}
-                  onChange={(newRows) => {
-                    setFacilityRows(prev => ({
-                      ...prev,
-                      [key]: newRows
-                    }));
-                  }}
-                />
+                <Box key={representativeFacility.id} sx={{ mb: 3 }}>
+                  {/* GHグループヘッダー（複数ユニットの場合のみ） */}
+                  {hasMultipleUnits && (
+                    <Paper elevation={0} sx={{ p: 2, mb: 2, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
+                      <Stack direction="row" spacing={1.5} alignItems="center">
+                        <GroupsIcon color="primary" sx={{ fontSize: '1.5rem' }} />
+                        <Box sx={{ flex: 1 }}>
+                          <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1rem' }}>
+                            {representativeFacility.name}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {allUnits.length}ユニット
+                          </Typography>
+                        </Box>
+                      </Stack>
+                    </Paper>
+                  )}
+
+                  {/* ユニットテーブル */}
+                  <Stack spacing={2}>
+                    {allUnits.map((unit, unitIndex) => {
+                      const unitLabel = unit.additionalNumber > 0 ? `追加${unit.additionalNumber}` :
+                                       unit.isAdditional ? '追加' : '本館';
+
+                      const meta = [
+                        `開所日 ${unit.facilityOpeningDate}`,
+                        `定員 ${unit.capacity}名`
+                      ];
+
+                      const rows = facilityRows[unit.key] || [
+                        { room: '', name: '', kubun: '1以下', change: '', days: String(prevDays) },
+                      ];
+
+                      return (
+                        <Box key={unit.key}>
+                          {hasMultipleUnits && (
+                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, ml: 2 }}>
+                              <Box sx={{ width: 20, height: 20, mr: 1 }}>
+                                <Typography variant="caption" sx={{ fontFamily: 'monospace', fontSize: '1rem' }}>
+                                  {unitIndex === allUnits.length - 1 ? '└' : '├'}
+                                </Typography>
+                              </Box>
+                              <Chip
+                                label={unitLabel}
+                                size="small"
+                                color={unit.isAdditional || unit.additionalNumber > 0 ? 'secondary' : 'primary'}
+                                variant="outlined"
+                                sx={{ fontWeight: 600 }}
+                              />
+                            </Box>
+                          )}
+                          <Box sx={{ ml: hasMultipleUnits ? 4 : 0 }}>
+                            <FacilityTable
+                              title={unit.unitName || unit.facilityName}
+                              meta={meta}
+                              initialRows={rows}
+                              prevDays={prevDays}
+                              prevMonthLabel={prevMonthLabel}
+                              roomOptions={unit.roomNumbers}
+                              onChange={(newRows) => {
+                                setFacilityRows(prev => ({
+                                  ...prev,
+                                  [unit.key]: newRows
+                                }));
+                              }}
+                            />
+                          </Box>
+                        </Box>
+                      );
+                    })}
+                  </Stack>
+                </Box>
               );
             });
-          })}
+          })()}
 
           {/* 確定ボタン */}
           {!showSaveConfirmation && (
