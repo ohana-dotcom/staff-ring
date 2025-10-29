@@ -507,23 +507,18 @@ function StatCard({ title, value, unit, color, isMonthlyTime, kasanValue, breakd
   return (
     <Card variant="outlined" sx={{ flex: 1 }}>
       <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-        <Stack spacing={0.5}>
-          <Typography variant="body1" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 500 }}>{title}</Typography>
-          {breakdown && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.9rem', lineHeight: 1.4, flex: 1 }}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="body1" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 500, mb: 0.25 }}>{title}</Typography>
+            {breakdown && (
+              <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.85rem', lineHeight: 1.3 }}>
                 {breakdown}
               </Typography>
-              <Typography variant="h5" component="div" sx={{ fontWeight: 700, color: color || 'text.primary', fontSize: '1.5rem', whiteSpace: 'nowrap' }}>
-                = {finalDisplay} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
-              </Typography>
-            </Box>
-          )}
-          {!breakdown && (
-            <Typography variant="h5" component="div" sx={{ fontWeight: 700, color: color || 'text.primary', fontSize: '1.5rem' }}>
-              {finalDisplay} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
-            </Typography>
-          )}
+            )}
+          </Box>
+          <Typography variant="h5" component="div" sx={{ fontWeight: 700, color: color || 'text.primary', fontSize: '1.5rem', whiteSpace: 'nowrap' }}>
+            {finalDisplay} <Typography component="span" variant="body2" color="text.secondary" sx={{ fontSize: '1rem', fontWeight: 400 }}>{unit}</Typography>
+          </Typography>
         </Stack>
       </CardContent>
     </Card>
