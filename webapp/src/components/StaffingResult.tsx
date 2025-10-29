@@ -94,6 +94,7 @@ export function StaffingResult({
 }) {
   const [expanded, setExpanded] = useState(true);
   const [activeTotalTab, setActiveTotalTab] = useState<TabKey>('weekly');
+  const [unitBreakdownExpanded, setUnitBreakdownExpanded] = useState(false);
 
   const { facility, targetMonth, unitResults, totalStaffHours } = calcResponse;
   const hasMonthlyTotals = Boolean(totalStaffHours.monthlyStaffHours);
@@ -135,7 +136,7 @@ export function StaffingResult({
       sx={{
         border: 1,
         borderColor: 'divider',
-        borderRadius: 2,
+        borderRadius: 1,
         boxShadow: '0 2px 6px rgba(0, 0, 0, 0.06)',
         mb: 3,
         overflow: 'hidden',
@@ -169,13 +170,13 @@ export function StaffingResult({
                 width: 44,
                 height: 44,
                 bgcolor: (theme) => alpha(theme.palette.primary.main, 0.12),
-                borderRadius: 1.5,
+                borderRadius: 1,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
               }}
             >
-              <AccessTimeIcon sx={{ color: 'primary.main', fontSize: '1.75rem' }} />
+              <ApartmentIcon sx={{ color: 'primary.main', fontSize: '1.75rem' }} />
             </Box>
             <Box>
               <Typography variant="h6" sx={{ fontSize: '1.3rem', fontWeight: 600, color: 'text.primary' }}>
@@ -407,9 +408,11 @@ export function StaffingResult({
             <Box>
               <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
                 <Box
+                  onClick={() => setUnitBreakdownExpanded(!unitBreakdownExpanded)}
                   sx={{
                     display: 'flex',
                     alignItems: 'center',
+                    justifyContent: 'space-between',
                     gap: 1,
                     fontSize: '1rem',
                     fontWeight: 600,
@@ -420,16 +423,31 @@ export function StaffingResult({
                     borderRadius: 2,
                     border: '1px solid',
                     borderColor: 'divider',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                    cursor: 'pointer',
+                    transition: 'background-color 200ms ease',
+                    '&:hover': {
+                      bgcolor: 'grey.50'
+                    }
                   }}
                 >
-                  <ApartmentIcon sx={{ fontSize: '1.2rem', color: 'primary.main' }} />
-                  ユニット別 計算内訳
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <ApartmentIcon sx={{ fontSize: '1.2rem', color: 'primary.main' }} />
+                    ユニット別 計算内訳
+                  </Box>
+                  <ExpandMoreIcon
+                    sx={{
+                      transform: unitBreakdownExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.3s',
+                      color: 'text.secondary'
+                    }}
+                  />
                 </Box>
               </Stack>
 
-              <Stack spacing={2.5}>
-                {groupedUnits.map(({ baseName, units }, index) => {
+              <Collapse in={unitBreakdownExpanded}>
+                <Stack spacing={2.5}>
+                  {groupedUnits.map(({ baseName, units }, index) => {
                   const hasMultipleUnits = units.length > 1;
 
                   return (
@@ -502,7 +520,8 @@ export function StaffingResult({
                     </Box>
                   );
                 })}
-              </Stack>
+                </Stack>
+              </Collapse>
             </Box>
           </Stack>
         </Box>
