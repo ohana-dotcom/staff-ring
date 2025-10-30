@@ -194,22 +194,22 @@ function SavedResultCard({ snapshot, average }: {
 }) {
   const [expanded, setExpanded] = useState(false);
 
-  // 計算式を生成
+  // 計算式を生成（実際のスプレッドシート値を使用）
   const formulas = average ? {
-    // 世話人: 平均利用人数 ÷ 6 × 40
-    sewanin: `${average.total.toFixed(1)}人 ÷ 6 × 40 = ${Math.ceil((average.total / 6) * 40)}時間`,
-    // 生活支援員: (区分3÷9 + 区分4÷6 + 区分5÷4 + 区分6÷2.5) × 40
+    // 世話人: 平均利用人数 ÷ 6 × 40 = 実際の値
+    sewanin: `${average.total.toFixed(1)}人 ÷ 6 × 40 = ${Math.ceil(snapshot.sewaninTotal - snapshot.sewaninKasan)}時間`,
+    // 生活支援員: (区分3÷9 + 区分4÷6 + 区分5÷4 + 区分6÷2.5) × 40 = 実際の値
     seikatsu: (() => {
       const parts = [];
       if (average.byKubun['3'] > 0) parts.push(`区分3: ${average.byKubun['3'].toFixed(1)}人 ÷ 9`);
       if (average.byKubun['4'] > 0) parts.push(`区分4: ${average.byKubun['4'].toFixed(1)}人 ÷ 6`);
       if (average.byKubun['5'] > 0) parts.push(`区分5: ${average.byKubun['5'].toFixed(1)}人 ÷ 4`);
       if (average.byKubun['6'] > 0) parts.push(`区分6: ${average.byKubun['6'].toFixed(1)}人 ÷ 2.5`);
-      const sum = (average.byKubun['3'] / 9) + (average.byKubun['4'] / 6) + (average.byKubun['5'] / 4) + (average.byKubun['6'] / 2.5);
-      return parts.length > 0 ? `(${parts.join(' + ')}) × 40 = ${Math.ceil(sum * 40)}時間` : '0時間';
+      const actualValue = Math.ceil(snapshot.seikatsuTotal - snapshot.seikatsuKasan);
+      return parts.length > 0 ? `(${parts.join(' + ')}) × 40 = ${actualValue}時間` : '0時間';
     })(),
-    // 加算: 平均利用人数 ÷ 12 × 40
-    kasan: `${average.total.toFixed(1)}人 ÷ 12 × 40 = ${Math.ceil((average.total / 12) * 40)}時間`
+    // 加算: 平均利用人数 ÷ 12 × 40 = 実際の値
+    kasan: `${average.total.toFixed(1)}人 ÷ 12 × 40 = ${Math.ceil(snapshot.kasanTotal)}時間`
   } : null;
 
   return (
@@ -317,7 +317,7 @@ function SavedResultCard({ snapshot, average }: {
               {formulas && average && !snapshot.hasAdditional && (
                 <>
                   <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', mt: 0.5 }}>
-                    {average.total.toFixed(1)}人 ÷ 6 × 8 × {snapshot.monthlyStaffHours.weekdaysInMonth}日 = {Math.ceil((average.total / 6) * 8 * snapshot.monthlyStaffHours.weekdaysInMonth)}時間
+                    {average.total.toFixed(1)}人 ÷ 6 × 8 × {snapshot.monthlyStaffHours.weekdaysInMonth}日 = {Math.ceil(snapshot.monthlyStaffHours.sewanin - snapshot.monthlyStaffHours.sewaninKasan)}時間
                   </Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', mt: 0.5 }}>
                     {(() => {
@@ -326,12 +326,12 @@ function SavedResultCard({ snapshot, average }: {
                       if (average.byKubun['4'] > 0) parts.push(`区分4: ${average.byKubun['4'].toFixed(1)}人 ÷ 6`);
                       if (average.byKubun['5'] > 0) parts.push(`区分5: ${average.byKubun['5'].toFixed(1)}人 ÷ 4`);
                       if (average.byKubun['6'] > 0) parts.push(`区分6: ${average.byKubun['6'].toFixed(1)}人 ÷ 2.5`);
-                      const sum = (average.byKubun['3'] / 9) + (average.byKubun['4'] / 6) + (average.byKubun['5'] / 4) + (average.byKubun['6'] / 2.5);
-                      return parts.length > 0 ? `(${parts.join(' + ')}) × 8 × ${snapshot.monthlyStaffHours.weekdaysInMonth}日 = ${Math.ceil(sum * 8 * snapshot.monthlyStaffHours.weekdaysInMonth)}時間` : '0時間';
+                      const actualValue = Math.ceil(snapshot.monthlyStaffHours.seikatsu - snapshot.monthlyStaffHours.seikatsuKasan);
+                      return parts.length > 0 ? `(${parts.join(' + ')}) × 8 × ${snapshot.monthlyStaffHours.weekdaysInMonth}日 = ${actualValue}時間` : '0時間';
                     })()}
                   </Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', mt: 0.5 }}>
-                    {average.total.toFixed(1)}人 ÷ 12 × 8 × {snapshot.monthlyStaffHours.weekdaysInMonth}日 = {Math.ceil((average.total / 12) * 8 * snapshot.monthlyStaffHours.weekdaysInMonth)}時間
+                    {average.total.toFixed(1)}人 ÷ 12 × 8 × {snapshot.monthlyStaffHours.weekdaysInMonth}日 = {Math.ceil(snapshot.monthlyStaffHours.kasanTotal)}時間
                   </Typography>
                 </>
               )}
@@ -385,17 +385,17 @@ function SavedResultCard({ snapshot, average }: {
                         {/* 3行目: 計算式（averageがある場合のみ） */}
                         {unit.average && (() => {
                           const unitFormulas = {
-                            sewanin: `${unit.average.total.toFixed(1)}人 ÷ 6 × 40 = ${Math.ceil((unit.average.total / 6) * 40)}時間`,
+                            sewanin: `${unit.average.total.toFixed(1)}人 ÷ 6 × 40 = ${Math.ceil(unit.sewaninTotal - unit.sewaninKasan)}時間`,
                             seikatsu: (() => {
                               const parts = [];
                               if (unit.average.byKubun['3'] > 0) parts.push(`区分3: ${unit.average.byKubun['3'].toFixed(1)}人 ÷ 9`);
                               if (unit.average.byKubun['4'] > 0) parts.push(`区分4: ${unit.average.byKubun['4'].toFixed(1)}人 ÷ 6`);
                               if (unit.average.byKubun['5'] > 0) parts.push(`区分5: ${unit.average.byKubun['5'].toFixed(1)}人 ÷ 4`);
                               if (unit.average.byKubun['6'] > 0) parts.push(`区分6: ${unit.average.byKubun['6'].toFixed(1)}人 ÷ 2.5`);
-                              const sum = (unit.average.byKubun['3'] / 9) + (unit.average.byKubun['4'] / 6) + (unit.average.byKubun['5'] / 4) + (unit.average.byKubun['6'] / 2.5);
-                              return parts.length > 0 ? `(${parts.join(' + ')}) × 40 = ${Math.ceil(sum * 40)}時間` : '0時間';
+                              const actualValue = Math.ceil(unit.seikatsuTotal - unit.seikatsuKasan);
+                              return parts.length > 0 ? `(${parts.join(' + ')}) × 40 = ${actualValue}時間` : '0時間';
                             })(),
-                            kasan: `${unit.average.total.toFixed(1)}人 ÷ 12 × 40 = ${Math.ceil((unit.average.total / 12) * 40)}時間`
+                            kasan: `${unit.average.total.toFixed(1)}人 ÷ 12 × 40 = ${Math.ceil(unit.kasanTotal)}時間`
                           };
                           return (
                             <>
@@ -437,12 +437,12 @@ function SavedResultCard({ snapshot, average }: {
                             </Typography>
 
                             {/* 3行目: 計算式（averageがある場合のみ） */}
-                            {unit.average && snapshot.monthlyStaffHours && (() => {
+                            {unit.average && snapshot.monthlyStaffHours && unit.monthlyStaffHours && (() => {
                               const weekdays = snapshot.monthlyStaffHours.weekdaysInMonth;
                               return (
                                 <>
                                   <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem', mt: 0.5 }}>
-                                    {unit.average.total.toFixed(1)}人 ÷ 6 × 8 × {weekdays}日 = {Math.ceil((unit.average.total / 6) * 8 * weekdays)}時間
+                                    {unit.average.total.toFixed(1)}人 ÷ 6 × 8 × {weekdays}日 = {Math.ceil(unit.monthlyStaffHours.sewanin - unit.monthlyStaffHours.sewaninKasan)}時間
                                   </Typography>
                                   <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem', mt: 0.5 }}>
                                     {(() => {
@@ -451,12 +451,12 @@ function SavedResultCard({ snapshot, average }: {
                                       if (unit.average.byKubun['4'] > 0) parts.push(`区分4: ${unit.average.byKubun['4'].toFixed(1)}人 ÷ 6`);
                                       if (unit.average.byKubun['5'] > 0) parts.push(`区分5: ${unit.average.byKubun['5'].toFixed(1)}人 ÷ 4`);
                                       if (unit.average.byKubun['6'] > 0) parts.push(`区分6: ${unit.average.byKubun['6'].toFixed(1)}人 ÷ 2.5`);
-                                      const sum = (unit.average.byKubun['3'] / 9) + (unit.average.byKubun['4'] / 6) + (unit.average.byKubun['5'] / 4) + (unit.average.byKubun['6'] / 2.5);
-                                      return parts.length > 0 ? `(${parts.join(' + ')}) × 8 × ${weekdays}日 = ${Math.ceil(sum * 8 * weekdays)}時間` : '0時間';
+                                      const actualValue = Math.ceil(unit.monthlyStaffHours.seikatsu - unit.monthlyStaffHours.seikatsuKasan);
+                                      return parts.length > 0 ? `(${parts.join(' + ')}) × 8 × ${weekdays}日 = ${actualValue}時間` : '0時間';
                                     })()}
                                   </Typography>
                                   <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem', mt: 0.5 }}>
-                                    {unit.average.total.toFixed(1)}人 ÷ 12 × 8 × {weekdays}日 = {Math.ceil((unit.average.total / 12) * 8 * weekdays)}時間
+                                    {unit.average.total.toFixed(1)}人 ÷ 12 × 8 × {weekdays}日 = {Math.ceil(unit.monthlyStaffHours.kasanTotal)}時間
                                   </Typography>
                                 </>
                               );
