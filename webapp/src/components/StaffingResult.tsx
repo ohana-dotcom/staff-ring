@@ -359,13 +359,20 @@ export function StaffingResult({
                         <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: '1rem', color: 'text.primary' }}>
                           {displayUnitName}
                         </Typography>
-                        <Chip
-                          label={unit.patternLabel}
-                          size="small"
-                          color="info"
-                          variant="outlined"
-                          sx={{ fontSize: '0.7rem', height: 22, mt: 0.5 }}
-                        />
+                        <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }}>
+                          <Chip
+                            label={unit.patternLabel}
+                            size="small"
+                            color="info"
+                            variant="outlined"
+                            sx={{ fontSize: '0.7rem', height: 22 }}
+                          />
+                          {unit.periodDetails && unit.periodDetails.data.length > 0 && (
+                            <Typography variant="caption" color="text.secondary">
+                              （{unit.periodDetails.data[0].year}年{unit.periodDetails.data[0].month}月〜{unit.periodDetails.data[unit.periodDetails.data.length - 1].year}年{unit.periodDetails.data[unit.periodDetails.data.length - 1].month}月）
+                            </Typography>
+                          )}
+                        </Stack>
                       </Box>
 
                       {(unit.periodDetails || unit.fiscalYearData) && (
