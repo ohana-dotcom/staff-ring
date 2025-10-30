@@ -1583,7 +1583,7 @@ function AppContent() {
                       return (
                         <Box key={unit.key}>
                           {hasMultipleUnits && (
-                            <Box sx={{ mb: 1.5, ml: 2 }}>
+                            <Box sx={{ mb: 1.5, ml: 4 }}>
                               <Chip
                                 label={unitLabel}
                                 size="small"
@@ -1593,7 +1593,7 @@ function AppContent() {
                               />
                             </Box>
                           )}
-                          <Box sx={{ ml: hasMultipleUnits ? 4 : 0 }}>
+                          <Box sx={{ ml: hasMultipleUnits ? 6 : 0 }}>
                             <FacilityTable
                               title={unit.unitName || unit.facilityName}
                               meta={meta}
