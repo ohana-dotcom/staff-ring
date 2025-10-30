@@ -153,7 +153,7 @@ interface SavedUnitData {
 }
 
 // 保存結果カードコンポーネント
-function SavedResultCard({ snapshot }: {
+function SavedResultCard({ snapshot, average }: {
   snapshot: {
     ghName: string;
     sewaninTotal: number;
@@ -188,9 +188,28 @@ function SavedResultCard({ snapshot }: {
         seikatsuKasan: number;
       };
     }>;
-  }
+  };
+  average?: Average;
 }) {
   const [expanded, setExpanded] = useState(false);
+
+  // 計算式を生成
+  const formulas = average ? {
+    // 世話人: 平均利用人数 ÷ 6 × 40
+    sewanin: `${average.total.toFixed(1)}人 ÷ 6 × 40 = ${Math.ceil((average.total / 6) * 40)}時間`,
+    // 生活支援員: (区分3÷9 + 区分4÷6 + 区分5÷4 + 区分6÷2.5) × 40
+    seikatsu: (() => {
+      const parts = [];
+      if (average.byKubun['3'] > 0) parts.push(`区分3: ${average.byKubun['3'].toFixed(1)}人 ÷ 9`);
+      if (average.byKubun['4'] > 0) parts.push(`区分4: ${average.byKubun['4'].toFixed(1)}人 ÷ 6`);
+      if (average.byKubun['5'] > 0) parts.push(`区分5: ${average.byKubun['5'].toFixed(1)}人 ÷ 4`);
+      if (average.byKubun['6'] > 0) parts.push(`区分6: ${average.byKubun['6'].toFixed(1)}人 ÷ 2.5`);
+      const sum = (average.byKubun['3'] / 9) + (average.byKubun['4'] / 6) + (average.byKubun['5'] / 4) + (average.byKubun['6'] / 2.5);
+      return parts.length > 0 ? `(${parts.join(' + ')}) × 40 = ${Math.ceil(sum * 40)}時間` : '0時間';
+    })(),
+    // 加算: 平均利用人数 ÷ 12 × 40
+    kasan: `${average.total.toFixed(1)}人 ÷ 12 × 40 = ${Math.ceil((average.total / 12) * 40)}時間`
+  } : null;
 
   return (
     <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', overflow: 'hidden' }}>
@@ -249,6 +268,21 @@ function SavedResultCard({ snapshot }: {
             <Typography variant="body1" sx={{ fontWeight: 600 }}>
               {Math.ceil(snapshot.kasanTotal)}h
             </Typography>
+
+            {/* 3行目: 計算式（averageがある場合のみ） */}
+            {formulas && (
+              <>
+                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', mt: 0.5 }}>
+                  {formulas.sewanin}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', mt: 0.5 }}>
+                  {formulas.seikatsu}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', mt: 0.5 }}>
+                  {formulas.kasan}
+                </Typography>
+              </>
+            )}
           </Box>
         </Box>
 
@@ -277,6 +311,29 @@ function SavedResultCard({ snapshot }: {
               <Typography variant="body1" sx={{ fontWeight: 600 }}>
                 {Math.ceil(snapshot.monthlyStaffHours.kasanTotal)}h
               </Typography>
+
+              {/* 3行目: 計算式（averageがある場合のみ） */}
+              {formulas && average && (
+                <>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', mt: 0.5 }}>
+                    {average.total.toFixed(1)}人 ÷ 6 × 40 × {snapshot.monthlyStaffHours.weekdaysInMonth}日 = {Math.ceil((average.total / 6) * 40 * snapshot.monthlyStaffHours.weekdaysInMonth)}時間
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', mt: 0.5 }}>
+                    {(() => {
+                      const parts = [];
+                      if (average.byKubun['3'] > 0) parts.push(`区分3: ${average.byKubun['3'].toFixed(1)}人 ÷ 9`);
+                      if (average.byKubun['4'] > 0) parts.push(`区分4: ${average.byKubun['4'].toFixed(1)}人 ÷ 6`);
+                      if (average.byKubun['5'] > 0) parts.push(`区分5: ${average.byKubun['5'].toFixed(1)}人 ÷ 4`);
+                      if (average.byKubun['6'] > 0) parts.push(`区分6: ${average.byKubun['6'].toFixed(1)}人 ÷ 2.5`);
+                      const sum = (average.byKubun['3'] / 9) + (average.byKubun['4'] / 6) + (average.byKubun['5'] / 4) + (average.byKubun['6'] / 2.5);
+                      return parts.length > 0 ? `(${parts.join(' + ')}) × 40 × ${snapshot.monthlyStaffHours.weekdaysInMonth}日 = ${Math.ceil(sum * 40 * snapshot.monthlyStaffHours.weekdaysInMonth)}時間` : '0時間';
+                    })()}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', mt: 0.5 }}>
+                    {average.total.toFixed(1)}人 ÷ 12 × 40 × {snapshot.monthlyStaffHours.weekdaysInMonth}日 = {Math.ceil((average.total / 12) * 40 * snapshot.monthlyStaffHours.weekdaysInMonth)}時間
+                  </Typography>
+                </>
+              )}
             </Box>
           </Box>
         )}
@@ -1321,6 +1378,7 @@ function AppContent() {
               });
 
               const buildingSnapshots: typeof savedSnapshot = {};
+              const buildingAverages: Record<string, Average> = {};
 
               for (const [baseCode, { ghCodes, facility }] of buildingGroups.entries()) {
                 const allUnits: Array<{
@@ -1344,6 +1402,19 @@ function AppContent() {
                 let buildingSeikatsuTotal = 0;
                 let buildingKasanTotal = 0;
 
+                // 建物全体の平均を集約
+                const buildingAverage: Average = {
+                  byKubun: {
+                    '1以下': 0,
+                    '2': 0,
+                    '3': 0,
+                    '4': 0,
+                    '5': 0,
+                    '6': 0
+                  },
+                  total: 0
+                };
+
                 // 建物全体の月間配置時間を集約
                 let buildingMonthlyStaffHours: {
                   weekdaysInMonth: number;
@@ -1366,6 +1437,15 @@ function AppContent() {
                   buildingSewaninTotal += sewanin.total;
                   buildingSeikatsuTotal += seikatsu.total;
                   buildingKasanTotal += kasanTotal;
+
+                  // 平均データの集約
+                  if (result.average) {
+                    Object.keys(result.average.byKubun).forEach(kubun => {
+                      const k = kubun as keyof typeof buildingAverage.byKubun;
+                      buildingAverage.byKubun[k] += result.average!.byKubun[k] || 0;
+                    });
+                    buildingAverage.total += result.average.total || 0;
+                  }
 
                   // 月間配置時間の集約
                   if (result.monthlyStaffHours) {
@@ -1428,6 +1508,11 @@ function AppContent() {
                     monthlyStaffHours: buildingMonthlyStaffHours,
                     units: hasAdditional ? allUnits : undefined
                   };
+
+                  // 平均データが存在する場合は保存
+                  if (buildingAverage.total > 0) {
+                    buildingAverages[baseCode] = buildingAverage;
+                  }
                 }
               }
 
@@ -1436,7 +1521,11 @@ function AppContent() {
                   {Object.keys(buildingSnapshots).length > 0 ? (
                     <Stack spacing={2}>
                       {Object.entries(buildingSnapshots).map(([baseCode, snapshot]) => (
-                        <SavedResultCard key={baseCode} snapshot={snapshot} />
+                        <SavedResultCard
+                          key={baseCode}
+                          snapshot={snapshot}
+                          average={buildingAverages[baseCode]}
+                        />
                       ))}
                     </Stack>
                   ) : (
