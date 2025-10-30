@@ -1593,7 +1593,7 @@ function AppContent() {
                               />
                             </Box>
                           )}
-                          <Box sx={{ ml: hasMultipleUnits ? 6 : 0 }}>
+                          <Box>
                             <FacilityTable
                               title={unit.unitName || unit.facilityName}
                               meta={meta}
