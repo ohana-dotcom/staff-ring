@@ -319,20 +319,9 @@ export function StaffingResult({
 
                       {/* ユニット情報 */}
                       <Box sx={{ flex: 1 }}>
-                        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-                          <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>
-                            {unit.unitName}
-                          </Typography>
-
-                          {/* パターンラベル */}
-                          <Chip
-                            label={unit.patternLabel}
-                            size="small"
-                            color="info"
-                            variant="outlined"
-                            sx={{ fontSize: '0.7rem', height: 22 }}
-                          />
-                        </Stack>
+                        <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                          {unit.unitName}
+                        </Typography>
                       </Box>
                     </Stack>
                   </Box>
