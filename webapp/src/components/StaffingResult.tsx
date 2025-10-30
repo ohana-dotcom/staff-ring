@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type SyntheticEvent } from 'react';
 import {
   Paper,
   Typography,
@@ -11,7 +11,9 @@ import {
   Slider,
   Tooltip,
   Chip,
-  Collapse
+  Collapse,
+  Tabs,
+  Tab
 } from '@mui/material';
 import {
   OpenInNew as OpenInNewIcon,
@@ -24,6 +26,39 @@ import {
 } from '@mui/icons-material';
 import { alpha, useTheme } from '@mui/material/styles';
 import type { CalcResponse } from '../types/api';
+
+type TabKey = 'weekly' | 'monthly';
+
+const tabsSharedSx = {
+  '& .MuiTabs-flexContainer': {
+    gap: 1,
+    flexWrap: { xs: 'wrap', sm: 'nowrap' }
+  },
+  '& .MuiTabs-indicator': {
+    display: 'none'
+  },
+  '& .MuiTab-root': {
+    minHeight: 'auto',
+    px: 2.5,
+    py: 1,
+    borderRadius: '4px',
+    border: '1px solid',
+    borderColor: 'divider',
+    textTransform: 'none',
+    fontWeight: 600,
+    fontSize: '0.9rem',
+    alignSelf: 'flex-start'
+  },
+  '& .MuiTab-root.Mui-selected': {
+    bgcolor: 'primary.main',
+    color: 'primary.contrastText',
+    borderColor: 'primary.main',
+    boxShadow: '0 4px 12px rgba(25, 118, 210, 0.15)'
+  },
+  '& .MuiTab-root.Mui-disabled': {
+    opacity: 0.4
+  }
+} as const;
 
 export function StaffingResult({
   calcResponse,
@@ -41,6 +76,7 @@ export function StaffingResult({
   const [expanded, setExpanded] = useState(true);
   const [allocationExpanded, setAllocationExpanded] = useState(false);
   const [showDetailsMap, setShowDetailsMap] = useState<Record<number, boolean>>({});
+  const [activeTabMap, setActiveTabMap] = useState<Record<number, TabKey>>({});
 
   const { facility, targetMonth, unitResults, totalStaffHours } = calcResponse;
 
@@ -418,6 +454,116 @@ export function StaffingResult({
                           );
                         })}
                       </Box>
+                    </Box>
+
+                    <Divider />
+
+                    {/* 週間・月間配置時間タブ */}
+                    <Box>
+                      <Tabs
+                        value={activeTabMap[index] || 'weekly'}
+                        onChange={(_event: SyntheticEvent, newValue: string) => {
+                          setActiveTabMap(prev => ({ ...prev, [index]: newValue as TabKey }));
+                        }}
+                        variant="scrollable"
+                        allowScrollButtonsMobile
+                        sx={tabsSharedSx}
+                      >
+                        <Tab label="週間の配置時間" value="weekly" />
+                        <Tab label="月間の配置時間" value="monthly" disabled={!unit.monthlyStaffHours} />
+                      </Tabs>
+
+                      {/* 週間タブ */}
+                      {(activeTabMap[index] || 'weekly') === 'weekly' && (
+                        <Box sx={{ mt: 2 }}>
+                          <Box
+                            sx={{
+                              display: 'grid',
+                              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+                              gap: 2
+                            }}
+                          >
+                            <StatCard
+                              title="世話人"
+                              value={unit.staffHours.sewanin}
+                              unit="時間"
+                              color="success.main"
+                              breakdown={`平均利用人数 ${(Math.ceil(unit.average.total * 10) / 10).toFixed(1)}人 ÷ 6 × 40 = ${Math.ceil(unit.staffHours.sewanin)}時間`}
+                            />
+                            <StatCard
+                              title="生活支援員"
+                              value={unit.staffHours.seikatsu}
+                              unit="時間"
+                              color="info.main"
+                              breakdown={(() => {
+                                const k3 = (Math.ceil((unit.average.byKubun['3'] || 0) * 10) / 10).toFixed(1);
+                                const k4 = (Math.ceil((unit.average.byKubun['4'] || 0) * 10) / 10).toFixed(1);
+                                const k5 = (Math.ceil((unit.average.byKubun['5'] || 0) * 10) / 10).toFixed(1);
+                                const k6 = (Math.ceil((unit.average.byKubun['6'] || 0) * 10) / 10).toFixed(1);
+                                return `(区分3: ${k3}人 ÷ 9 + 区分4: ${k4}人 ÷ 6 + 区分5: ${k5}人 ÷ 4 + 区分6: ${k6}人 ÷ 2.5) × 40 = ${Math.ceil(unit.staffHours.seikatsu)}時間`;
+                              })()}
+                            />
+                            <StatCard
+                              title="人員配置体制加算"
+                              value={unit.staffHours.kasanTotal}
+                              unit="時間"
+                              color="warning.main"
+                              breakdown={`平均利用人数 ${(Math.ceil(unit.average.total * 10) / 10).toFixed(1)}人 ÷ 12 × 40 = ${Math.ceil(unit.staffHours.kasanTotal)}時間`}
+                            />
+                          </Box>
+                        </Box>
+                      )}
+
+                      {/* 月間タブ */}
+                      {(activeTabMap[index] || 'weekly') === 'monthly' && unit.monthlyStaffHours && (
+                        <Box sx={{ mt: 2 }}>
+                          <Stack spacing={2}>
+                            <Typography variant="body2" color="text.secondary">
+                              平日 {unit.monthlyStaffHours.weekdaysInMonth} 日 × 8 時間 = {Math.ceil(unit.monthlyStaffHours.totalMonthlyHours)} 時間
+                            </Typography>
+                            <Box
+                              sx={{
+                                display: 'grid',
+                                gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+                                gap: 2
+                              }}
+                            >
+                              <StatCard
+                                title="世話人"
+                                value={unit.monthlyStaffHours.sewanin}
+                                unit="時間"
+                                color="success.main"
+                                isMonthlyTime
+                                kasanValue={unit.monthlyStaffHours.sewaninKasan}
+                                breakdown={`平均利用人数 ${(Math.ceil(unit.average.total * 10) / 10).toFixed(1)}人 ÷ 6 × 月の日数 ${unit.monthlyStaffHours.weekdaysInMonth} 日 × 8 時間 = ${Math.ceil(unit.monthlyStaffHours.sewanin)}時間`}
+                              />
+                              <StatCard
+                                title="生活支援員"
+                                value={unit.monthlyStaffHours.seikatsu}
+                                unit="時間"
+                                color="info.main"
+                                isMonthlyTime
+                                kasanValue={unit.monthlyStaffHours.seikatsuKasan}
+                                breakdown={(() => {
+                                  const k3 = (Math.ceil((unit.average.byKubun['3'] || 0) * 10) / 10).toFixed(1);
+                                  const k4 = (Math.ceil((unit.average.byKubun['4'] || 0) * 10) / 10).toFixed(1);
+                                  const k5 = (Math.ceil((unit.average.byKubun['5'] || 0) * 10) / 10).toFixed(1);
+                                  const k6 = (Math.ceil((unit.average.byKubun['6'] || 0) * 10) / 10).toFixed(1);
+                                  return `(区分3: ${k3}人 ÷ 9 + 区分4: ${k4}人 ÷ 6 + 区分5: ${k5}人 ÷ 4 + 区分6: ${k6}人 ÷ 2.5) × 月の日数 ${unit.monthlyStaffHours.weekdaysInMonth} 日 × 8 時間 = ${Math.ceil(unit.monthlyStaffHours.seikatsu)}時間`;
+                                })()}
+                              />
+                              <StatCard
+                                title="人員配置体制加算"
+                                value={unit.monthlyStaffHours.kasanTotal}
+                                unit="時間"
+                                color="warning.main"
+                                isMonthlyTime
+                                breakdown={`平均利用人数 ${(Math.ceil(unit.average.total * 10) / 10).toFixed(1)}人 ÷ 12 × 月の日数 ${unit.monthlyStaffHours.weekdaysInMonth} 日 × 8 時間 = ${Math.ceil(unit.monthlyStaffHours.kasanTotal)}時間`}
+                              />
+                            </Box>
+                          </Stack>
+                        </Box>
+                      )}
                     </Box>
                   </Stack>
 
