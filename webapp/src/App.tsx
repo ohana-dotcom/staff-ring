@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   ThemeProvider,
@@ -46,53 +46,88 @@ const theme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: '#1976d2', // Google Blueに近い色
+      main: '#1976d2',
+      light: '#42a5f5',
+      dark: '#1565c0',
     },
     secondary: {
       main: '#dc004e',
     },
+    success: {
+      main: '#2e7d32',
+    },
+    info: {
+      main: '#0288d1',
+    },
+    warning: {
+      main: '#f57c00',
+    },
     background: {
-      default: '#f5f5f5',
+      default: '#fafafa',
       paper: '#ffffff',
     },
+    divider: 'rgba(0, 0, 0, 0.12)',
   },
   typography: {
     fontFamily: [
+      'Roboto',
+      '"Noto Sans JP"',
       '-apple-system',
       'BlinkMacSystemFont',
       '"Segoe UI"',
-      'Roboto',
       '"Helvetica Neue"',
       'Arial',
       'sans-serif',
     ].join(','),
+    h6: {
+      fontWeight: 600,
+    },
+    subtitle1: {
+      fontWeight: 600,
+    },
+    subtitle2: {
+      fontWeight: 600,
+    },
+    button: {
+      fontWeight: 600,
+    },
+  },
+  shape: {
+    borderRadius: 4,
   },
   components: {
     MuiButton: {
       styleOverrides: {
         root: {
           textTransform: 'none',
-          borderRadius: 8,
+          borderRadius: 4,
         },
       },
     },
     MuiPaper: {
       styleOverrides: {
         root: {
-          borderRadius: 12,
+          borderRadius: 4,
         },
       },
     },
-    MuiAppBar: {
+    MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 0,
+          borderRadius: 4,
+        },
+      },
+    },
+    MuiChip: {
+      styleOverrides: {
+        root: {
+          borderRadius: 4,
+          fontWeight: 600,
         },
       },
     },
   },
 });
-
 interface TableRow {
   room: number | string;
   name: string;
@@ -954,7 +989,7 @@ function AppContent() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', bgcolor: 'background.default' }}>
       {/* ヘッダー */}
-      <AppBar position="sticky" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+      <AppBar position="sticky" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider', borderRadius: 0 }}>
         <Toolbar>
           <GroupsIcon sx={{ mr: 2 }} />
           <Box sx={{ flexGrow: 1 }}>
@@ -1103,18 +1138,13 @@ function AppContent() {
                         return (
                           <Box key={ghCode}>
                             {hasMultipleResults && (
-                              <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, ml: 2 }}>
-                                <Box sx={{ width: 20, height: 20, mr: 1 }}>
-                                  <Typography variant="caption" sx={{ fontFamily: 'monospace', fontSize: '1rem' }}>
-                                    {resultIndex === groupResults.length - 1 ? '└' : '├'}
-                                  </Typography>
-                                </Box>
+                              <Box sx={{ mb: 1.5, ml: 2 }}>
                                 <Chip
                                   label={unitLabel}
                                   size="small"
                                   color={additionalNumber > 0 ? 'secondary' : 'primary'}
-                                  variant="outlined"
-                                  sx={{ fontWeight: 600 }}
+                                  variant="filled"
+                                  sx={{ fontWeight: 600, fontSize: '0.75rem' }}
                                 />
                               </Box>
                             )}
@@ -1506,18 +1536,13 @@ function AppContent() {
                       return (
                         <Box key={unit.key}>
                           {hasMultipleUnits && (
-                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, ml: 2 }}>
-                              <Box sx={{ width: 20, height: 20, mr: 1 }}>
-                                <Typography variant="caption" sx={{ fontFamily: 'monospace', fontSize: '1rem' }}>
-                                  {unitIndex === allUnits.length - 1 ? '└' : '├'}
-                                </Typography>
-                              </Box>
+                            <Box sx={{ mb: 1.5, ml: 2 }}>
                               <Chip
                                 label={unitLabel}
                                 size="small"
                                 color={unit.isAdditional || unit.additionalNumber > 0 ? 'secondary' : 'primary'}
-                                variant="outlined"
-                                sx={{ fontWeight: 600 }}
+                                variant="filled"
+                                sx={{ fontWeight: 600, fontSize: '0.75rem' }}
                               />
                             </Box>
                           )}
@@ -1638,3 +1663,4 @@ export default function App() {
     </QueryClientProvider>
   );
 }
+
