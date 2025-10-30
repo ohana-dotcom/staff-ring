@@ -80,8 +80,13 @@ export function StaffingResult({
 
   const { facility, targetMonth, unitResults, totalStaffHours } = calcResponse;
 
+  // ユニットを本館優先でソート（additionalNumber昇順）
+  const sortedUnitResults = useMemo(() => {
+    return [...unitResults].sort((a, b) => a.additionalNumber - b.additionalNumber);
+  }, [unitResults]);
+
   // 最初のユニットからユニット情報を取得（通常1ユニットのみ）
-  const firstUnit = unitResults[0];
+  const firstUnit = sortedUnitResults[0];
   const unitLabel = firstUnit?.additionalNumber > 0
     ? `追加${firstUnit.additionalNumber}`
     : firstUnit?.additionalNumber === 0
@@ -244,9 +249,9 @@ export function StaffingResult({
               <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2, color: 'text.secondary' }}>
                 ユニット別 計算内訳
               </Typography>
-              {unitResults.map((unit, index) => {
+              {sortedUnitResults.map((unit, index) => {
                 const isMainUnit = unit.additionalNumber === 0;
-                const isLastUnit = index === unitResults.length - 1;
+                const isLastUnit = index === sortedUnitResults.length - 1;
 
                 return (
                   <Box key={`tree-${index}`} sx={{ position: 'relative' }}>
@@ -337,7 +342,7 @@ export function StaffingResult({
             </Box>
 
             {/* ユニット別の計算データと利用者平均 */}
-            {unitResults.map((unit, index) => {
+            {sortedUnitResults.map((unit, index) => {
               const hasAdditionalNotation = /（追加\d+）|\(追加\d+\)/.test(unit.unitName);
               const displayUnitName =
                 !hasAdditionalNotation && unit.additionalNumber > 0 ? `${unit.unitName}（追加${unit.additionalNumber}）` : unit.unitName;
@@ -673,7 +678,7 @@ export function StaffingResult({
                     </Box>
                   </Stack>
 
-                  {index < unitResults.length - 1 && <Divider sx={{ my: 3 }} />}
+                  {index < sortedUnitResults.length - 1 && <Divider sx={{ my: 3 }} />}
                 </Box>
               );
             })}
