@@ -1,5 +1,5 @@
 
-import { useMemo, useState, type SyntheticEvent, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Paper,
   Typography,
@@ -11,9 +11,7 @@ import {
   Slider,
   Tooltip,
   Chip,
-  Collapse,
-  Tabs,
-  Tab
+  Collapse
 } from '@mui/material';
 import {
   OpenInNew as OpenInNewIcon,
@@ -25,58 +23,8 @@ import {
   Tune as TuneIcon
 } from '@mui/icons-material';
 import { alpha, useTheme } from '@mui/material/styles';
-import type { CalcResponse, UnitResult } from '../types/api';
+import type { CalcResponse } from '../types/api';
 
-type TabKey = 'weekly' | 'monthly';
-
-const tabsSharedSx = {
-  '& .MuiTabs-flexContainer': {
-    gap: 1,
-    flexWrap: { xs: 'wrap', sm: 'nowrap' }
-  },
-  '& .MuiTabs-indicator': {
-    display: 'none'
-  },
-  '& .MuiTab-root': {
-    minHeight: 'auto',
-    px: 2.5,
-    py: 1,
-    borderRadius: '4px',
-    border: '1px solid',
-    borderColor: 'divider',
-    textTransform: 'none',
-    fontWeight: 600,
-    fontSize: '0.9rem',
-    alignSelf: 'flex-start'
-  },
-  '& .MuiTab-root.Mui-selected': {
-    bgcolor: 'primary.main',
-    color: 'primary.contrastText',
-    borderColor: 'primary.main',
-    boxShadow: '0 4px 12px rgba(25, 118, 210, 0.15)'
-  },
-  '& .MuiTab-root.Mui-disabled': {
-    opacity: 0.4
-  }
-} as const;
-
-interface TabPanelProps {
-  current: TabKey;
-  value: TabKey;
-  children: ReactNode;
-}
-
-function TabPanel({ current, value, children }: TabPanelProps) {
-  if (current !== value) {
-    return null;
-  }
-
-  return (
-    <Box sx={{ mt: 2 }}>
-      {children}
-    </Box>
-  );
-}
 export function StaffingResult({
   calcResponse,
   spreadsheetUrl,
@@ -91,12 +39,10 @@ export function StaffingResult({
   onSewaninAllocationChange: (value: number) => void;
 }) {
   const [expanded, setExpanded] = useState(true);
-  const [activeTotalTab, setActiveTotalTab] = useState<TabKey>('weekly');
   const [allocationExpanded, setAllocationExpanded] = useState(false);
   const [showDetailsMap, setShowDetailsMap] = useState<Record<number, boolean>>({});
 
   const { facility, targetMonth, unitResults, totalStaffHours } = calcResponse;
-  const hasMonthlyTotals = Boolean(totalStaffHours.monthlyStaffHours);
 
   // 最初のユニットからユニット情報を取得（通常1ユニットのみ）
   const firstUnit = unitResults[0];
@@ -116,10 +62,6 @@ export function StaffingResult({
       seikatsu: seikatsuHours
     };
   }, [totalStaffHours.kasanTotal, sewaninAllocation]);
-
-  const handleTotalTabChange = (_event: SyntheticEvent, newValue: string) => {
-    setActiveTotalTab(newValue as TabKey);
-  };
 
   return (
     <Paper
@@ -486,187 +428,110 @@ export function StaffingResult({
 
             <Divider />
 
-            <Box>
-              <Tabs
-                value={activeTotalTab}
-                onChange={handleTotalTabChange}
-                variant="scrollable"
-                allowScrollButtonsMobile
-                sx={tabsSharedSx}
+            {/* 加算配分の調整 */}
+            {totalStaffHours.kasanTotal > 0 && (
+              <Box
+                sx={{
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  borderRadius: 2,
+                  bgcolor: 'background.paper',
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
+                  overflow: 'hidden'
+                }}
               >
-                <Tab label="週間の配置時間" value="weekly" />
-                <Tab label="月間の配置時間" value="monthly" disabled={!hasMonthlyTotals} />
-              </Tabs>
-
-              <TabPanel current={activeTotalTab} value="weekly">
-                <Stack spacing={2.5}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'text.primary' }}>
-                    施設全体の週間配置時間
-                  </Typography>
-
-                  <Box
-                    sx={{
-                      display: 'grid',
-                      gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
-                      gap: 2
-                    }}
-                  >
-                    <StatCard title="世話人" value={totalStaffHours.sewanin} unit="時間" color="success.main" />
-                    <StatCard title="生活支援員" value={totalStaffHours.seikatsu} unit="時間" color="info.main" />
-                    <StatCard title="人員配置体制加算" value={totalStaffHours.kasanTotal} unit="時間" color="warning.main" />
-                  </Box>
-
-                  {totalStaffHours.kasanTotal > 0 && (
-                    <Box
+                <Stack
+                  onClick={() => setAllocationExpanded(!allocationExpanded)}
+                  direction={{ xs: 'column', md: 'row' }}
+                  justifyContent="space-between"
+                  spacing={1}
+                  alignItems={{ xs: 'flex-start', md: 'center' }}
+                  sx={{
+                    p: { xs: 2, sm: 2.5 },
+                    cursor: 'pointer',
+                    transition: 'background-color 200ms ease',
+                    '&:hover': {
+                      bgcolor: 'grey.50'
+                    }
+                  }}
+                >
+                  <Stack direction="row" alignItems="center" spacing={1}>
+                    <TuneIcon sx={{ fontSize: '1.2rem', color: 'primary.main' }} />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>
+                      加算配分の調整
+                    </Typography>
+                    <Tooltip title="スライダーで世話人と生活支援員への配分比率を調整できます">
+                      <InfoIcon sx={{ fontSize: '1rem', color: 'text.secondary' }} />
+                    </Tooltip>
+                    <ExpandMoreIcon
                       sx={{
-                        border: '1px solid',
-                        borderColor: 'divider',
-                        borderRadius: 2,
-                        bgcolor: 'background.paper',
-                        boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
-                        overflow: 'hidden'
+                        transform: allocationExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.3s',
+                        color: 'text.secondary',
+                        ml: 'auto'
                       }}
-                    >
-                      <Stack
-                        onClick={() => setAllocationExpanded(!allocationExpanded)}
-                        direction={{ xs: 'column', md: 'row' }}
-                        justifyContent="space-between"
-                        spacing={1}
-                        alignItems={{ xs: 'flex-start', md: 'center' }}
-                        sx={{
-                          p: { xs: 2, sm: 2.5 },
-                          cursor: 'pointer',
-                          transition: 'background-color 200ms ease',
-                          '&:hover': {
-                            bgcolor: 'grey.50'
-                          }
-                        }}
-                      >
-                        <Stack direction="row" alignItems="center" spacing={1}>
-                          <TuneIcon sx={{ fontSize: '1.2rem', color: 'primary.main' }} />
-                          <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>
-                            加算配分の調整
-                          </Typography>
-                          <Tooltip title="スライダーで世話人と生活支援員への配分比率を調整できます">
-                            <InfoIcon sx={{ fontSize: '1rem', color: 'text.secondary' }} />
-                          </Tooltip>
-                          <ExpandMoreIcon
-                            sx={{
-                              transform: allocationExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                              transition: 'transform 0.3s',
-                              color: 'text.secondary',
-                              ml: 'auto'
-                            }}
-                          />
-                        </Stack>
-                        <Typography variant="body2" color="text.secondary">
-                          合計 {Math.ceil(totalStaffHours.kasanTotal)} 時間
+                    />
+                  </Stack>
+                  <Typography variant="body2" color="text.secondary">
+                    合計 {Math.ceil(totalStaffHours.kasanTotal)} 時間
+                  </Typography>
+                </Stack>
+
+                <Collapse in={allocationExpanded}>
+                  <Box sx={{ px: { xs: 2, sm: 2.5 }, pb: { xs: 2, sm: 2.5 } }}>
+                    <Box sx={{ mt: 2 }}>
+                      <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                          世話人 {sewaninAllocation}%
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                          生活支援員 {100 - sewaninAllocation}%
                         </Typography>
                       </Stack>
-
-                      <Collapse in={allocationExpanded}>
-                        <Box sx={{ px: { xs: 2, sm: 2.5 }, pb: { xs: 2, sm: 2.5 } }}>
-                          <Box sx={{ mt: 2 }}>
-                            <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
-                              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                                世話人 {sewaninAllocation}%
-                              </Typography>
-                              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                                生活支援員 {100 - sewaninAllocation}%
-                              </Typography>
-                            </Stack>
-                            <Slider
-                              value={100 - sewaninAllocation}
-                              onChange={(_, value) => onSewaninAllocationChange(100 - (value as number))}
-                              min={0}
-                              max={100}
-                              step={5}
-                              marks={[{ value: 50, label: '50%' }]}
-                              valueLabelDisplay="auto"
-                              valueLabelFormat={(value) => `世話人 ${100 - value}%`}
-                              sx={{
-                                '& .MuiSlider-markLabel': { fontSize: '0.7rem' },
-                                '& .MuiSlider-thumb': {
-                                  width: 16,
-                                  height: 16
-                                }
-                              }}
-                            />
-                          </Box>
-
-                          <Box
-                            sx={{
-                              display: 'grid',
-                              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-                              gap: 2,
-                              mt: 2
-                            }}
-                          >
-                            <AllocationResult
-                              label="世話人へ配分"
-                              value={customAllocation.sewanin}
-                              percentage={sewaninAllocation}
-                              tone="success"
-                            />
-                            <AllocationResult
-                              label="生活支援員へ配分"
-                              value={customAllocation.seikatsu}
-                              percentage={100 - sewaninAllocation}
-                              tone="info"
-                            />
-                          </Box>
-                        </Box>
-                      </Collapse>
+                      <Slider
+                        value={100 - sewaninAllocation}
+                        onChange={(_, value) => onSewaninAllocationChange(100 - (value as number))}
+                        min={0}
+                        max={100}
+                        step={5}
+                        marks={[{ value: 50, label: '50%' }]}
+                        valueLabelDisplay="auto"
+                        valueLabelFormat={(value) => `世話人 ${100 - value}%`}
+                        sx={{
+                          '& .MuiSlider-markLabel': { fontSize: '0.7rem' },
+                          '& .MuiSlider-thumb': {
+                            width: 16,
+                            height: 16
+                          }
+                        }}
+                      />
                     </Box>
-                  )}
-                </Stack>
-              </TabPanel>
-              <TabPanel current={activeTotalTab} value="monthly">
-                {hasMonthlyTotals && totalStaffHours.monthlyStaffHours && (
-                  <Stack spacing={2.5}>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'text.primary' }}>
-                      施設全体の月間配置時間
-                    </Typography>
-
-                    <Typography variant="body2" color="text.secondary">
-                      平日 {totalStaffHours.monthlyStaffHours.weekdaysInMonth} 日 × 8 時間 = {Math.ceil(totalStaffHours.monthlyStaffHours.totalMonthlyHours)} 時間
-                    </Typography>
 
                     <Box
                       sx={{
                         display: 'grid',
-                        gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
-                        gap: 2
+                        gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+                        gap: 2,
+                        mt: 2
                       }}
                     >
-                      <StatCard
-                        title="世話人"
-                        value={totalStaffHours.monthlyStaffHours.sewanin}
-                        unit="時間"
-                        color="success.main"
-                        isMonthlyTime
-                        kasanValue={totalStaffHours.monthlyStaffHours.sewaninKasan}
+                      <AllocationResult
+                        label="世話人へ配分"
+                        value={customAllocation.sewanin}
+                        percentage={sewaninAllocation}
+                        tone="success"
                       />
-                      <StatCard
-                        title="生活支援員"
-                        value={totalStaffHours.monthlyStaffHours.seikatsu}
-                        unit="時間"
-                        color="info.main"
-                        isMonthlyTime
-                        kasanValue={totalStaffHours.monthlyStaffHours.seikatsuKasan}
-                      />
-                      <StatCard
-                        title="人員配置体制加算"
-                        value={totalStaffHours.monthlyStaffHours.kasanTotal}
-                        unit="時間"
-                        color="warning.main"
-                        isMonthlyTime
+                      <AllocationResult
+                        label="生活支援員へ配分"
+                        value={customAllocation.seikatsu}
+                        percentage={100 - sewaninAllocation}
+                        tone="info"
                       />
                     </Box>
-                  </Stack>
-                )}
-              </TabPanel>
-            </Box>
+                  </Box>
+                </Collapse>
+              </Box>
+            )}
           </Stack>
         </Box>
       </Collapse>
