@@ -95,9 +95,9 @@ export function StaffingResult({
   const chipColor = firstUnit?.additionalNumber > 0 ? 'secondary' : 'primary';
 
   const customAllocation = useMemo(() => {
-    const kasanTotal = totalStaffHours.kasanTotal || 0;
-    const sewaninHours = Number((kasanTotal * sewaninAllocation / 100).toFixed(2));
-    const seikatsuHours = Number((kasanTotal - sewaninHours).toFixed(2));
+    const kasanTotal = Math.ceil(totalStaffHours.kasanTotal || 0);
+    const sewaninHours = Math.ceil(kasanTotal * sewaninAllocation / 100);
+    const seikatsuHours = Math.ceil(kasanTotal - sewaninHours);
     return {
       sewanin: sewaninHours,
       seikatsu: seikatsuHours
