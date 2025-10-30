@@ -4,8 +4,6 @@ import {
   Paper,
   Typography,
   Box,
-  Card,
-  CardContent,
   Divider,
   Button,
   Alert,
@@ -22,7 +20,6 @@ import {
   Info as InfoIcon,
   Apartment as ApartmentIcon,
   People as PeopleIcon,
-  AccessTime as AccessTimeIcon,
   Schedule as ScheduleIcon,
   ExpandMore as ExpandMoreIcon,
   Tune as TuneIcon
@@ -95,8 +92,8 @@ export function StaffingResult({
 }) {
   const [expanded, setExpanded] = useState(true);
   const [activeTotalTab, setActiveTotalTab] = useState<TabKey>('weekly');
-  const [unitBreakdownExpanded, setUnitBreakdownExpanded] = useState(false);
   const [allocationExpanded, setAllocationExpanded] = useState(false);
+  const [showDetailsMap, setShowDetailsMap] = useState<Record<number, boolean>>({});
 
   const { facility, targetMonth, unitResults, totalStaffHours } = calcResponse;
   const hasMonthlyTotals = Boolean(totalStaffHours.monthlyStaffHours);
@@ -119,23 +116,6 @@ export function StaffingResult({
       seikatsu: seikatsuHours
     };
   }, [totalStaffHours.kasanTotal, sewaninAllocation]);
-
-  const groupedUnits = useMemo(() => {
-    const map = new Map<string, UnitResult[]>();
-
-    unitResults.forEach((unit) => {
-      const baseName = getBaseUnitName(unit.unitName);
-      if (!map.has(baseName)) {
-        map.set(baseName, []);
-      }
-      map.get(baseName)!.push(unit);
-    });
-
-    return Array.from(map.entries()).map(([baseName, units]) => ({
-      baseName,
-      units
-    }));
-  }, [unitResults]);
 
   const handleTotalTabChange = (_event: SyntheticEvent, newValue: string) => {
     setActiveTotalTab(newValue as TabKey);
@@ -272,6 +252,240 @@ export function StaffingResult({
       <Collapse in={expanded} timeout="auto" unmountOnExit>
         <Box sx={{ p: { xs: 2, sm: 3 }, bgcolor: 'background.default' }}>
           <Stack spacing={3}>
+            {/* ユニット別の計算データと利用者平均 */}
+            {unitResults.map((unit, index) => {
+              const hasAdditionalNotation = /（追加\d+）|\(追加\d+\)/.test(unit.unitName);
+              const displayUnitName =
+                !hasAdditionalNotation && unit.additionalNumber > 0 ? `${unit.unitName}（追加${unit.additionalNumber}）` : unit.unitName;
+
+              return (
+                <Box key={`unit-detail-${index}`}>
+                  <Stack spacing={2.5}>
+                    <Stack
+                      direction={{ xs: 'column', sm: 'row' }}
+                      justifyContent="space-between"
+                      alignItems={{ xs: 'flex-start', sm: 'center' }}
+                      spacing={1.5}
+                    >
+                      <Box>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: '1rem', color: 'text.primary' }}>
+                          {displayUnitName}
+                        </Typography>
+                        <Chip
+                          label={unit.patternLabel}
+                          size="small"
+                          color="info"
+                          variant="outlined"
+                          sx={{ fontSize: '0.7rem', height: 22, mt: 0.5 }}
+                        />
+                      </Box>
+
+                      {(unit.periodDetails || unit.fiscalYearData) && (
+                        <Button
+                          size="small"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShowDetailsMap(prev => ({
+                              ...prev,
+                              [index]: !prev[index]
+                            }));
+                          }}
+                          variant="outlined"
+                          sx={{ fontSize: '0.8rem', px: 2, borderRadius: '999px' }}
+                        >
+                          {showDetailsMap[index] ? '詳細を閉じる' : '計算データを表示'}
+                        </Button>
+                      )}
+                    </Stack>
+
+                    {/* 計算データの表示 */}
+                    {showDetailsMap[index] && unit.periodDetails && (
+                      <Alert severity="info">
+                        <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
+                          過去{unit.periodDetails.months.length}ヶ月の利用データ
+                        </Typography>
+                        <Stack spacing={1} sx={{ maxHeight: 280, overflow: 'auto' }}>
+                          {unit.periodDetails.data.map((monthData, idx) => (
+                            <Box
+                              key={`${monthData.year}-${monthData.month}-${idx}`}
+                              sx={{
+                                border: '1px solid',
+                                borderColor: 'divider',
+                                borderRadius: 1.5,
+                                bgcolor: 'background.paper',
+                                p: 1.5
+                              }}
+                            >
+                              <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                                {monthData.year}年{monthData.month}月 / {monthData.days}日
+                              </Typography>
+                              <Box
+                                sx={{
+                                  display: 'grid',
+                                  gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))',
+                                  gap: 1,
+                                  mt: 1
+                                }}
+                              >
+                                {Object.entries(monthData.byKubun).map(([kubun, days]) => (
+                                  <Typography key={kubun} variant="caption" color="text.secondary">
+                                    区分{kubun}: {days}日
+                                  </Typography>
+                                ))}
+                                <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                                  合計 {monthData.total}日
+                                </Typography>
+                              </Box>
+                            </Box>
+                          ))}
+                        </Stack>
+                      </Alert>
+                    )}
+
+                    {showDetailsMap[index] && unit.fiscalYearData && (
+                      <Alert severity="info">
+                        <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
+                          前年度確定値（{unit.fiscalYearData.fiscalYear}年度）
+                        </Typography>
+                        <Box sx={{ p: 1.5, borderRadius: 1.5, bgcolor: 'background.paper' }}>
+                          <Typography variant="caption" sx={{ fontWeight: 600, display: 'block', mb: 1 }}>
+                            確定平均利用人数: {unit.fiscalYearData.confirmedAverage ? (Math.ceil(unit.fiscalYearData.confirmedAverage * 10) / 10).toFixed(1) : '―'}人
+                          </Typography>
+                          <Divider sx={{ my: 1 }} />
+                          <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
+                            区分別 確定平均
+                          </Typography>
+                          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1 }}>
+                            {unit.fiscalYearData.confirmedAverageByKubun
+                              ? Object.entries(unit.fiscalYearData.confirmedAverageByKubun).map(([kubun, avg]) => {
+                                  const avgNum = typeof avg === 'number' ? avg : Number(avg || 0);
+                                  const rounded = Math.ceil(avgNum * 10) / 10;
+                                  return (
+                                    <Typography key={kubun} variant="caption">
+                                      区分{kubun}: {rounded.toFixed(1)}
+                                    </Typography>
+                                  );
+                                })
+                              : (
+                                <Typography variant="caption" color="text.secondary">
+                                  区分別データなし
+                                </Typography>
+                              )}
+                          </Box>
+                        </Box>
+                      </Alert>
+                    )}
+
+                    {/* 利用者平均（区分別） */}
+                    <Box
+                      sx={{
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        borderRadius: 2,
+                        bgcolor: 'background.paper',
+                        boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
+                        p: { xs: 2, sm: 2.5 }
+                      }}
+                    >
+                      <Stack
+                        direction={{ xs: 'column', sm: 'row' }}
+                        justifyContent="space-between"
+                        spacing={2}
+                        alignItems={{ xs: 'flex-start', sm: 'center' }}
+                      >
+                        <Stack direction="row" spacing={1} alignItems="center">
+                          <PeopleIcon sx={{ fontSize: '1.1rem', color: 'primary.main' }} />
+                          <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                            利用者平均（区分別）
+                          </Typography>
+                        </Stack>
+                        <Box
+                          sx={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 1,
+                            bgcolor: 'primary.main',
+                            color: 'primary.contrastText',
+                            px: 2,
+                            py: 0.75,
+                            borderRadius: 1,
+                            fontWeight: 500,
+                            boxShadow: '0 2px 4px rgba(25, 118, 210, 0.2)'
+                          }}
+                        >
+                          <Typography variant="caption" sx={{ opacity: 0.9 }}>
+                            合計
+                          </Typography>
+                          <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                            {(Math.ceil(unit.average.total * 10) / 10).toFixed(1)}人
+                          </Typography>
+                        </Box>
+                      </Stack>
+
+                      <Box
+                        sx={{
+                          mt: 2,
+                          display: 'grid',
+                          gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(6, 1fr)' },
+                          gap: 1.5
+                        }}
+                      >
+                        {(['1以下', '2', '3', '4', '5', '6'] as const).map((kubun) => {
+                          const avg = unit.average.byKubun[kubun] || 0;
+                          const rounded = Math.ceil(avg * 10) / 10;
+                          const hasValue = rounded > 0;
+
+                          return (
+                            <Box
+                              key={kubun}
+                              sx={{
+                                border: '1px solid',
+                                borderColor: hasValue ? '#90caf9' : 'transparent',
+                                borderRadius: 1,
+                                bgcolor: hasValue ? '#e3f2fd' : 'rgba(0, 0, 0, 0.04)',
+                                textAlign: 'center',
+                                py: 1.25,
+                                px: 1,
+                                transition: 'all 150ms ease'
+                              }}
+                            >
+                              <Typography
+                                variant="caption"
+                                sx={{
+                                  color: hasValue ? 'primary.main' : 'rgba(0, 0, 0, 0.38)',
+                                  fontWeight: 500,
+                                  textTransform: 'uppercase',
+                                  letterSpacing: '0.08em',
+                                  fontSize: '0.6875rem'
+                                }}
+                              >
+                                区分{kubun}
+                              </Typography>
+                              <Typography
+                                variant="body1"
+                                sx={{
+                                  fontWeight: 600,
+                                  mt: 0.5,
+                                  color: hasValue ? 'primary.main' : 'rgba(0, 0, 0, 0.38)',
+                                  fontSize: hasValue ? '1.25rem' : '1rem'
+                                }}
+                              >
+                                {rounded.toFixed(1)}
+                              </Typography>
+                            </Box>
+                          );
+                        })}
+                      </Box>
+                    </Box>
+                  </Stack>
+
+                  {index < unitResults.length - 1 && <Divider sx={{ my: 3 }} />}
+                </Box>
+              );
+            })}
+
+            <Divider />
+
             <Box>
               <Tabs
                 value={activeTotalTab}
@@ -453,485 +667,13 @@ export function StaffingResult({
                 )}
               </TabPanel>
             </Box>
-            <Box>
-              <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
-                <Box
-                  onClick={() => setUnitBreakdownExpanded(!unitBreakdownExpanded)}
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 1,
-                    fontSize: '1rem',
-                    fontWeight: 600,
-                    color: 'text.primary',
-                    px: 2,
-                    py: 1,
-                    bgcolor: 'background.paper',
-                    borderRadius: 2,
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                    cursor: 'pointer',
-                    transition: 'background-color 200ms ease',
-                    '&:hover': {
-                      bgcolor: 'grey.50'
-                    }
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <ApartmentIcon sx={{ fontSize: '1.2rem', color: 'primary.main' }} />
-                    ユニット別 計算内訳
-                  </Box>
-                  <ExpandMoreIcon
-                    sx={{
-                      transform: unitBreakdownExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                      transition: 'transform 0.3s',
-                      color: 'text.secondary'
-                    }}
-                  />
-                </Box>
-              </Stack>
-
-              <Collapse in={unitBreakdownExpanded}>
-                <Stack spacing={2.5}>
-                  {groupedUnits.map(({ baseName, units }, index) => {
-                  const hasMultipleUnits = units.length > 1;
-
-                  return (
-                    <Box key={baseName || index}>
-                      {hasMultipleUnits && (
-                        <Paper
-                          elevation={0}
-                          sx={{
-                            border: '1px solid',
-                            borderColor: 'divider',
-                            borderRadius: 2,
-                            bgcolor: (theme) => alpha(theme.palette.primary.main, 0.08),
-                            px: 2,
-                            py: 1.5,
-                            mb: 1.5
-                          }}
-                        >
-                          <Stack direction="row" spacing={1.5} alignItems="center">
-                            <GroupsIcon sx={{ fontSize: '1.2rem', color: 'primary.main' }} />
-                            <Box>
-                              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                                {baseName}
-                              </Typography>
-                              <Typography variant="caption" color="text.secondary">
-                                {units.length} ユニット
-                              </Typography>
-                            </Box>
-                          </Stack>
-                        </Paper>
-                      )}
-
-                      <Stack spacing={2}>
-                        {units.map((unit, unitIndex) => {
-                          const unitLabel =
-                            unit.additionalNumber > 0
-                              ? `追加${unit.additionalNumber}`
-                              : unit.additionalNumber === 0
-                                ? '本館'
-                                : '';
-
-                          return (
-                            <Box key={`${unit.unitName}-${unitIndex}`}>
-                              {hasMultipleUnits && (
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1, ml: 2 }}>
-                                  <Box
-                                    sx={{
-                                      width: 20,
-                                      height: 1,
-                                      bgcolor: 'divider'
-                                    }}
-                                  />
-                                  {unitLabel && (
-                                    <Chip
-                                      label={unitLabel}
-                                      size="small"
-                                      color={unit.additionalNumber > 0 ? 'secondary' : 'primary'}
-                                      variant="outlined"
-                                      sx={{ fontWeight: 600, fontSize: '0.7rem', height: 22 }}
-                                    />
-                                  )}
-                                </Box>
-                              )}
-                              <Box sx={{ ml: hasMultipleUnits ? 3 : 0 }}>
-                                <UnitResultCard unitResult={unit} />
-                              </Box>
-                            </Box>
-                          );
-                        })}
-                      </Stack>
-                    </Box>
-                  );
-                })}
-                </Stack>
-              </Collapse>
-            </Box>
           </Stack>
         </Box>
       </Collapse>
     </Paper>
   );
 }
-function UnitResultCard({ unitResult }: { unitResult: UnitResult }) {
-  const {
-    unitName,
-    additionalNumber,
-    patternLabel,
-    average,
-    staffHours,
-    monthlyStaffHours,
-    periodDetails,
-    fiscalYearData
-  } = unitResult;
 
-  const [showDetails, setShowDetails] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabKey>('weekly');
-
-  const hasMonthly = Boolean(monthlyStaffHours);
-  const handleTabChange = (_event: SyntheticEvent, newValue: string) => {
-    setActiveTab(newValue as TabKey);
-  };
-
-  const hasAdditionalNotation = /（追加\d+）|\(追加\d+\)/.test(unitName);
-  const displayUnitName =
-    !hasAdditionalNotation && additionalNumber > 0 ? `${unitName}（追加${additionalNumber}）` : unitName;
-
-  const weeklySeikatsuBreakdown = (() => {
-    const k3 = (Math.ceil((average.byKubun['3'] || 0) * 10) / 10).toFixed(1);
-    const k4 = (Math.ceil((average.byKubun['4'] || 0) * 10) / 10).toFixed(1);
-    const k5 = (Math.ceil((average.byKubun['5'] || 0) * 10) / 10).toFixed(1);
-    const k6 = (Math.ceil((average.byKubun['6'] || 0) * 10) / 10).toFixed(1);
-    return `(区分3: ${k3}人 ÷ 9 + 区分4: ${k4}人 ÷ 6 + 区分5: ${k5}人 ÷ 4 + 区分6: ${k6}人 ÷ 2.5) × 40 = ${Math.ceil(
-      staffHours.seikatsu
-    )}時間`;
-  })();
-
-  return (
-    <Card
-      variant="outlined"
-      sx={{
-        borderRadius: 2,
-        borderColor: 'divider',
-        boxShadow: '0 1px 4px rgba(0, 0, 0, 0.08)'
-      }}
-    >
-      <CardContent sx={{ p: { xs: 2, sm: 2.5 }, '&:last-child': { pb: { xs: 2, sm: 2.5 } } }}>
-        <Stack spacing={2.5}>
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            justifyContent="space-between"
-            alignItems={{ xs: 'flex-start', sm: 'center' }}
-            spacing={1.5}
-          >
-            <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: '1rem', color: 'text.primary' }}>
-                {displayUnitName}
-              </Typography>
-              <Chip
-                label={patternLabel}
-                size="small"
-                color="info"
-                variant="outlined"
-                sx={{ fontSize: '0.7rem', height: 22, mt: 0.5 }}
-              />
-            </Box>
-
-            {(periodDetails || fiscalYearData) && (
-              <Button
-                size="small"
-                onClick={() => setShowDetails((prev) => !prev)}
-                variant="outlined"
-                sx={{ fontSize: '0.8rem', px: 2, borderRadius: '999px' }}
-              >
-                {showDetails ? '詳細を閉じる' : '計算データを表示'}
-              </Button>
-            )}
-          </Stack>
-
-          {showDetails && periodDetails && (
-            <Alert severity="info">
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                過去{periodDetails.months.length}ヶ月の利用データ
-              </Typography>
-              <Stack spacing={1} sx={{ maxHeight: 280, overflow: 'auto' }}>
-                {periodDetails.data.map((monthData, idx) => (
-                  <Box
-                    key={`${monthData.year}-${monthData.month}-${idx}`}
-                    sx={{
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      borderRadius: 1.5,
-                      bgcolor: 'background.paper',
-                      p: 1.5
-                    }}
-                  >
-                    <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                      {monthData.year}年{monthData.month}月 / {monthData.days}日
-                    </Typography>
-                    <Box
-                      sx={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))',
-                        gap: 1,
-                        mt: 1
-                      }}
-                    >
-                      {Object.entries(monthData.byKubun).map(([kubun, days]) => (
-                        <Typography key={kubun} variant="caption" color="text.secondary">
-                          区分{kubun}: {days}日
-                        </Typography>
-                      ))}
-                      <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                        合計 {monthData.total}日
-                      </Typography>
-                    </Box>
-                  </Box>
-                ))}
-              </Stack>
-            </Alert>
-          )}
-
-          {showDetails && fiscalYearData && (
-            <Alert severity="info">
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                前年度確定値（{fiscalYearData.fiscalYear}年度）
-              </Typography>
-              <Box sx={{ p: 1.5, borderRadius: 1.5, bgcolor: 'background.paper' }}>
-                <Typography variant="caption" sx={{ fontWeight: 600, display: 'block', mb: 1 }}>
-                  確定平均利用人数: {fiscalYearData.confirmedAverage ? (Math.ceil(fiscalYearData.confirmedAverage * 10) / 10).toFixed(1) : '―'}人
-                </Typography>
-                <Divider sx={{ my: 1 }} />
-                <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
-                  区分別 確定平均
-                </Typography>
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1 }}>
-                  {fiscalYearData.confirmedAverageByKubun
-                    ? Object.entries(fiscalYearData.confirmedAverageByKubun).map(([kubun, avg]) => {
-                        const avgNum = typeof avg === 'number' ? avg : Number(avg || 0);
-                        const rounded = Math.ceil(avgNum * 10) / 10;
-                        return (
-                          <Typography key={kubun} variant="caption">
-                            区分{kubun}: {rounded.toFixed(1)}
-                          </Typography>
-                        );
-                      })
-                    : (
-                      <Typography variant="caption" color="text.secondary">
-                        区分別データなし
-                      </Typography>
-                    )}
-                </Box>
-              </Box>
-            </Alert>
-          )}
-          <Box
-            sx={{
-              border: '1px solid',
-              borderColor: 'divider',
-              borderRadius: 2,
-              bgcolor: 'background.paper',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
-              p: { xs: 2, sm: 2.5 }
-            }}
-          >
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              justifyContent="space-between"
-              spacing={2}
-              alignItems={{ xs: 'flex-start', sm: 'center' }}
-            >
-              <Stack direction="row" spacing={1} alignItems="center">
-                <PeopleIcon sx={{ fontSize: '1.1rem', color: 'primary.main' }} />
-                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                  利用者平均（区分別）
-                </Typography>
-              </Stack>
-              <Box
-                sx={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 1,
-                  bgcolor: 'primary.main',
-                  color: 'primary.contrastText',
-                  px: 2,
-                  py: 0.75,
-                  borderRadius: 1,
-                  fontWeight: 500,
-                  boxShadow: '0 2px 4px rgba(25, 118, 210, 0.2)'
-                }}
-              >
-                <Typography variant="caption" sx={{ opacity: 0.9 }}>
-                  合計
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  {(Math.ceil(average.total * 10) / 10).toFixed(1)}人
-                </Typography>
-              </Box>
-            </Stack>
-
-            <Box
-              sx={{
-                mt: 2,
-                display: 'grid',
-                gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(6, 1fr)' },
-                gap: 1.5
-              }}
-            >
-              {(['1以下', '2', '3', '4', '5', '6'] as const).map((kubun) => {
-                const avg = average.byKubun[kubun] || 0;
-                const rounded = Math.ceil(avg * 10) / 10;
-                const hasValue = rounded > 0;
-
-                return (
-                  <Box
-                    key={kubun}
-                    sx={{
-                      border: '1px solid',
-                      borderColor: hasValue ? '#90caf9' : 'transparent',
-                      borderRadius: 1,
-                      bgcolor: hasValue ? '#e3f2fd' : 'rgba(0, 0, 0, 0.04)',
-                      textAlign: 'center',
-                      py: 1.25,
-                      px: 1,
-                      transition: 'all 150ms ease'
-                    }}
-                  >
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        color: hasValue ? 'primary.main' : 'rgba(0, 0, 0, 0.38)',
-                        fontWeight: 500,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.08em',
-                        fontSize: '0.6875rem'
-                      }}
-                    >
-                      区分{kubun}
-                    </Typography>
-                    <Typography
-                      variant="body1"
-                      sx={{
-                        fontWeight: 600,
-                        mt: 0.5,
-                        color: hasValue ? 'primary.main' : 'rgba(0, 0, 0, 0.38)',
-                        fontSize: hasValue ? '1.25rem' : '1rem'
-                      }}
-                    >
-                      {rounded.toFixed(1)}
-                    </Typography>
-                  </Box>
-                );
-              })}
-            </Box>
-          </Box>
-
-          <Divider />
-
-          <Tabs
-            value={activeTab}
-            onChange={handleTabChange}
-            variant="scrollable"
-            allowScrollButtonsMobile
-            sx={tabsSharedSx}
-          >
-            <Tab label="週間の配置時間" value="weekly" />
-            <Tab label="月間の配置時間" value="monthly" disabled={!hasMonthly} />
-          </Tabs>
-
-          <TabPanel current={activeTab} value="weekly">
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
-                gap: 2
-              }}
-            >
-              <StatCard
-                title="世話人"
-                value={staffHours.sewanin}
-                unit="時間"
-                color="success.main"
-                breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 6 × 40 = ${Math.ceil(staffHours.sewanin)}時間`}
-              />
-              <StatCard
-                title="生活支援員"
-                value={staffHours.seikatsu}
-                unit="時間"
-                color="info.main"
-                breakdown={weeklySeikatsuBreakdown}
-              />
-              <StatCard
-                title="人員配置体制加算"
-                value={staffHours.kasanTotal}
-                unit="時間"
-                color="warning.main"
-                breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 12 × 40 = ${Math.ceil(staffHours.kasanTotal)}時間`}
-              />
-            </Box>
-          </TabPanel>
-          <TabPanel current={activeTab} value="monthly">
-            {hasMonthly && monthlyStaffHours ? (
-              <Stack spacing={2}>
-                <Typography variant="body2" color="text.secondary">
-                  平日 {monthlyStaffHours.weekdaysInMonth} 日 × 8 時間 = {Math.ceil(monthlyStaffHours.totalMonthlyHours)} 時間
-                </Typography>
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
-                    gap: 2
-                  }}
-                >
-                  <StatCard
-                    title="世話人"
-                    value={monthlyStaffHours.sewanin}
-                    unit="時間"
-                    color="success.main"
-                    isMonthlyTime
-                    kasanValue={monthlyStaffHours.sewaninKasan}
-                    breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 6 × 月の日数 ${monthlyStaffHours.weekdaysInMonth} 日 × 8 時間 = ${Math.ceil(monthlyStaffHours.sewanin)}時間`}
-                  />
-                  <StatCard
-                    title="生活支援員"
-                    value={monthlyStaffHours.seikatsu}
-                    unit="時間"
-                    color="info.main"
-                    isMonthlyTime
-                    kasanValue={monthlyStaffHours.seikatsuKasan}
-                    breakdown={(() => {
-                      const k3 = (Math.ceil((average.byKubun['3'] || 0) * 10) / 10).toFixed(1);
-                      const k4 = (Math.ceil((average.byKubun['4'] || 0) * 10) / 10).toFixed(1);
-                      const k5 = (Math.ceil((average.byKubun['5'] || 0) * 10) / 10).toFixed(1);
-                      const k6 = (Math.ceil((average.byKubun['6'] || 0) * 10) / 10).toFixed(1);
-                      return `(区分3: ${k3}人 ÷ 9 + 区分4: ${k4}人 ÷ 6 + 区分5: ${k5}人 ÷ 4 + 区分6: ${k6}人 ÷ 2.5) × 月の日数 ${monthlyStaffHours.weekdaysInMonth} 日 × 8 時間 = ${Math.ceil(
-                        monthlyStaffHours.seikatsu
-                      )}時間`;
-                    })()}
-                  />
-                  <StatCard
-                    title="人員配置体制加算"
-                    value={monthlyStaffHours.kasanTotal}
-                    unit="時間"
-                    color="warning.main"
-                    isMonthlyTime
-                    breakdown={`平均利用人数 ${(Math.ceil(average.total * 10) / 10).toFixed(1)}人 ÷ 12 × 月の日数 ${monthlyStaffHours.weekdaysInMonth} 日 × 8 時間 = ${Math.ceil(monthlyStaffHours.kasanTotal)}時間`}
-                  />
-                </Box>
-              </Stack>
-            ) : (
-              <Alert severity="info">月間の配置時間データがありません。</Alert>
-            )}
-          </TabPanel>
-        </Stack>
-      </CardContent>
-    </Card>
-  );
-}
 interface StatCardProps {
   title: string;
   value: number;
@@ -1062,8 +804,4 @@ function AllocationResult({
       </Stack>
     </Paper>
   );
-}
-
-function getBaseUnitName(name: string): string {
-  return name.replace(/（追加\d+）/g, '').replace(/\(追加\d+\)/g, '').trim();
 }
