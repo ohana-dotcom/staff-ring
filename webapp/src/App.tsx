@@ -541,7 +541,8 @@ function AppContent() {
   const prevDays = prevMonthLastDay.getDate();
   const prevMonthLabel = `${prevMonthLastDay.getFullYear()}年${String(prevMonthLastDay.getMonth() + 1).padStart(2, '0')}月`;
 
-  const years = Array.from({ length: 5 }, (_, i) => next.getFullYear() - 1 + i);
+  // 前2年 + 今年 + 後3年 = 6年分
+  const years = Array.from({ length: 6 }, (_, i) => next.getFullYear() - 2 + i);
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
 
   // 「確定する」ボタンのクリックハンドラ（保存処理）
