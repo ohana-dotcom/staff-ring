@@ -322,7 +322,6 @@ export function StaffingResult({
                         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                           <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>
                             {unit.unitName}
-                            {unit.additionalNumber > 0 && `（追加${unit.additionalNumber}）`}
                           </Typography>
 
                           {/* パターンラベル */}
@@ -391,7 +390,13 @@ export function StaffingResult({
                     {showDetailsMap[index] && unit.periodDetails && (
                       <Alert severity="info">
                         <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                          過去{unit.periodDetails.months.length}ヶ月の利用データ
+                          {(() => {
+                            const data = unit.periodDetails.data;
+                            if (data.length === 0) return `過去${unit.periodDetails.months.length}ヶ月の利用データ`;
+                            const first = data[0];
+                            const last = data[data.length - 1];
+                            return `過去${unit.periodDetails.months.length}ヶ月の利用データ（${first.year}年${first.month}月〜${last.year}年${last.month}月）`;
+                          })()}
                         </Typography>
                         <Stack spacing={1} sx={{ maxHeight: 280, overflow: 'auto' }}>
                           {unit.periodDetails.data.map((monthData, idx) => (
