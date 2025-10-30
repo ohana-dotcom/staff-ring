@@ -230,6 +230,74 @@ export function StaffingResult({
       <Collapse in={expanded} timeout="auto" unmountOnExit>
         <Box sx={{ p: { xs: 2, sm: 3 }, bgcolor: 'background.default' }}>
           <Stack spacing={3}>
+            {/* ユニット構造の表示 */}
+            <Box
+              sx={{
+                border: '1px solid',
+                borderColor: 'divider',
+                borderRadius: 2,
+                bgcolor: 'background.paper',
+                p: 2
+              }}
+            >
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2, color: 'text.secondary' }}>
+                ユニット構成
+              </Typography>
+              {unitResults.map((unit, index) => {
+                const isMainUnit = unit.additionalNumber === 0;
+                const isLastUnit = index === unitResults.length - 1;
+
+                return (
+                  <Box key={`tree-${index}`}>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      {/* ツリー線 */}
+                      <Box
+                        sx={{
+                          width: 20,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: 'text.secondary'
+                        }}
+                      >
+                        <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
+                          {isMainUnit ? '┬' : isLastUnit ? '└' : '├'}
+                        </Typography>
+                      </Box>
+
+                      {/* ユニット名 */}
+                      <Chip
+                        icon={<ApartmentIcon />}
+                        label={unit.unitName}
+                        color={isMainUnit ? 'primary' : 'secondary'}
+                        variant={isMainUnit ? 'filled' : 'outlined'}
+                        sx={{ fontWeight: 600 }}
+                      />
+
+                      {/* パターンラベル */}
+                      <Chip
+                        label={unit.patternLabel}
+                        size="small"
+                        color="info"
+                        variant="outlined"
+                        sx={{ fontSize: '0.7rem', height: 22 }}
+                      />
+
+                      {/* 追加番号バッジ */}
+                      {unit.additionalNumber > 0 && (
+                        <Chip
+                          label={`追加${unit.additionalNumber}`}
+                          size="small"
+                          color="secondary"
+                          sx={{ fontSize: '0.7rem', height: 22, fontWeight: 600 }}
+                        />
+                      )}
+                    </Stack>
+                  </Box>
+                );
+              })}
+            </Box>
+
             {/* ユニット別の計算データと利用者平均 */}
             {unitResults.map((unit, index) => {
               const hasAdditionalNotation = /（追加\d+）|\(追加\d+\)/.test(unit.unitName);
