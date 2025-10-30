@@ -237,61 +237,99 @@ export function StaffingResult({
                 borderColor: 'divider',
                 borderRadius: 2,
                 bgcolor: 'background.paper',
-                p: 2
+                p: { xs: 2, sm: 3 },
+                mx: { xs: 0, sm: 2 }
               }}
             >
               <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2, color: 'text.secondary' }}>
-                ユニット構成
+                ユニット別 計算内訳
               </Typography>
               {unitResults.map((unit, index) => {
                 const isMainUnit = unit.additionalNumber === 0;
                 const isLastUnit = index === unitResults.length - 1;
 
                 return (
-                  <Box key={`tree-${index}`}>
-                    <Stack direction="row" spacing={1} alignItems="center">
-                      {/* ツリー線 */}
+                  <Box key={`tree-${index}`} sx={{ position: 'relative' }}>
+                    <Stack direction="row" spacing={2} alignItems="center" sx={{ py: 1.5 }}>
+                      {/* 左側の縦線とブランチ */}
                       <Box
                         sx={{
-                          width: 20,
+                          position: 'relative',
+                          width: 40,
+                          height: '100%',
                           display: 'flex',
                           alignItems: 'center',
-                          justifyContent: 'center',
-                          color: 'text.secondary'
+                          justifyContent: 'flex-end'
                         }}
                       >
-                        <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
-                          {isMainUnit ? '┬' : isLastUnit ? '└' : '├'}
-                        </Typography>
+                        {/* 縦線 */}
+                        {!isLastUnit && (
+                          <Box
+                            sx={{
+                              position: 'absolute',
+                              left: 4,
+                              top: '50%',
+                              bottom: '-100%',
+                              width: 2,
+                              bgcolor: 'primary.main',
+                              opacity: 0.3
+                            }}
+                          />
+                        )}
+
+                        {/* 横線 */}
+                        <Box
+                          sx={{
+                            position: 'absolute',
+                            left: 4,
+                            top: '50%',
+                            width: isLastUnit ? 20 : 20,
+                            height: 2,
+                            bgcolor: 'primary.main',
+                            opacity: 0.5
+                          }}
+                        />
+
+                        {/* 本館アイコンまたは追加アイコン */}
+                        <Box
+                          sx={{
+                            position: 'absolute',
+                            right: 0,
+                            width: 24,
+                            height: 24,
+                            borderRadius: '50%',
+                            bgcolor: isMainUnit ? 'primary.main' : 'secondary.main',
+                            color: 'white',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            boxShadow: 1
+                          }}
+                        >
+                          {isMainUnit ? '本' : unit.additionalNumber}
+                        </Box>
                       </Box>
 
-                      {/* ユニット名 */}
-                      <Chip
-                        icon={<ApartmentIcon />}
-                        label={unit.unitName}
-                        color={isMainUnit ? 'primary' : 'secondary'}
-                        variant={isMainUnit ? 'filled' : 'outlined'}
-                        sx={{ fontWeight: 600 }}
-                      />
+                      {/* ユニット情報 */}
+                      <Box sx={{ flex: 1 }}>
+                        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                          <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                            {unit.unitName}
+                            {unit.additionalNumber > 0 && `（追加${unit.additionalNumber}）`}
+                          </Typography>
 
-                      {/* パターンラベル */}
-                      <Chip
-                        label={unit.patternLabel}
-                        size="small"
-                        color="info"
-                        variant="outlined"
-                        sx={{ fontSize: '0.7rem', height: 22 }}
-                      />
-
-                      {/* 追加番号バッジ */}
-                      {unit.additionalNumber > 0 && (
-                        <Chip
-                          label={`追加${unit.additionalNumber}`}
-                          size="small"
-                          color="secondary"
-                          sx={{ fontSize: '0.7rem', height: 22, fontWeight: 600 }}
-                        />
-                      )}
+                          {/* パターンラベル */}
+                          <Chip
+                            label={unit.patternLabel}
+                            size="small"
+                            color="info"
+                            variant="outlined"
+                            sx={{ fontSize: '0.7rem', height: 22 }}
+                          />
+                        </Stack>
+                      </Box>
                     </Stack>
                   </Box>
                 );
@@ -305,7 +343,7 @@ export function StaffingResult({
                 !hasAdditionalNotation && unit.additionalNumber > 0 ? `${unit.unitName}（追加${unit.additionalNumber}）` : unit.unitName;
 
               return (
-                <Box key={`unit-detail-${index}`}>
+                <Box key={`unit-detail-${index}`} sx={{ mx: { xs: 0, sm: 2 } }}>
                   <Stack spacing={2.5}>
                     <Stack
                       direction={{ xs: 'column', sm: 'row' }}
@@ -651,7 +689,8 @@ export function StaffingResult({
                   borderRadius: 2,
                   bgcolor: 'background.paper',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
-                  overflow: 'hidden'
+                  overflow: 'hidden',
+                  mx: { xs: 0, sm: 2 }
                 }}
               >
                 <Stack
