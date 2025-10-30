@@ -1131,7 +1131,13 @@ function AppContent() {
 
                     {/* ユニット結果 */}
                     <Stack spacing={2}>
-                      {groupResults.map(([ghCode, result], resultIndex) => {
+                      {groupResults
+                        .sort(([, a], [, b]) => {
+                          const aNum = a.unitResults[0]?.additionalNumber ?? 0;
+                          const bNum = b.unitResults[0]?.additionalNumber ?? 0;
+                          return aNum - bNum;
+                        })
+                        .map(([ghCode, result], resultIndex) => {
                         // additionalNumberを取得
                         const additionalNumber = result.unitResults[0]?.additionalNumber ?? 0;
                         const unitLabel = additionalNumber > 0 ? `追加${additionalNumber}` : '本館';
