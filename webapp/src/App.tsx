@@ -1324,11 +1324,29 @@ function AppContent() {
                   kasanTotal: number;
                   sewaninKasan: number;
                   seikatsuKasan: number;
+                  monthlyStaffHours?: {
+                    sewanin: number;
+                    seikatsu: number;
+                    kasanTotal: number;
+                    sewaninKasan: number;
+                    seikatsuKasan: number;
+                  };
                 }> = [];
 
                 let buildingSewaninTotal = 0;
                 let buildingSeikatsuTotal = 0;
                 let buildingKasanTotal = 0;
+
+                // 建物全体の月間配置時間を集約
+                let buildingMonthlyStaffHours: {
+                  weekdaysInMonth: number;
+                  totalMonthlyHours: number;
+                  sewanin: number;
+                  seikatsu: number;
+                  kasanTotal: number;
+                  sewaninKasan: number;
+                  seikatsuKasan: number;
+                } | undefined = undefined;
 
                 ghCodes.forEach(ghCode => {
                   const result = historicalResults[ghCode];
@@ -1342,6 +1360,26 @@ function AppContent() {
                   buildingSeikatsuTotal += seikatsu.total;
                   buildingKasanTotal += kasanTotal;
 
+                  // 月間配置時間の集約
+                  if (result.monthlyStaffHours) {
+                    if (!buildingMonthlyStaffHours) {
+                      buildingMonthlyStaffHours = {
+                        weekdaysInMonth: result.monthlyStaffHours.weekdaysInMonth,
+                        totalMonthlyHours: result.monthlyStaffHours.totalMonthlyHours,
+                        sewanin: 0,
+                        seikatsu: 0,
+                        kasanTotal: 0,
+                        sewaninKasan: 0,
+                        seikatsuKasan: 0
+                      };
+                    }
+                    buildingMonthlyStaffHours.sewanin += result.monthlyStaffHours.sewanin || 0;
+                    buildingMonthlyStaffHours.seikatsu += result.monthlyStaffHours.seikatsu || 0;
+                    buildingMonthlyStaffHours.kasanTotal += result.monthlyStaffHours.kasanTotal || 0;
+                    buildingMonthlyStaffHours.sewaninKasan += result.monthlyStaffHours.sewaninKasan || 0;
+                    buildingMonthlyStaffHours.seikatsuKasan += result.monthlyStaffHours.seikatsuKasan || 0;
+                  }
+
                   const fac = ghMetaData?.facilities.find(f => f.id === ghCode);
                   const unitName = fac?.name || ghCode;
                   const isAdditional = /_ex[1-9]?$/i.test(ghCode);
@@ -1353,7 +1391,14 @@ function AppContent() {
                     seikatsuTotal: seikatsu.total,
                     kasanTotal: kasanTotal,
                     sewaninKasan: sewanin.kasan,
-                    seikatsuKasan: seikatsu.kasan
+                    seikatsuKasan: seikatsu.kasan,
+                    monthlyStaffHours: result.monthlyStaffHours ? {
+                      sewanin: result.monthlyStaffHours.sewanin || 0,
+                      seikatsu: result.monthlyStaffHours.seikatsu || 0,
+                      kasanTotal: result.monthlyStaffHours.kasanTotal || 0,
+                      sewaninKasan: result.monthlyStaffHours.sewaninKasan || 0,
+                      seikatsuKasan: result.monthlyStaffHours.seikatsuKasan || 0
+                    } : undefined
                   });
                 });
 
@@ -1373,6 +1418,7 @@ function AppContent() {
                     sewaninKasan: Number(sewaninKasanSum.toFixed(1)),
                     seikatsuKasan: Number(seikatsuKasanSum.toFixed(1)),
                     hasAdditional: hasAdditional,
+                    monthlyStaffHours: buildingMonthlyStaffHours,
                     units: hasAdditional ? allUnits : undefined
                   };
                 }

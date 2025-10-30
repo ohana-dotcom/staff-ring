@@ -857,6 +857,34 @@ function getHistoricalResults(ghCode, year, month) {
 
     Logger.log('Target column index: ' + targetCol + ' (month index: ' + monthIndex + ')');
 
+    // 行28-33: 区分別平均利用人数を取得
+    var kubunOrder = ['1以下', '2', '3', '4', '5', '6'];
+    var startRow = 28;
+    var averageByKubun = {};
+
+    for (var i = 0; i < kubunOrder.length; i++) {
+      var kubun = kubunOrder[i];
+      var cellRow = startRow + i;
+      var avgText = sheet.getRange(cellRow, targetCol).getValue();
+      var avgValue = 0;
+
+      if (avgText) {
+        avgValue = parseFloat(String(avgText)) || 0;
+      }
+
+      averageByKubun[kubun] = avgValue;
+    }
+
+    // 行34: 合計平均利用人数を取得
+    var totalAverageText = sheet.getRange(34, targetCol).getValue();
+    var totalAverage = 0;
+
+    if (totalAverageText) {
+      totalAverage = parseFloat(String(totalAverageText)) || 0;
+    }
+
+    Logger.log('Parsed average - total: ' + totalAverage + ', byKubun: ' + JSON.stringify(averageByKubun));
+
     // 行35: 世話人「XX.X(YY.Y)」形式をパース
     var sewaninText = sheet.getRange(35, targetCol).getValue();
     var sewaninTotal = 0;
@@ -895,6 +923,62 @@ function getHistoricalResults(ghCode, year, month) {
 
     Logger.log('Parsed kasan total: ' + kasanTotal);
 
+    // 月間配置時間の取得（行38-41）
+    var monthlyStaffHours = null;
+
+    // 行38: 平日の日数×8時間
+    var totalMonthlyHours = sheet.getRange(38, targetCol).getValue() || 0;
+    totalMonthlyHours = parseFloat(totalMonthlyHours) || 0;
+
+    if (totalMonthlyHours > 0) {
+      // 行39: 世話人の月の配置時間「XX(YY)」形式をパース
+      var monthlySewaninText = sheet.getRange(39, targetCol).getValue();
+      var monthlySewaninTotal = 0;
+      var monthlySewaninKasan = 0;
+
+      if (monthlySewaninText) {
+        var monthlySewaninStr = String(monthlySewaninText);
+        var monthlySewaninMatch = monthlySewaninStr.match(/([\d.]+)\(([\d.]+)\)/);
+        if (monthlySewaninMatch) {
+          monthlySewaninTotal = parseFloat(monthlySewaninMatch[1]) || 0;
+          monthlySewaninKasan = parseFloat(monthlySewaninMatch[2]) || 0;
+        }
+      }
+
+      // 行40: 生活支援員の月の配置時間「XX(YY)」形式をパース
+      var monthlySeikatsuText = sheet.getRange(40, targetCol).getValue();
+      var monthlySeikatsuTotal = 0;
+      var monthlySeikatsuKasan = 0;
+
+      if (monthlySeikatsuText) {
+        var monthlySeikatsuStr = String(monthlySeikatsuText);
+        var monthlySeikatsuMatch = monthlySeikatsuStr.match(/([\d.]+)\(([\d.]+)\)/);
+        if (monthlySeikatsuMatch) {
+          monthlySeikatsuTotal = parseFloat(monthlySeikatsuMatch[1]) || 0;
+          monthlySeikatsuKasan = parseFloat(monthlySeikatsuMatch[2]) || 0;
+        }
+      }
+
+      // 行41: 加算時間の月の配置時間
+      var monthlyKasanTotal = sheet.getRange(41, targetCol).getValue() || 0;
+      monthlyKasanTotal = parseFloat(monthlyKasanTotal) || 0;
+
+      // 平日日数を逆算（totalMonthlyHours ÷ 8）
+      var weekdaysInMonth = Math.round(totalMonthlyHours / 8);
+
+      monthlyStaffHours = {
+        totalMonthlyHours: totalMonthlyHours,
+        weekdaysInMonth: weekdaysInMonth,
+        sewanin: monthlySewaninTotal,
+        sewaninKasan: monthlySewaninKasan,
+        seikatsu: monthlySeikatsuTotal,
+        seikatsuKasan: monthlySeikatsuKasan,
+        kasanTotal: monthlyKasanTotal
+      };
+
+      Logger.log('Parsed monthly staff hours: ' + JSON.stringify(monthlyStaffHours));
+    }
+
     // データが存在しない場合はnullを返す
     if (sewaninTotal === 0 && seikatsuTotal === 0 && kasanTotal === 0) {
       Logger.log('No historical data found for this month');
@@ -904,6 +988,10 @@ function getHistoricalResults(ghCode, year, month) {
     var result = {
       ghCode: ghCode,
       targetMonth: year + '-' + String(month).padStart(2, '0'),
+      average: {
+        byKubun: averageByKubun,
+        total: totalAverage
+      },
       sewanin: {
         total: sewaninTotal,
         kasan: sewaninKasan
@@ -912,7 +1000,8 @@ function getHistoricalResults(ghCode, year, month) {
         total: seikatsuTotal,
         kasan: seikatsuKasan
       },
-      kasanTotal: kasanTotal
+      kasanTotal: kasanTotal,
+      monthlyStaffHours: monthlyStaffHours
     };
 
     Logger.log('Historical results: ' + JSON.stringify(result));

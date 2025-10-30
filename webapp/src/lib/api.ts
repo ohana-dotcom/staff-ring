@@ -221,6 +221,15 @@ export class ApiClient {
         sewanin: number;
         seikatsu: number;
       };
+      monthlyStaffHours?: {
+        weekdaysInMonth: number;
+        totalMonthlyHours: number;
+        sewanin: number;
+        seikatsu: number;
+        kasanTotal: number;
+        sewaninKasan: number;
+        seikatsuKasan: number;
+      };
     };
   }): Promise<{ success: boolean; spreadsheetId: string; sheetName: string; savedAt: string }> {
     if (!this.baseUrl) {

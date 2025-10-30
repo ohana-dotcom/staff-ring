@@ -150,6 +150,7 @@ export interface HistoricalResult {
   ghCode: string;
   targetMonth: string; // "YYYY-MM"
   dataExists: boolean;
+  average?: Average;  // 区分別平均と合計平均
   sewanin?: {
     total: number;
     kasan: number;
@@ -159,4 +160,5 @@ export interface HistoricalResult {
     kasan: number;
   };
   kasanTotal?: number;
+  monthlyStaffHours?: MonthlyStaffHours;  // 月間配置時間
 }
