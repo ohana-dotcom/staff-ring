@@ -1614,18 +1614,9 @@ function AppContent() {
                 <Box>
                   {Object.keys(buildingSnapshots).length > 0 ? (
                     <Stack spacing={2}>
-                      {/* 各建物の表示 */}
-                      {Object.entries(buildingSnapshots).map(([baseCode, snapshot]) => (
-                        <SavedResultCard
-                          key={baseCode}
-                          snapshot={snapshot}
-                          average={buildingAverages[baseCode]}
-                        />
-                      ))}
-
                       {/* 事業所全体の合計（複数の建物がある場合のみ） */}
                       {Object.keys(buildingSnapshots).length > 1 && (
-                        <Paper elevation={2} sx={{ border: 2, borderColor: 'primary.main', overflow: 'hidden', mt: 3 }}>
+                        <Paper elevation={2} sx={{ border: 2, borderColor: 'primary.main', overflow: 'hidden' }}>
                           <Box sx={{ bgcolor: 'primary.main', color: 'white', p: 2 }}>
                             <Typography variant="h6" sx={{ fontWeight: 600 }}>
                               事業所全体の合計
@@ -1687,6 +1678,15 @@ function AppContent() {
                           </Box>
                         </Paper>
                       )}
+
+                      {/* 各建物の表示 */}
+                      {Object.entries(buildingSnapshots).map(([baseCode, snapshot]) => (
+                        <SavedResultCard
+                          key={baseCode}
+                          snapshot={snapshot}
+                          average={buildingAverages[baseCode]}
+                        />
+                      ))}
                     </Stack>
                   ) : (
                     <Paper elevation={0} sx={{ p: 4, border: 1, borderColor: 'divider', textAlign: 'center' }}>
