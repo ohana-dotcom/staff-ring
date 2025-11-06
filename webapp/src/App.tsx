@@ -218,6 +218,7 @@ function SavedResultCard({ snapshot, average }: {
         seikatsuKasan: number;
       };
       average?: Average;  // ユニット別の平均データ
+      calculationPattern?: string | null;  // 計算パターン情報
     }>;
   };
   average?: Average;  // 建物全体の平均データ（追加がない場合のみ使用）
@@ -275,13 +276,6 @@ function SavedResultCard({ snapshot, average }: {
         ) : (
           <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
             {snapshot.ghName}
-          </Typography>
-        )}
-
-        {/* 計算パターン情報 */}
-        {snapshot.calculationPattern && (
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1, fontStyle: 'italic' }}>
-            {formatCalculationPattern(snapshot.calculationPattern)}
           </Typography>
         )}
 
@@ -394,9 +388,16 @@ function SavedResultCard({ snapshot, average }: {
 
                   return (
                     <Paper key={index} elevation={0} sx={{ p: 1.5, bgcolor: 'grey.50' }}>
-                      <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
                         {displayLabel}
                       </Typography>
+
+                      {/* 計算パターン情報 */}
+                      {unit.calculationPattern && (
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1, fontStyle: 'italic', fontSize: '0.7rem' }}>
+                          {formatCalculationPattern(unit.calculationPattern)}
+                        </Typography>
+                      )}
 
                       {/* 週の配置時間 */}
                       <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', display: 'block', mb: 0.5 }}>
@@ -1582,7 +1583,8 @@ function AppContent() {
                       sewaninKasan: result.monthlyStaffHours.sewaninKasan || 0,
                       seikatsuKasan: result.monthlyStaffHours.seikatsuKasan || 0
                     } : undefined,
-                    average: result.average  // ユニット別の平均データを追加
+                    average: result.average,  // ユニット別の平均データを追加
+                    calculationPattern: result.calculationPattern || null  // 計算パターン情報を追加
                   });
                 });
 
