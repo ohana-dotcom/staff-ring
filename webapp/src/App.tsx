@@ -162,6 +162,7 @@ function SavedResultCard({ snapshot, average }: {
     sewaninKasan: number;
     seikatsuKasan: number;
     hasAdditional: boolean;
+    calculationPattern?: string | null;  // 計算パターン情報
     monthlyStaffHours?: {
       weekdaysInMonth: number;
       totalMonthlyHours: number;
@@ -245,6 +246,13 @@ function SavedResultCard({ snapshot, average }: {
         ) : (
           <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
             {snapshot.ghName}
+          </Typography>
+        )}
+
+        {/* 計算パターン情報 */}
+        {snapshot.calculationPattern && (
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1, fontStyle: 'italic' }}>
+            {snapshot.calculationPattern}
           </Typography>
         )}
 
@@ -1550,6 +1558,20 @@ function AppContent() {
 
                 const hasAdditional = allUnits.some(u => u.isAdditional);
 
+                // 計算パターン情報を集約
+                let buildingCalculationPattern: string | null = null;
+                if (ghCodes.length > 0) {
+                  // 各GHコードからcalculationPatternを取得して結合
+                  const patterns = ghCodes
+                    .map(ghCode => historicalResults[ghCode]?.calculationPattern)
+                    .filter(p => p && p.trim().length > 0);
+
+                  if (patterns.length > 0) {
+                    // 重複を除去して結合
+                    buildingCalculationPattern = patterns.join(', ');
+                  }
+                }
+
                 // 建物全体の加算配分（すでにGAS側から取得済み）
                 const firstUnit = allUnits[0];
                 if (firstUnit) {
@@ -1564,6 +1586,7 @@ function AppContent() {
                     sewaninKasan: Number(sewaninKasanSum.toFixed(1)),
                     seikatsuKasan: Number(seikatsuKasanSum.toFixed(1)),
                     hasAdditional: hasAdditional,
+                    calculationPattern: buildingCalculationPattern,
                     monthlyStaffHours: buildingMonthlyStaffHours,
                     units: hasAdditional ? allUnits : undefined
                   };

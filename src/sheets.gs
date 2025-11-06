@@ -806,6 +806,20 @@ function saveCalculationResults(params) {
       Logger.log('Saved monthly kasan hours: ' + Math.ceil(monthlyKasan) + ' to cell (41, ' + targetCol + ')');
     }
 
+    // 行42: 計算パターン情報を保存（各ユニットのパターンを並べて表示）
+    if (results.unitResults && results.unitResults.length > 0) {
+      var patternParts = [];
+      for (var i = 0; i < results.unitResults.length; i++) {
+        var unitResult = results.unitResults[i];
+        var unitDisplayName = unitResult.unitName || 'ユニット' + (i + 1);
+        var patternLabel = unitResult.patternLabel || '';
+        patternParts.push(unitDisplayName + ':' + patternLabel);
+      }
+      var patternText = patternParts.join(', ');
+      sheet.getRange(42, targetCol).setValue(patternText);
+      Logger.log('Saved calculation pattern: ' + patternText + ' to cell (42, ' + targetCol + ')');
+    }
+
     return {
       success: true,
       spreadsheetId: spreadsheetId,
@@ -979,6 +993,11 @@ function getHistoricalResults(ghCode, year, month) {
       Logger.log('Parsed monthly staff hours: ' + JSON.stringify(monthlyStaffHours));
     }
 
+    // 行42: 計算パターン情報を取得
+    var calculationPattern = sheet.getRange(42, targetCol).getValue() || '';
+    calculationPattern = String(calculationPattern).trim();
+    Logger.log('Parsed calculation pattern: ' + calculationPattern);
+
     // データが存在しない場合はnullを返す
     if (sewaninTotal === 0 && seikatsuTotal === 0 && kasanTotal === 0) {
       Logger.log('No historical data found for this month');
@@ -1001,7 +1020,8 @@ function getHistoricalResults(ghCode, year, month) {
         kasan: seikatsuKasan
       },
       kasanTotal: kasanTotal,
-      monthlyStaffHours: monthlyStaffHours
+      monthlyStaffHours: monthlyStaffHours,
+      calculationPattern: calculationPattern || null
     };
 
     Logger.log('Historical results: ' + JSON.stringify(result));

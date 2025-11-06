@@ -161,4 +161,5 @@ export interface HistoricalResult {
   };
   kasanTotal?: number;
   monthlyStaffHours?: MonthlyStaffHours;  // 月間配置時間
+  calculationPattern?: string | null;  // 計算パターン情報（例: "本館:① 開所から半年以内（定員×0.9）, 追加1:② 直近6か月実績"）
 }
