@@ -178,6 +178,18 @@ function getFacilityMeta(targetYear, targetMonth) {
       // イベント種別を文字列として取得（減少時のみ記入、それ以外は空文字）
       var eventTypeStr = latestRow.eventType ? String(latestRow.eventType).trim() : '';
 
+      // 元の開所日を取得（eventTypeが空の最初の行）
+      var originalOpeningDateStr = latestRow.openingDateStr; // デフォルトは最新行の開所日
+      for (var j = 0; j < validRows.length; j++) {
+        var vRow = validRows[validRows.length - 1 - j]; // 古い順に確認
+        var vEventType = vRow.eventType ? String(vRow.eventType).trim() : '';
+        if (vEventType === '') {
+          // イベント種別が空 = 新規開所または追加
+          originalOpeningDateStr = vRow.openingDateStr;
+          break;
+        }
+      }
+
       // 将来の減少イベントを検索（対象月より後の減少行）
       var futureDecreaseRow = null;
       for (var j = 0; j < rows.length; j++) {
@@ -204,8 +216,8 @@ function getFacilityMeta(targetYear, targetMonth) {
       // ユニット情報を作成
       var unit = {
         name: latestRow.ghName,
-        openingDate: latestRow.openingDateStr,
-        capacity: capacityNum,
+        openingDate: originalOpeningDateStr, // 元の開所日を表示
+        capacity: capacityNum, // 計算月時点の定員を表示
         additionalNumber: additionalNumber, // 0=本館, 1-9=追加1〜追加9
         isAdditional: additionalNumber > 0, // 後方互換性のため残す
         roomNumbers: roomNumbersArray,
@@ -503,8 +515,10 @@ function fetchResidents(ghCode, referenceDate) {
     // 前月の開始日を計算（referenceDate = 前月末日）
     var prevMonthStart = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1);
 
-    // GH管理表から全施設情報を取得
-    var allFacilities = getFacilityMeta();
+    // GH管理表から全施設情報を取得（前月の年月を使用）
+    var targetYear = referenceDate.getFullYear();
+    var targetMonth = referenceDate.getMonth() + 1; // 0-based なので +1
+    var allFacilities = getFacilityMeta(targetYear, targetMonth);
 
     // 指定されたGHコードに属するユニット情報のみを取得
     var relatedUnits = getAllRelatedUnits(ghCode, allFacilities);
