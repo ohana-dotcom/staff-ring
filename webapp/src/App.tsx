@@ -279,6 +279,13 @@ function SavedResultCard({ snapshot, average }: {
           </Typography>
         )}
 
+        {/* 計算パターン情報（追加がない場合のみ、建物名の下に表示） */}
+        {!snapshot.hasAdditional && snapshot.calculationPattern && (
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1, fontStyle: 'italic' }}>
+            {formatCalculationPattern(snapshot.calculationPattern)}
+          </Typography>
+        )}
+
         {/* 週の配置時間 */}
         <Box sx={{ mt: 2 }}>
           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: 'block', mb: 0.5 }}>
