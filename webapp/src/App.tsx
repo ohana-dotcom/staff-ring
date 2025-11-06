@@ -41,6 +41,14 @@ import type { CalcResponse, HistoricalResult } from './types/api';
 
 const queryClient = new QueryClient();
 
+// 計算パターンのラベルマッピング
+const PATTERN_LABELS: Record<number, string> = {
+  1: '開所から半年以内（定員×0.9）',
+  2: '直近6か月実績',
+  3: '直近12か月実績',
+  4: '前年度確定値'
+};
+
 // Material Design 3 テーマ
 const theme = createTheme({
   palette: {
@@ -152,6 +160,34 @@ interface SavedUnitData {
   total: number;
 }
 
+/**
+ * 計算パターン文字列（例: "本館:1, 追加1:2"）をラベル付き文字列に変換
+ * @param patternStr - "本館:1, 追加1:2" 形式の文字列
+ * @returns "本館:パターン1 (開所から半年以内), 追加1:パターン2 (直近6か月実績)" 形式の文字列
+ */
+function formatCalculationPattern(patternStr: string | null | undefined): string {
+  if (!patternStr || patternStr.trim() === '') {
+    return '';
+  }
+
+  // "本館:1, 追加1:2" を分割
+  const parts = patternStr.split(',').map(part => part.trim());
+  const formatted = parts.map(part => {
+    // "本館:1" を分割
+    const [unitName, patternNum] = part.split(':').map(s => s.trim());
+    const patternNumber = parseInt(patternNum);
+
+    if (isNaN(patternNumber) || !PATTERN_LABELS[patternNumber]) {
+      return part; // パースできない場合はそのまま返す
+    }
+
+    const label = PATTERN_LABELS[patternNumber];
+    return `${unitName}:パターン${patternNumber} (${label})`;
+  });
+
+  return formatted.join(', ');
+}
+
 // 保存結果カードコンポーネント
 function SavedResultCard({ snapshot, average }: {
   snapshot: {
@@ -252,7 +288,7 @@ function SavedResultCard({ snapshot, average }: {
         {/* 計算パターン情報 */}
         {snapshot.calculationPattern && (
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1, fontStyle: 'italic' }}>
-            {snapshot.calculationPattern}
+            {formatCalculationPattern(snapshot.calculationPattern)}
           </Typography>
         )}
 
