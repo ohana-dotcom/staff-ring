@@ -161,31 +161,24 @@ interface SavedUnitData {
 }
 
 /**
- * 計算パターン文字列（例: "本館:1, 追加1:2"）をラベル付き文字列に変換
- * @param patternStr - "本館:1, 追加1:2" 形式の文字列
- * @returns "本館:パターン1 (開所から半年以内), 追加1:パターン2 (直近6か月実績)" 形式の文字列
+ * 計算パターン文字列（数字のみ、例: "4"）をラベル付き文字列に変換
+ * @param patternStr - "4" 形式の文字列（パターン番号のみ）
+ * @returns "パターン4 (前年度確定値)" 形式の文字列
  */
 function formatCalculationPattern(patternStr: string | null | undefined): string {
   if (!patternStr || patternStr.trim() === '') {
     return '';
   }
 
-  // "本館:1, 追加1:2" を分割
-  const parts = patternStr.split(',').map(part => part.trim());
-  const formatted = parts.map(part => {
-    // "本館:1" を分割
-    const [unitName, patternNum] = part.split(':').map(s => s.trim());
-    const patternNumber = parseInt(patternNum);
+  // 数字のみの場合（例: "4"）
+  const patternNumber = parseInt(patternStr.trim());
 
-    if (isNaN(patternNumber) || !PATTERN_LABELS[patternNumber]) {
-      return part; // パースできない場合はそのまま返す
-    }
+  if (isNaN(patternNumber) || !PATTERN_LABELS[patternNumber]) {
+    return patternStr; // パースできない場合はそのまま返す
+  }
 
-    const label = PATTERN_LABELS[patternNumber];
-    return `${unitName}:パターン${patternNumber} (${label})`;
-  });
-
-  return formatted.join(', ');
+  const label = PATTERN_LABELS[patternNumber];
+  return `パターン${patternNumber} (${label})`;
 }
 
 // 保存結果カードコンポーネント

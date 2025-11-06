@@ -806,18 +806,12 @@ function saveCalculationResults(params) {
       Logger.log('Saved monthly kasan hours: ' + Math.ceil(monthlyKasan) + ' to cell (41, ' + targetCol + ')');
     }
 
-    // 行42: 計算パターン情報を保存（各ユニットのパターン番号を並べて表示）
+    // 行42: 計算パターン番号を保存（数字のみ、本館と追加はシートが分かれているため）
     if (results.unitResults && results.unitResults.length > 0) {
-      var patternParts = [];
-      for (var i = 0; i < results.unitResults.length; i++) {
-        var unitResult = results.unitResults[i];
-        var unitDisplayName = unitResult.unitName || 'ユニット' + (i + 1);
-        var patternNumber = unitResult.pattern || '';
-        patternParts.push(unitDisplayName + ':' + patternNumber);
-      }
-      var patternText = patternParts.join(', ');
-      sheet.getRange(42, targetCol).setValue(patternText);
-      Logger.log('Saved calculation pattern: ' + patternText + ' to cell (42, ' + targetCol + ')');
+      // 最初のユニットのパターン番号のみを保存（各ユニット=各シート）
+      var patternNumber = results.unitResults[0].pattern || '';
+      sheet.getRange(42, targetCol).setValue(patternNumber);
+      Logger.log('Saved calculation pattern: ' + patternNumber + ' to cell (42, ' + targetCol + ')');
     }
 
     return {
