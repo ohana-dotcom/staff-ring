@@ -32,7 +32,7 @@ export class ApiClient {
     const rawData = await response.json();
 
     // GASから返されるデータ構造: {facilities: [{ghCode, displayName, units: [...]}]}
-    // フロントエンドが期待する構造: {facilities: [{id, name, openingDate, capacity, roomNumbers, units}]}
+    // フロントエンドが期待する構造: {facilities: [{id, name, displayName, openingDate, capacity, roomNumbers, units}]}
     const transformedData: GhMetaResponse = {
       spreadsheetUrl: rawData.spreadsheetUrl,
       spreadsheetName: rawData.spreadsheetName,
@@ -43,6 +43,7 @@ export class ApiClient {
         return {
           id: facility.ghCode,
           name: facility.displayName,
+          displayName: facility.displayName, // displayNameも明示的に保持
           url: facility.url || '',
           openingDate: mainUnit?.openingDate || '',
           capacity: mainUnit?.capacity || 0,

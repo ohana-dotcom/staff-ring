@@ -3,6 +3,7 @@
 export interface Facility {
   id: string;
   name: string;
+  displayName?: string; // GH一覧表示用（nameと同じ値）
   url?: string;
   openingDate: string;
   capacity: number;
