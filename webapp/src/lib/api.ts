@@ -14,7 +14,7 @@ export class ApiClient {
     }
   }
 
-  async fetchGhMeta(): Promise<GhMetaResponse> {
+  async fetchGhMeta(year: number, month: number): Promise<GhMetaResponse> {
     if (!this.baseUrl) {
       throw new Error(
         'API設定エラー: VITE_API_BASE_URL環境変数が設定されていません。\n' +
@@ -22,7 +22,7 @@ export class ApiClient {
       );
     }
 
-    const url = `${this.baseUrl}?route=api/ghMeta`;
+    const url = `${this.baseUrl}?route=api/ghMeta&year=${year}&month=${month}`;
     const response = await fetch(url);
 
     if (!response.ok) {
@@ -55,7 +55,10 @@ export class ApiClient {
             capacity: u.capacity,
             roomNumbers: u.roomNumbers || [],
             isAdditional: u.isAdditional,
-            additionalNumber: u.additionalNumber
+            additionalNumber: u.additionalNumber,
+            eventType: u.eventType || '', // イベント種別（減少時のみ「減少」）
+            hasFutureDecrease: u.hasFutureDecrease || false, // 将来の減少予定あり
+            futureDecreaseDate: u.futureDecreaseDate || null // 将来の減少発効日
           })) || []
         };
       })

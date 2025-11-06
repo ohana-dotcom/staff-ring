@@ -29,9 +29,11 @@ function getWeekdaysInMonth(year, month) {
 
 /**
  * getFacilityMeta - GH管理表からGHメタ情報を取得
+ * @param {number} targetYear - 対象年
+ * @param {number} targetMonth - 対象月
  * @returns {Array<Object>} 施設情報の配列（GHコード単位でグルーピング）
  */
-function getFacilityMeta() {
+function getFacilityMeta(targetYear, targetMonth) {
   try {
     // PropertiesServiceから設定を取得
     var properties = PropertiesService.getScriptProperties();
@@ -42,7 +44,7 @@ function getFacilityMeta() {
       return [];
     }
 
-    Logger.log('Fetching GH metadata from spreadsheet: ' + managementSpreadsheetId);
+    Logger.log('Fetching GH metadata from spreadsheet: ' + managementSpreadsheetId + ' for ' + targetYear + '-' + targetMonth);
 
     // スプレッドシートを開く
     var ss = SpreadsheetApp.openById(managementSpreadsheetId);
@@ -58,8 +60,8 @@ function getFacilityMeta() {
     var dataRange = sheet.getRange('A2:F' + lastRow);
     var values = dataRange.getValues();
 
-    // 現在日時を取得
-    var now = new Date();
+    // 対象月の最終日を基準日とする（開所月の途中開所にも対応）
+    var targetDate = new Date(targetYear, targetMonth, 0);
 
     // GHコードごとに最新の有効な行のみを抽出
     var ghMap = {};
@@ -103,7 +105,7 @@ function getFacilityMeta() {
       var rows = ghRowsMap[ghCode];
       var validRows = [];
 
-      // 現在以前の行のみをフィルタ
+      // 対象月以前の行のみをフィルタ
       for (var i = 0; i < rows.length; i++) {
         var row = rows[i];
         var openingDate = row.openingDate;
@@ -116,7 +118,7 @@ function getFacilityMeta() {
           openingDateObj = new Date(openingDate);
         }
 
-        if (openingDateObj && !isNaN(openingDateObj.getTime()) && openingDateObj <= now) {
+        if (openingDateObj && !isNaN(openingDateObj.getTime()) && openingDateObj <= targetDate) {
           validRows.push({
             ghName: row.ghName,
             ghCode: row.ghCode,
@@ -176,6 +178,29 @@ function getFacilityMeta() {
       // イベント種別を文字列として取得（減少時のみ記入、それ以外は空文字）
       var eventTypeStr = latestRow.eventType ? String(latestRow.eventType).trim() : '';
 
+      // 将来の減少イベントを検索（対象月より後の減少行）
+      var futureDecreaseRow = null;
+      for (var j = 0; j < rows.length; j++) {
+        var row = rows[j];
+        var rowEventType = row.eventType ? String(row.eventType).trim() : '';
+        if (rowEventType === '減少') {
+          var rowOpeningDateObj = null;
+          if (row.openingDate instanceof Date) {
+            rowOpeningDateObj = new Date(row.openingDate);
+          } else if (row.openingDate) {
+            rowOpeningDateObj = new Date(row.openingDate);
+          }
+
+          if (rowOpeningDateObj && !isNaN(rowOpeningDateObj.getTime()) && rowOpeningDateObj > targetDate) {
+            futureDecreaseRow = {
+              openingDate: rowOpeningDateObj,
+              openingDateStr: Utilities.formatDate(rowOpeningDateObj, Session.getScriptTimeZone(), 'yyyy-MM-dd')
+            };
+            break; // 最初に見つかった将来の減少を使用
+          }
+        }
+      }
+
       // ユニット情報を作成
       var unit = {
         name: latestRow.ghName,
@@ -184,7 +209,9 @@ function getFacilityMeta() {
         additionalNumber: additionalNumber, // 0=本館, 1-9=追加1〜追加9
         isAdditional: additionalNumber > 0, // 後方互換性のため残す
         roomNumbers: roomNumbersArray,
-        eventType: eventTypeStr // 減少時のみ「減少」、それ以外は空文字
+        eventType: eventTypeStr, // 減少時のみ「減少」、それ以外は空文字
+        hasFutureDecrease: !!futureDecreaseRow, // 将来の減少予定あり
+        futureDecreaseDate: futureDecreaseRow ? futureDecreaseRow.openingDateStr : null // 将来の減少発効日
       };
 
       // GHコードでグルーピング
@@ -255,8 +282,8 @@ function getGHConfig(ghCode, targetYear, targetMonth) {
     var dataRange = sheet.getRange('A2:F' + lastRow);
     var values = dataRange.getValues();
 
-    // 対象月のDateオブジェクトを作成
-    var targetDate = new Date(targetYear, targetMonth - 1, 1);
+    // 対象月の最終日を基準日とする（開所月の途中開所にも対応）
+    var targetDate = new Date(targetYear, targetMonth, 0);
 
     // 該当GHコードの全行を取得し、開所日でフィルタ
     var matchingRows = [];

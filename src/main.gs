@@ -22,7 +22,7 @@ function doGet(e) {
 
     // API呼び出し
     if (route === 'api/ghMeta') {
-      return apiGetGhMeta();
+      return apiGetGhMeta(e.parameter);
     }
 
     if (route === 'api/residents') {
@@ -335,7 +335,7 @@ function apiCalc(params) {
         2: '② 直近6か月実績',
         3: '③ 直近12か月実績',
         4: '④ 前年度確定値',
-        5: '⑤ ロール3（直近3か月平均）'
+        5: '⑤ 減少後3か月平均'
       };
 
       // ユニット計算結果を追加

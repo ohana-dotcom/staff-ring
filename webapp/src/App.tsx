@@ -47,7 +47,7 @@ const PATTERN_LABELS: Record<number, string> = {
   2: '直近6か月実績',
   3: '直近12か月実績',
   4: '前年度確定値',
-  5: 'ロール3（直近3か月平均）'
+  5: '減少後3か月平均'
 };
 
 // Material Design 3 テーマ
@@ -600,7 +600,7 @@ function AppContent() {
   const [isLoadingHistorical, setIsLoadingHistorical] = useState(false);
   const [historicalError, setHistoricalError] = useState<string | null>(null);
 
-  const { data: ghMetaData, isLoading: isLoadingMeta, error: metaError } = useGhMeta();
+  const { data: ghMetaData, isLoading: isLoadingMeta, error: metaError } = useGhMeta(calcYear, calcMonth);
 
   // デバッグ: GH metadataの内容を確認
   useEffect(() => {
@@ -1922,8 +1922,12 @@ function AppContent() {
                               prevDays={prevDays}
                               prevMonthLabel={prevMonthLabel}
                               roomOptions={unit.roomNumbers}
-                              isDecreased={unit.eventType === '減少'}
-                              decreaseDate={unit.eventType === '減少' ? unit.openingDate : undefined}
+                              isDecreased={unit.hasFutureDecrease || unit.eventType === '減少'}
+                              decreaseDate={
+                                unit.eventType === '減少'
+                                  ? unit.openingDate  // 既に減少済み
+                                  : unit.futureDecreaseDate || undefined  // 将来減少予定
+                              }
                               onChange={(newRows) => {
                                 setFacilityRows(prev => ({
                                   ...prev,
