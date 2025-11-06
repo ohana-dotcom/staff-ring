@@ -281,9 +281,14 @@ function SavedResultCard({ snapshot, average }: {
 
         {/* 計算パターン情報（追加がない場合のみ、建物名の下に表示） */}
         {!snapshot.hasAdditional && snapshot.calculationPattern && (
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1, fontStyle: 'italic' }}>
-            {formatCalculationPattern(snapshot.calculationPattern)}
-          </Typography>
+          <Box sx={{ mb: 1 }}>
+            <Chip
+              label={formatCalculationPattern(snapshot.calculationPattern)}
+              size="small"
+              color="info"
+              sx={{ fontSize: '0.75rem' }}
+            />
+          </Box>
         )}
 
         {/* 週の配置時間 */}
@@ -401,9 +406,14 @@ function SavedResultCard({ snapshot, average }: {
 
                       {/* 計算パターン情報 */}
                       {unit.calculationPattern && (
-                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1, fontStyle: 'italic', fontSize: '0.7rem' }}>
-                          {formatCalculationPattern(unit.calculationPattern)}
-                        </Typography>
+                        <Box sx={{ mb: 1 }}>
+                          <Chip
+                            label={formatCalculationPattern(unit.calculationPattern)}
+                            size="small"
+                            color="info"
+                            sx={{ fontSize: '0.7rem' }}
+                          />
+                        </Box>
                       )}
 
                       {/* 週の配置時間 */}
@@ -688,13 +698,6 @@ function AppContent() {
       setShowSuccessMessage(true);
     }
   }, [allResidentsData, ghMetaData]);
-
-  // ページ読み込み時とcalcYear/calcMonth変更時に自動でデータ読み込み
-  useEffect(() => {
-    if (ghMetaData && ghMetaData.facilities.length > 0) {
-      fetchAllResidents();
-    }
-  }, [ghMetaData, calcYear, calcMonth]);
 
   const prevMonthLastDay = new Date(calcYear, calcMonth - 1, 0);
   const prevDays = prevMonthLastDay.getDate();
