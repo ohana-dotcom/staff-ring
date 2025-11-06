@@ -1073,7 +1073,8 @@ function AppContent() {
                 sewanin: sewaninKasan,
                 seikatsu: seikatsuKasan
               },
-              monthlyStaffHours: monthlyStaffHours
+              monthlyStaffHours: monthlyStaffHours,
+              unitResults: result.unitResults  // ← 計算パターン情報を保存するために追加
             }
           });
         }
