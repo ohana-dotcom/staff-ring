@@ -41,6 +41,8 @@ interface FacilityTableProps {
   prevMonthLabel: string;
   roomOptions?: Array<number | string>;
   onChange?: (rows: TableRow[]) => void;
+  isDecreased?: boolean;  // 減少ありフラグ
+  decreaseDate?: string;  // 減少発効日
 }
 
 export function FacilityTable({
@@ -51,6 +53,8 @@ export function FacilityTable({
   prevMonthLabel,
   roomOptions = [],
   onChange,
+  isDecreased = false,
+  decreaseDate,
 }: FacilityTableProps) {
   const [rows, setRows] = useState<TableRow[]>(initialRows);
   const [deleteConfirmIndex, setDeleteConfirmIndex] = useState<number | null>(null);
@@ -114,14 +118,36 @@ export function FacilityTable({
     <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', overflow: 'hidden' }}>
       {/* ヘッダー */}
       <Box sx={{ bgcolor: 'grey.50', p: 2, borderBottom: 1, borderColor: 'divider' }}>
-        <Typography variant="h6" gutterBottom>{title}</Typography>
-        {meta.length > 0 && (
-          <Stack direction="row" spacing={2} flexWrap="wrap">
-            {meta.map((m, i) => (
-              <Chip key={i} label={m} size="small" variant="outlined" />
-            ))}
-          </Stack>
-        )}
+        <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="h6" gutterBottom>{title}</Typography>
+            {meta.length > 0 && (
+              <Stack direction="row" spacing={2} flexWrap="wrap">
+                {meta.map((m, i) => (
+                  <Chip key={i} label={m} size="small" variant="outlined" />
+                ))}
+              </Stack>
+            )}
+          </Box>
+          {isDecreased && decreaseDate && (
+            <Box sx={{ ml: 2 }}>
+              <Chip
+                label="減少あり"
+                size="small"
+                sx={{
+                  bgcolor: 'error.main',
+                  color: 'white',
+                  fontWeight: 700,
+                  fontSize: '0.75rem',
+                  mb: 0.5
+                }}
+              />
+              <Typography variant="caption" display="block" color="error.main" sx={{ fontWeight: 600, textAlign: 'right' }}>
+                減少発効日: {decreaseDate}
+              </Typography>
+            </Box>
+          )}
+        </Stack>
       </Box>
 
       {/* テーブル */}

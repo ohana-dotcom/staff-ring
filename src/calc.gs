@@ -5,15 +5,36 @@
 
 /**
  * determinePattern - 平均利用人数の計算パターンを判定
- * @param {Date} openingDate - 開所日
+ * @param {Date} openingDate - 開所日（最新の有効な開所日）
  * @param {Date} targetMonth - 対象月の1日
- * @returns {number} パターン番号 (1-4)
+ * @param {Object} ghConfig - GH設定（getGHConfigの戻り値、オプション）
+ * @returns {number} パターン番号 (1-5)
  */
-function determinePattern(openingDate, targetMonth) {
+function determinePattern(openingDate, targetMonth, ghConfig) {
   try {
     // 対象月の月末
     var targetMonthEnd = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0);
 
+    // 減少後の判定（ghConfigが渡された場合）
+    if (ghConfig && ghConfig.eventType === '減少' && ghConfig.monthsSinceDecrease > 0) {
+      Logger.log('Decrease event detected: monthsSinceDecrease=' + ghConfig.monthsSinceDecrease);
+
+      // M1-M3: 元の開所日基準で通常パターン(1-4)を判定
+      if (ghConfig.monthsSinceDecrease <= 3) {
+        Logger.log('Using normal pattern for M1-M3 after decrease');
+        // 元の新規開所日を使用して通常パターンを判定
+        if (ghConfig.originalOpeningDate) {
+          var originalDate = new Date(ghConfig.originalOpeningDate);
+          return determinePattern(originalDate, targetMonth, null); // 再帰呼び出し（ghConfigなし）
+        }
+      }
+
+      // M4以降: パターン5（ロール3：直近3か月平均）
+      Logger.log('Using pattern 5 (Rolling-3) for M4+ after decrease');
+      return 5;
+    }
+
+    // 通常判定（減少がない場合、またはM1-M3の再帰呼び出し）
     // 開所日からの経過月数を計算
     var monthsDiff = (targetMonthEnd.getFullYear() - openingDate.getFullYear()) * 12 +
                      (targetMonthEnd.getMonth() - openingDate.getMonth());
@@ -153,8 +174,8 @@ function computeAverage(patternContext) {
       return result;
     }
 
-    // パターン2,3: 直近N か月の実績平均
-    if (pattern === 2 || pattern === 3) {
+    // パターン2,3,5: 直近N か月の実績平均
+    if (pattern === 2 || pattern === 3 || pattern === 5) {
       var totalDays = 0;
       var kubunTotals = {
         '1以下': 0,
@@ -196,7 +217,8 @@ function computeAverage(patternContext) {
         result.total = Math.round((grandTotal / totalDays) * 100) / 100;
       }
 
-      Logger.log('Pattern ' + pattern + ': totalDays=' + totalDays + ', average=' + result.total);
+      var patternName = pattern === 5 ? '(Rolling-3)' : '';
+      Logger.log('Pattern ' + pattern + patternName + ': totalDays=' + totalDays + ', average=' + result.total);
       return result;
     }
 

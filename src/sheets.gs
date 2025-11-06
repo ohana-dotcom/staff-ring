@@ -48,19 +48,24 @@ function getFacilityMeta() {
     var ss = SpreadsheetApp.openById(managementSpreadsheetId);
     var sheet = ss.getSheets()[0]; // 最初のシートを使用
 
-    // データを取得（A2:E から最終行まで）
+    // データを取得（A2:F から最終行まで）
     var lastRow = sheet.getLastRow();
     if (lastRow < 2) {
       Logger.log('No data found in GH management sheet');
       return [];
     }
 
-    var dataRange = sheet.getRange('A2:E' + lastRow);
+    var dataRange = sheet.getRange('A2:F' + lastRow);
     var values = dataRange.getValues();
 
-    // GHコードでグルーピング
-    var ghMap = {};
+    // 現在日時を取得
+    var now = new Date();
 
+    // GHコードごとに最新の有効な行のみを抽出
+    var ghMap = {};
+    var ghRowsMap = {}; // GHコードごとの全行を一時保存
+
+    // ステップ1: GHコードごとに全行を収集
     for (var i = 0; i < values.length; i++) {
       var row = values[i];
       var ghName = row[0];        // A列: GH名
@@ -68,30 +73,81 @@ function getFacilityMeta() {
       var openingDate = row[2];   // C列: 開所日
       var capacity = row[3];      // D列: 定員
       var roomNumbers = row[4];   // E列: 部屋番号一覧
-
-      // デバッグ: 読み取ったGHコードを確認
-      Logger.log('Row ' + (i + 2) + ': ghName="' + ghName + '", ghCode="' + ghCode + '"');
+      var eventType = row[5];     // F列: イベント種別
 
       // 空行をスキップ
       if (!ghName || !ghCode) {
         continue;
       }
 
-      // 開所日をDate型に変換
-      var openingDateStr = '';
-      if (openingDate instanceof Date) {
-        openingDateStr = Utilities.formatDate(openingDate, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-      } else if (openingDate) {
-        openingDateStr = String(openingDate);
+      var ghCodeStr = String(ghCode).trim();
+
+      if (!ghRowsMap[ghCodeStr]) {
+        ghRowsMap[ghCodeStr] = [];
       }
 
+      ghRowsMap[ghCodeStr].push({
+        ghName: ghName,
+        ghCode: ghCodeStr,
+        openingDate: openingDate,
+        capacity: capacity,
+        roomNumbers: roomNumbers,
+        eventType: eventType
+      });
+    }
+
+    // ステップ2: 各GHコードについて、現在有効な最新の行のみを選択
+    for (var ghCode in ghRowsMap) {
+      if (!ghRowsMap.hasOwnProperty(ghCode)) continue;
+
+      var rows = ghRowsMap[ghCode];
+      var validRows = [];
+
+      // 現在以前の行のみをフィルタ
+      for (var i = 0; i < rows.length; i++) {
+        var row = rows[i];
+        var openingDate = row.openingDate;
+
+        // 開所日をDate型に変換
+        var openingDateObj = null;
+        if (openingDate instanceof Date) {
+          openingDateObj = new Date(openingDate);
+        } else if (openingDate) {
+          openingDateObj = new Date(openingDate);
+        }
+
+        if (openingDateObj && !isNaN(openingDateObj.getTime()) && openingDateObj <= now) {
+          validRows.push({
+            ghName: row.ghName,
+            ghCode: row.ghCode,
+            openingDate: openingDateObj,
+            openingDateStr: Utilities.formatDate(openingDateObj, Session.getScriptTimeZone(), 'yyyy-MM-dd'),
+            capacity: row.capacity,
+            roomNumbers: row.roomNumbers,
+            eventType: row.eventType
+          });
+        }
+      }
+
+      if (validRows.length === 0) continue;
+
+      // 開所日の降順でソート（最新が最初）
+      validRows.sort(function(a, b) {
+        return b.openingDate.getTime() - a.openingDate.getTime();
+      });
+
+      // 最新の行を取得
+      var latestRow = validRows[0];
+
+      Logger.log('GHCode ' + ghCode + ': using latest row from ' + latestRow.openingDateStr);
+
       // 定員を数値に変換
-      var capacityNum = parseInt(capacity) || 0;
+      var capacityNum = parseInt(latestRow.capacity) || 0;
 
       // 部屋番号一覧を配列に変換
       var roomNumbersArray = [];
-      if (roomNumbers) {
-        var roomNumbersStr = String(roomNumbers).trim();
+      if (latestRow.roomNumbers) {
+        var roomNumbersStr = String(latestRow.roomNumbers).trim();
         if (roomNumbersStr) {
           roomNumbersArray = roomNumbersStr.split('/').map(function(r) { return r.trim(); });
         }
@@ -117,17 +173,21 @@ function getFacilityMeta() {
         }
       }
 
+      // イベント種別を文字列として取得（減少時のみ記入、それ以外は空文字）
+      var eventTypeStr = latestRow.eventType ? String(latestRow.eventType).trim() : '';
+
       // ユニット情報を作成
       var unit = {
-        name: ghName,
-        openingDate: openingDateStr,
+        name: latestRow.ghName,
+        openingDate: latestRow.openingDateStr,
         capacity: capacityNum,
         additionalNumber: additionalNumber, // 0=本館, 1-9=追加1〜追加9
         isAdditional: additionalNumber > 0, // 後方互換性のため残す
-        roomNumbers: roomNumbersArray
+        roomNumbers: roomNumbersArray,
+        eventType: eventTypeStr // 減少時のみ「減少」、それ以外は空文字
       };
 
-      // GHコードでグルーピング（そのまま使用）
+      // GHコードでグルーピング
       if (!ghMap[ghCode]) {
         ghMap[ghCode] = {
           ghCode: ghCode,
@@ -140,7 +200,7 @@ function getFacilityMeta() {
 
       // 本館（非追加ユニット）の名前をdisplayNameとして使用
       if (additionalNumber === 0 && !ghMap[ghCode].displayName) {
-        ghMap[ghCode].displayName = ghName;
+        ghMap[ghCode].displayName = latestRow.ghName;
       }
     }
 
@@ -165,6 +225,117 @@ function getFacilityMeta() {
   } catch (error) {
     Logger.log('Error in getFacilityMeta: ' + error.message);
     throw new Error('Failed to fetch facility metadata: ' + error.message);
+  }
+}
+
+/**
+ * getGHConfig - 指定したGHコードと対象月に対して有効なGH設定を取得
+ * @param {string} ghCode - GHコード
+ * @param {number} targetYear - 対象年
+ * @param {number} targetMonth - 対象月
+ * @returns {Object} GH設定 {openingDate, capacity, roomNumbers, eventType, originalOpeningDate, monthsSinceDecrease}
+ */
+function getGHConfig(ghCode, targetYear, targetMonth) {
+  try {
+    var properties = PropertiesService.getScriptProperties();
+    var managementSpreadsheetId = properties.getProperty('GH_MANAGEMENT_SPREADSHEET_ID');
+
+    if (!managementSpreadsheetId) {
+      throw new Error('GH_MANAGEMENT_SPREADSHEET_ID not found in script properties');
+    }
+
+    var ss = SpreadsheetApp.openById(managementSpreadsheetId);
+    var sheet = ss.getSheets()[0];
+    var lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+      throw new Error('No data found in GH management sheet');
+    }
+
+    var dataRange = sheet.getRange('A2:F' + lastRow);
+    var values = dataRange.getValues();
+
+    // 対象月のDateオブジェクトを作成
+    var targetDate = new Date(targetYear, targetMonth - 1, 1);
+
+    // 該当GHコードの全行を取得し、開所日でフィルタ
+    var matchingRows = [];
+    var originalOpeningDate = null; // 最初の新規開所日を記録
+
+    for (var i = 0; i < values.length; i++) {
+      var row = values[i];
+      var rowGhCode = row[1];
+      var openingDate = row[2];
+      var eventType = row[5] ? String(row[5]).trim() : '';
+
+      if (String(rowGhCode).trim() !== ghCode) {
+        continue;
+      }
+
+      // 開所日をDate型に変換
+      var openingDateObj = null;
+      if (openingDate instanceof Date) {
+        openingDateObj = new Date(openingDate);
+      } else if (openingDate) {
+        openingDateObj = new Date(openingDate);
+      }
+
+      if (!openingDateObj || isNaN(openingDateObj.getTime())) {
+        continue;
+      }
+
+      // 対象月以前の行のみ
+      if (openingDateObj <= targetDate) {
+        matchingRows.push({
+          openingDate: openingDateObj,
+          capacity: parseInt(row[3]) || 0,
+          roomNumbers: row[4] ? String(row[4]).split('/').map(function(r) { return r.trim(); }) : [],
+          eventType: eventType,
+          rowIndex: i
+        });
+
+        // 新規開所日を記録（最初の行で、イベント種別が「減少」ではない行）
+        if (eventType !== '減少' && !originalOpeningDate) {
+          originalOpeningDate = openingDateObj;
+        }
+      }
+    }
+
+    if (matchingRows.length === 0) {
+      throw new Error('No valid configuration found for ghCode: ' + ghCode + ' on ' + targetYear + '-' + targetMonth);
+    }
+
+    // 開所日の降順でソート（最新の行が最初）
+    matchingRows.sort(function(a, b) {
+      return b.openingDate.getTime() - a.openingDate.getTime();
+    });
+
+    // 最新の行を取得
+    var latestConfig = matchingRows[0];
+
+    // 減少後の月数を計算（イベント種別が「減少」の場合のみ）
+    var monthsSinceDecrease = 0;
+    if (latestConfig.eventType === '減少') {
+      var decreaseDate = latestConfig.openingDate;
+      monthsSinceDecrease = (targetYear - decreaseDate.getFullYear()) * 12 + (targetMonth - (decreaseDate.getMonth() + 1)) + 1;
+      Logger.log('Months since decrease: ' + monthsSinceDecrease + ' (decrease date: ' + decreaseDate + ', target: ' + targetYear + '-' + targetMonth + ')');
+    }
+
+    var result = {
+      openingDate: Utilities.formatDate(latestConfig.openingDate, Session.getScriptTimeZone(), 'yyyy-MM-dd'),
+      capacity: latestConfig.capacity,
+      roomNumbers: latestConfig.roomNumbers,
+      eventType: latestConfig.eventType,
+      originalOpeningDate: originalOpeningDate ? Utilities.formatDate(originalOpeningDate, Session.getScriptTimeZone(), 'yyyy-MM-dd') : null,
+      monthsSinceDecrease: monthsSinceDecrease
+    };
+
+    Logger.log('GH config for ' + ghCode + ' on ' + targetYear + '-' + targetMonth + ': ' + JSON.stringify(result));
+    return result;
+
+  } catch (error) {
+    Logger.log('Error in getGHConfig: ' + error.message);
+    throw new Error('Failed to get GH config: ' + error.message);
   }
 }
 

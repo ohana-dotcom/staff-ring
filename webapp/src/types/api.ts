@@ -18,6 +18,7 @@ export interface FacilityUnit {
   roomNumbers?: string[];
   isAdditional: boolean;  // 追加棟かどうか
   additionalNumber: number;  // 0=本館, 1-9=追加1〜追加9
+  eventType?: string;  // イベント種別（減少時のみ「減少」）
 }
 
 export interface GhMetaResponse {

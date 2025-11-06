@@ -46,7 +46,8 @@ const PATTERN_LABELS: Record<number, string> = {
   1: '開所から半年以内（定員×0.9）',
   2: '直近6か月実績',
   3: '直近12か月実績',
-  4: '前年度確定値'
+  4: '前年度確定値',
+  5: 'ロール3（直近3か月平均）'
 };
 
 // Material Design 3 テーマ
@@ -1921,6 +1922,8 @@ function AppContent() {
                               prevDays={prevDays}
                               prevMonthLabel={prevMonthLabel}
                               roomOptions={unit.roomNumbers}
+                              isDecreased={unit.eventType === '減少'}
+                              decreaseDate={unit.eventType === '減少' ? unit.openingDate : undefined}
                               onChange={(newRows) => {
                                 setFacilityRows(prev => ({
                                   ...prev,

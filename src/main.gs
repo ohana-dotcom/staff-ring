@@ -276,21 +276,25 @@ function apiCalc(params) {
 
       Logger.log('  Unit ' + unit.name + ' has ' + unitResidents.length + ' residents');
 
-      // パターン判定（ユニットごと）
-      var openingDate = parseDate(unit.openingDate);
+      // GH設定を取得（減少判定のため）
+      var ghConfig = getGHConfig(ghCode, yearNum, monthNum);
+      Logger.log('  GH config: eventType=' + ghConfig.eventType + ', monthsSinceDecrease=' + ghConfig.monthsSinceDecrease);
+
+      // パターン判定（ユニットごと、GH設定を渡す）
+      var openingDate = parseDate(ghConfig.openingDate);
       if (!openingDate) {
         Logger.log('  WARNING: Invalid opening date for unit ' + unit.name);
         continue;
       }
 
-      var pattern = determinePattern(openingDate, targetMonth);
+      var pattern = determinePattern(openingDate, targetMonth, ghConfig);
       Logger.log('  Pattern: ' + pattern);
 
-      // 期間月リストを生成（パターン2,3用）
+      // 期間月リストを生成（パターン2,3,5用）
       // 対象月の前月までのN ヶ月を取得
       var periodMonths = [];
-      if (pattern === 2 || pattern === 3) {
-        var lookbackMonths = pattern === 2 ? 6 : 12;
+      if (pattern === 2 || pattern === 3 || pattern === 5) {
+        var lookbackMonths = pattern === 2 ? 6 : (pattern === 3 ? 12 : 3); // パターン5は3か月
         for (var k = lookbackMonths - 1; k >= 0; k--) {
           // monthNum - 2 で前月を基準にする
           var d = new Date(yearNum, monthNum - 2 - k, 1);
@@ -298,11 +302,11 @@ function apiCalc(params) {
         }
       }
 
-      // テンプレートデータを取得（パターン2,3,4用）
+      // テンプレートデータを取得（パターン2,3,4,5用）
       var templateData = null;
       if (pattern >= 2) {
-        if (pattern === 2 || pattern === 3) {
-          // パターン2,3: 年度を跨ぐ可能性があるため、複数年度シートから取得
+        if (pattern === 2 || pattern === 3 || pattern === 5) {
+          // パターン2,3,5: 年度を跨ぐ可能性があるため、複数年度シートから取得
           templateData = fetchMultiYearTemplateData(templateSpreadsheetId, periodMonths);
         } else {
           // パターン4: 前年度の単一年度シートから取得
@@ -330,7 +334,8 @@ function apiCalc(params) {
         1: '① 開所から半年以内（定員×0.9）',
         2: '② 直近6か月実績',
         3: '③ 直近12か月実績',
-        4: '④ 前年度確定値'
+        4: '④ 前年度確定値',
+        5: '⑤ ロール3（直近3か月平均）'
       };
 
       // ユニット計算結果を追加
@@ -346,8 +351,8 @@ function apiCalc(params) {
         staffHours: staffHours
       };
 
-      // パターン2,3の場合は過去データ詳細を追加
-      if ((pattern === 2 || pattern === 3) && templateData && templateData.months) {
+      // パターン2,3,5の場合は過去データ詳細を追加
+      if ((pattern === 2 || pattern === 3 || pattern === 5) && templateData && templateData.months) {
         unitResult.periodDetails = {
           months: periodMonths,
           data: templateData.months
