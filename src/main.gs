@@ -87,7 +87,12 @@ function doPost(e) {
  */
 function apiGetGhMeta() {
   try {
-    const facilities = getFacilityMeta();
+    // 現在の日付から年月を取得（デフォルト値として使用）
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth() + 1; // 0-based なので +1
+
+    const facilities = getFacilityMeta(currentYear, currentMonth);
     return createJsonResponse({ facilities });
   } catch (error) {
     Logger.log('Error in apiGetGhMeta: ' + error.message);
@@ -222,8 +227,8 @@ function apiCalc(params) {
 
     Logger.log('apiCalc: ghCode=' + ghCode + ', year=' + yearNum + ', month=' + monthNum + ', inputRows=' + inputRows.length);
 
-    // GH管理表から施設情報を取得
-    var allFacilities = getFacilityMeta();
+    // GH管理表から施設情報を取得（対象月の年月を使用）
+    var allFacilities = getFacilityMeta(yearNum, monthNum);
     var targetFacility = null;
 
     for (var i = 0; i < allFacilities.length; i++) {
