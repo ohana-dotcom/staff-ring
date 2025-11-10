@@ -179,7 +179,9 @@ function getFacilityMeta(targetYear, targetMonth) {
       var eventTypeStr = latestRow.eventType ? String(latestRow.eventType).trim() : '';
 
       // 元の開所日を取得（eventTypeが空の最初の行）
-      var originalOpeningDateStr = latestRow.openingDateStr; // デフォルトは最新行の開所日
+      var originalOpeningDateStr = null; // デフォルトは null にする
+
+      // 古い順（開所日順）に確認して、最初のeventTypeが空の行を探す
       for (var j = 0; j < validRows.length; j++) {
         var vRow = validRows[validRows.length - 1 - j]; // 古い順に確認
         var vEventType = vRow.eventType ? String(vRow.eventType).trim() : '';
@@ -188,6 +190,11 @@ function getFacilityMeta(targetYear, targetMonth) {
           originalOpeningDateStr = vRow.openingDateStr;
           break;
         }
+      }
+
+      // 開所日が見つからなかった場合（全て減少イベントの場合）は最新行の日付を使用
+      if (!originalOpeningDateStr) {
+        originalOpeningDateStr = latestRow.openingDateStr;
       }
 
       // 将来の減少イベントを検索（対象月より後の減少行）
