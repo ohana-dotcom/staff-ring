@@ -83,16 +83,25 @@ function doPost(e) {
 
 /**
  * apiGetGhMeta - GHメタ情報を取得
+ * @param {Object} params - リクエストパラメータ (year, month)
  * @returns {TextOutput} JSON応答
  */
-function apiGetGhMeta() {
+function apiGetGhMeta(params) {
   try {
-    // 現在の日付から年月を取得（デフォルト値として使用）
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth() + 1; // 0-based なので +1
+    // パラメータから年月を取得、なければ現在の日付を使用
+    var targetYear, targetMonth;
 
-    const facilities = getFacilityMeta(currentYear, currentMonth);
+    if (params && params.year && params.month) {
+      targetYear = parseInt(params.year);
+      targetMonth = parseInt(params.month);
+    } else {
+      // デフォルトは現在の日付
+      var now = new Date();
+      targetYear = now.getFullYear();
+      targetMonth = now.getMonth() + 1; // 0-based なので +1
+    }
+
+    var facilities = getFacilityMeta(targetYear, targetMonth);
     return createJsonResponse({ facilities });
   } catch (error) {
     Logger.log('Error in apiGetGhMeta: ' + error.message);
