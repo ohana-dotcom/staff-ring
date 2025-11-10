@@ -20,6 +20,7 @@ export interface FacilityUnit {
   isAdditional: boolean;  // 追加棟かどうか
   additionalNumber: number;  // 0=本館, 1-9=追加1〜追加9
   eventType?: string;  // イベント種別（減少時のみ「減少」）
+  decreaseEventDate?: string | null;  // 減少イベントの日付（減少済みの場合）
   hasFutureDecrease?: boolean;  // 将来の減少予定あり
   futureDecreaseDate?: string | null;  // 将来の減少発効日
 }

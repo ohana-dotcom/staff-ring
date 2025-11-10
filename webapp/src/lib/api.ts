@@ -57,6 +57,7 @@ export class ApiClient {
             isAdditional: u.isAdditional,
             additionalNumber: u.additionalNumber,
             eventType: u.eventType || '', // イベント種別（減少時のみ「減少」）
+            decreaseEventDate: u.decreaseEventDate || null, // 減少イベントの日付（減少済みの場合）
             hasFutureDecrease: u.hasFutureDecrease || false, // 将来の減少予定あり
             futureDecreaseDate: u.futureDecreaseDate || null // 将来の減少発効日
           })) || []

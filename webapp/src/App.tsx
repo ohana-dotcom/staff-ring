@@ -1925,7 +1925,7 @@ function AppContent() {
                               isDecreased={unit.hasFutureDecrease || unit.eventType === '減少'}
                               decreaseDate={
                                 unit.eventType === '減少'
-                                  ? unit.openingDate  // 既に減少済み
+                                  ? unit.decreaseEventDate  // 既に減少済み（減少イベントの日付）
                                   : unit.futureDecreaseDate || undefined  // 将来減少予定
                               }
                               onChange={(newRows) => {

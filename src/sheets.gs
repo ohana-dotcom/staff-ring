@@ -220,6 +220,13 @@ function getFacilityMeta(targetYear, targetMonth) {
         }
       }
 
+      // 減少イベントの日付を取得（eventTypeが「減少」の場合の開所日）
+      var decreaseEventDateStr = null;
+      if (eventTypeStr === '減少') {
+        // 現在の行が減少イベントなので、その開所日が減少日
+        decreaseEventDateStr = latestRow.openingDateStr;
+      }
+
       // ユニット情報を作成
       var unit = {
         name: latestRow.ghName,
@@ -229,6 +236,7 @@ function getFacilityMeta(targetYear, targetMonth) {
         isAdditional: additionalNumber > 0, // 後方互換性のため残す
         roomNumbers: roomNumbersArray,
         eventType: eventTypeStr, // 減少時のみ「減少」、それ以外は空文字
+        decreaseEventDate: decreaseEventDateStr, // 減少イベントの日付（減少済みの場合）
         hasFutureDecrease: !!futureDecreaseRow, // 将来の減少予定あり
         futureDecreaseDate: futureDecreaseRow ? futureDecreaseRow.openingDateStr : null // 将来の減少発効日
       };
