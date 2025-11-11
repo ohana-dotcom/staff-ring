@@ -610,6 +610,18 @@ function fetchResidents(ghCode, referenceDate) {
         continue;
       }
 
+      // 名前が空白の行をスキップ（データ読み込み時に自動で入らないようにする）
+      if (!residentName || String(residentName).trim() === '') {
+        Logger.log('Skipping row with empty name: GH=' + ghName + ', room=' + roomNumber);
+        continue;
+      }
+
+      // 利用開始日（入居日）が空欄の行をスキップ
+      if (!usageStart) {
+        Logger.log('Skipping row with empty usage start date: GH=' + ghName + ', room=' + roomNumber + ', name=' + residentName);
+        continue;
+      }
+
       // 退去者除外：利用者名に「申請前退去」「退去」などの文言が含まれる場合は除外
       if (residentName && String(residentName).indexOf('申請前退去') !== -1) {
         continue;
