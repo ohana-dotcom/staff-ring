@@ -613,6 +613,10 @@ function AppContent() {
         console.log(`  - units: ${facility.units?.length || 0}`);
         facility.units?.forEach((unit, uIndex) => {
           console.log(`    [${uIndex}] ${unit.unitName} (additionalNumber: ${unit.additionalNumber}, isAdditional: ${unit.isAdditional})`);
+          console.log(`      capacity: ${unit.capacity}, capacityBeforeDecrease: ${unit.capacityBeforeDecrease}`);
+          console.log(`      roomNumbers: ${JSON.stringify(unit.roomNumbers)}, roomNumbersBeforeDecrease: ${JSON.stringify(unit.roomNumbersBeforeDecrease)}`);
+          console.log(`      hasFutureDecrease: ${unit.hasFutureDecrease}, futureDecreaseDate: ${unit.futureDecreaseDate}`);
+          console.log(`      eventType: ${unit.eventType}, decreaseEventDate: ${unit.decreaseEventDate}`);
         });
       });
       console.log('=======================');

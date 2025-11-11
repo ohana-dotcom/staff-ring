@@ -60,8 +60,9 @@ function getFacilityMeta(targetYear, targetMonth) {
     var dataRange = sheet.getRange('A2:F' + lastRow);
     var values = dataRange.getValues();
 
-    // 対象月の最終日を基準日とする（開所月の途中開所にも対応）
-    var targetDate = new Date(targetYear, targetMonth, 0);
+    // 対象月の初日を基準日とする
+    // targetMonthは1-12の値なので、JavaScriptのDate(month=0-11)に合わせて-1する
+    var targetDate = new Date(targetYear, targetMonth - 1, 1);
 
     // GHコードごとに最新の有効な行のみを抽出
     var ghMap = {};
