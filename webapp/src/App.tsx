@@ -2048,12 +2048,74 @@ function AppContent() {
 
           {/* 保存確認画面 */}
           {showSaveConfirmation && savedData && (
-            <SaveConfirmation
-              savedData={savedData}
-              targetMonth={prevMonthLabel}
-              onCalculate={handleCalculate}
-              onHome={handleHome}
-            />
+            <Box>
+              {/* 保存完了メッセージ */}
+              <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', overflow: 'hidden', mb: 3 }}>
+                <Box sx={{ bgcolor: 'success.main', color: 'white', p: 3 }}>
+                  <Stack direction="row" alignItems="center" spacing={2}>
+                    <CheckCircleIcon sx={{ fontSize: 48 }} />
+                    <Box>
+                      <Typography variant="h5" sx={{ fontWeight: 600 }}>
+                        保存完了
+                      </Typography>
+                      <Typography variant="body2" sx={{ opacity: 0.9 }}>
+                        前月の利用実績と計算結果をスプレッドシートに保存しました
+                      </Typography>
+                    </Box>
+                  </Stack>
+                </Box>
+                <Box sx={{ p: 3 }}>
+                  <Typography variant="body1" color="text.secondary" gutterBottom>
+                    対象月: <strong>{prevMonthLabel}</strong>
+                  </Typography>
+                </Box>
+              </Paper>
+
+              {/* 保存された計算結果を表示（過去の記録と同じ形式） */}
+              <Stack spacing={3}>
+                {Object.entries(savedSnapshot).map(([ghCode, snapshot]) => {
+                  const facility = ghMetaData?.facilities.find(f => f.id === ghCode);
+                  if (!facility) return null;
+
+                  return (
+                    <SavedResultCard
+                      key={ghCode}
+                      snapshot={snapshot}
+                      average={snapshot.units && snapshot.units.length === 1 ? snapshot.units[0].average : undefined}
+                    />
+                  );
+                })}
+              </Stack>
+
+              {/* アクションボタン */}
+              <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider', mt: 3 }}>
+                <Typography variant="body1" gutterBottom sx={{ fontWeight: 600 }}>
+                  次のアクションを選択してください
+                </Typography>
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 2 }}>
+                  <Button
+                    variant="contained"
+                    size="large"
+                    startIcon={<CalculateIcon />}
+                    onClick={handleCalculate}
+                    fullWidth
+                    sx={{ py: 1.5 }}
+                  >
+                    人員配置時間の計算に進む
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    size="large"
+                    startIcon={<HomeIcon />}
+                    onClick={handleHome}
+                    fullWidth
+                    sx={{ py: 1.5 }}
+                  >
+                    ホームに戻る
+                  </Button>
+                </Stack>
+              </Paper>
+            </Box>
           )}
 
             {/* 計算中表示 */}
