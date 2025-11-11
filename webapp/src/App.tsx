@@ -880,6 +880,9 @@ function AppContent() {
     setSavedSnapshot({}); // スナップショットをリセット
     setHistoricalResults({}); // 過去データをリセット
     setHistoricalError(null); // 過去データエラーをリセット
+    setFacilityRows({}); // 利用者データをクリア
+    setAllResidentsData(new Map()); // 読み込んだデータをクリア
+    setShowSuccessMessage(false); // 成功メッセージを非表示
   };
 
   // 計算結果保存ハンドラ
