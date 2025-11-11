@@ -2235,10 +2235,11 @@ function AppContent() {
 
               {/* GH別の計算結果を表示（計算結果保存後の場合のみ） */}
               {Object.keys(savedSnapshot).length > 0 && (
-              <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, mb: 2 }}>
-                GH別の計算結果
-              </Typography>
-              <Stack spacing={3}>
+              <>
+                <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, mb: 2 }}>
+                  GH別の計算結果
+                </Typography>
+                <Stack spacing={3}>
                 {(() => {
                   // 建物単位で集約（過去の記録と同じロジック）
                   const buildingGroups = new Map<string, { ghCodes: string[], facility: any }>();
@@ -2340,7 +2341,8 @@ function AppContent() {
                     />
                   ));
                 })()}
-              </Stack>
+                </Stack>
+              </>
               )}
 
               {/* アクションボタン */}
