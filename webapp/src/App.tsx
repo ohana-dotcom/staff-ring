@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   ThemeProvider,
@@ -623,8 +623,11 @@ function AppContent() {
     }
   }, [ghMetaData]);
 
+  // 計算月が変更されたときに利用者データを自動的にリセット＆再取得用のフラグ
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+
   // Fetch residents for all GH codes (including _ex units)
-  const fetchAllResidents = async () => {
+  const fetchAllResidents = useCallback(async () => {
     if (!ghMetaData || ghMetaData.facilities.length === 0) return;
 
     setIsFetchingAll(true);
@@ -662,7 +665,24 @@ function AppContent() {
     } finally {
       setIsFetchingAll(false);
     }
-  };
+  }, [ghMetaData, calcYear, calcMonth]);
+
+  // 計算月が変更されたときに利用者データを自動的にリセット＆再取得
+  useEffect(() => {
+    // 初回ロード時はスキップ
+    if (isInitialLoad) {
+      setIsInitialLoad(false);
+      return;
+    }
+
+    // 計算月が変更されたら、利用者データをリセットして自動再取得
+    if (ghMetaData && ghMetaData.facilities.length > 0) {
+      console.log('計算月が変更されました。利用者データを再取得します...');
+      setFacilityRows({}); // データをクリア
+      setAllResidentsData(new Map()); // 既存データをクリア
+      fetchAllResidents(); // 自動的に再取得
+    }
+  }, [calcYear, calcMonth, ghMetaData, fetchAllResidents, isInitialLoad]);
 
   useEffect(() => {
     if (allResidentsData.size > 0 && ghMetaData) {
