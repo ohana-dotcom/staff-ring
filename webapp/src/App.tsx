@@ -306,10 +306,10 @@ function SavedResultCard({ snapshot, average }: {
 
             {/* 2行目: 値 */}
             <Typography variant="body1" sx={{ fontWeight: 600 }}>
-              {Math.ceil(snapshot.sewaninTotal - snapshot.sewaninKasan)}({Math.ceil(snapshot.sewaninKasan)})h
+              {Math.ceil(snapshot.sewaninTotal)}({Math.ceil(snapshot.sewaninKasan)})h
             </Typography>
             <Typography variant="body1" sx={{ fontWeight: 600 }}>
-              {Math.ceil(snapshot.seikatsuTotal - snapshot.seikatsuKasan)}({Math.ceil(snapshot.seikatsuKasan)})h
+              {Math.ceil(snapshot.seikatsuTotal)}({Math.ceil(snapshot.seikatsuKasan)})h
             </Typography>
             <Typography variant="body1" sx={{ fontWeight: 600 }}>
               {Math.ceil(snapshot.kasanTotal)}h
@@ -1852,10 +1852,10 @@ function AppContent() {
 
                                 {/* 2行目: 値 */}
                                 <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                                  {Math.ceil(totalSewaninTotal - totalSewaninKasan)}({Math.ceil(totalSewaninKasan)})h
+                                  {Math.ceil(totalSewaninTotal)}({Math.ceil(totalSewaninKasan)})h
                                 </Typography>
                                 <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                                  {Math.ceil(totalSeikatsuTotal - totalSeikatsuKasan)}({Math.ceil(totalSeikatsuKasan)})h
+                                  {Math.ceil(totalSeikatsuTotal)}({Math.ceil(totalSeikatsuKasan)})h
                                 </Typography>
                                 <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
                                   {Math.ceil(totalKasanTotal)}h
@@ -2303,13 +2303,13 @@ function AppContent() {
                         <Box>
                           <Typography variant="body2" color="text.secondary">世話人</Typography>
                           <Typography variant="h5" sx={{ fontWeight: 600, color: 'success.main' }}>
-                            {Math.ceil(totalSewanin - totalSewaninKasan)}({Math.ceil(totalSewaninKasan)})h
+                            {Math.ceil(totalSewanin)}({Math.ceil(totalSewaninKasan)})h
                           </Typography>
                         </Box>
                         <Box>
                           <Typography variant="body2" color="text.secondary">生活支援員</Typography>
                           <Typography variant="h5" sx={{ fontWeight: 600, color: 'info.main' }}>
-                            {Math.ceil(totalSeikatsu - totalSeikatsuKasan)}({Math.ceil(totalSeikatsuKasan)})h
+                            {Math.ceil(totalSeikatsu)}({Math.ceil(totalSeikatsuKasan)})h
                           </Typography>
                         </Box>
                         <Box>

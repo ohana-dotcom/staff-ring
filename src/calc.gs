@@ -247,19 +247,24 @@ function computeStaffHours(avgTotals) {
     }
 
     // 世話人（サービス費Ⅲ）: 合計平均利用人数 ÷ 6 × 40
-    var sewanin = Math.round((safeNumber(total) / 6) * 40 * 10) / 10;
+    // 常勤人数を小数第1位で切り上げてから計算
+    var sewaninFTE = roundToOneDecimal(safeNumber(total) / 6);
+    var sewanin = Math.round(sewaninFTE * 40 * 10) / 10;
 
     // 生活支援員: (区分3÷9 + 区分4÷6 + 区分5÷4 + 区分6÷2.5) × 40
-    var seikatsuCalc = (
+    // 常勤人数を小数第1位で切り上げてから計算
+    var seikatsuFTE = roundToOneDecimal(
       (safeNumber(byKubun['3']) / 9) +
       (safeNumber(byKubun['4']) / 6) +
       (safeNumber(byKubun['5']) / 4) +
       (safeNumber(byKubun['6']) / 2.5)
-    ) * 40;
-    var seikatsu = Math.round(seikatsuCalc * 10) / 10;
+    );
+    var seikatsu = Math.round(seikatsuFTE * 40 * 10) / 10;
 
     // 人員配置体制加算Ⅰ: 合計平均利用人数 ÷ 12 × 40
-    var kasanTotal = Math.round((safeNumber(total) / 12) * 40 * 10) / 10;
+    // 常勤人数を小数第1位で切り上げてから計算
+    var kasanFTE = roundToOneDecimal(safeNumber(total) / 12);
+    var kasanTotal = Math.round(kasanFTE * 40 * 10) / 10;
 
     return {
       sewanin: sewanin,
@@ -276,6 +281,15 @@ function computeStaffHours(avgTotals) {
     Logger.log('Error in computeStaffHours: ' + error.message);
     throw new Error('Failed to compute staff hours: ' + error.message);
   }
+}
+
+/**
+ * roundToOneDecimal - 小数第1位で切り上げ
+ * @param {number} value - 元の値
+ * @returns {number} 小数第1位で切り上げた値
+ */
+function roundToOneDecimal(value) {
+  return Math.ceil(value * 10) / 10;
 }
 
 /**
@@ -303,18 +317,24 @@ function computeMonthlyStaffHours(avgTotals, weekdaysInMonth) {
     var kubun6Rounded = Math.ceil(safeNumber(byKubun['6']) * 10) / 10;
 
     // 世話人: 合計平均利用人数（切り上げ後） ÷ 6 × 平日日数 × 8
-    var sewanin = (totalRounded / 6) * weekdaysInMonth * 8;
+    // 常勤人数を小数第1位で切り上げてから計算
+    var sewaninFTE = roundToOneDecimal(totalRounded / 6);
+    var sewanin = sewaninFTE * weekdaysInMonth * 8;
 
     // 生活支援員: (区分3÷9 + 区分4÷6 + 区分5÷4 + 区分6÷2.5) × 平日日数 × 8
-    var seikatsu = (
+    // 常勤人数を小数第1位で切り上げてから計算
+    var seikatsuFTE = roundToOneDecimal(
       (kubun3Rounded / 9) +
       (kubun4Rounded / 6) +
       (kubun5Rounded / 4) +
       (kubun6Rounded / 2.5)
-    ) * weekdaysInMonth * 8;
+    );
+    var seikatsu = seikatsuFTE * weekdaysInMonth * 8;
 
     // 人員配置体制加算Ⅰ: 合計平均利用人数（切り上げ後） ÷ 12 × 平日日数 × 8
-    var kasanTotal = (totalRounded / 12) * weekdaysInMonth * 8;
+    // 常勤人数を小数第1位で切り上げてから計算
+    var kasanFTE = roundToOneDecimal(totalRounded / 12);
+    var kasanTotal = kasanFTE * weekdaysInMonth * 8;
 
     return {
       sewanin: sewanin,
