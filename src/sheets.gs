@@ -214,7 +214,7 @@ function getFacilityMeta(targetYear, targetMonth) {
             rowOpeningDateObj = new Date(row.openingDate);
           }
 
-          if (rowOpeningDateObj && !isNaN(rowOpeningDateObj.getTime()) && rowOpeningDateObj > targetDate) {
+          if (rowOpeningDateObj && !isNaN(rowOpeningDateObj.getTime()) && rowOpeningDateObj >= targetDate) {
             futureDecreaseRow = {
               openingDate: rowOpeningDateObj,
               openingDateStr: Utilities.formatDate(rowOpeningDateObj, Session.getScriptTimeZone(), 'yyyy-MM-dd')
