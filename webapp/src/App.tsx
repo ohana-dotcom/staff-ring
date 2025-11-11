@@ -1925,8 +1925,10 @@ function AppContent() {
                         const calcDate = new Date(calcYear, calcMonth - 1, 1); // 計算月の初日
                         const decreaseDate = new Date(unit.futureDecreaseDate);
 
-                        if (calcDate < decreaseDate) {
-                          // 計算月が減少発効日より前の場合、減少前の定員と部屋番号を使用
+                        // 計算月 <= 減少発効月 の場合、減少前のデータを使用
+                        // （例: 8月1日減少 → 8月の計算には7月の利用者データ=減少前を使用）
+                        if (calcDate <= decreaseDate) {
+                          // 計算月が減少発効日以前の場合、減少前の定員と部屋番号を使用
                           if (unit.capacityBeforeDecrease !== null && unit.capacityBeforeDecrease !== undefined) {
                             displayCapacity = unit.capacityBeforeDecrease;
                           }
