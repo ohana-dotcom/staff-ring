@@ -680,6 +680,8 @@ function AppContent() {
       console.log('計算月が変更されました。利用者データを再取得します...');
       setFacilityRows({}); // データをクリア
       setAllResidentsData(new Map()); // 既存データをクリア
+      setShowSaveConfirmation(false); // 保存確認画面をリセット
+      setSavedData(null); // 保存データをクリア
       fetchAllResidents(); // 自動的に再取得
     }
   }, [calcYear, calcMonth, ghMetaData, fetchAllResidents, isInitialLoad]);
@@ -1856,7 +1858,12 @@ function AppContent() {
               <Button
                 variant="contained"
                 startIcon={isFetchingAll ? <RefreshIcon className="animate-spin" /> : <RefreshIcon />}
-                onClick={() => fetchAllResidents()}
+                onClick={() => {
+                  // 保存確認画面をリセット（新しいデータを読み込むため）
+                  setShowSaveConfirmation(false);
+                  setSavedData(null);
+                  fetchAllResidents();
+                }}
                 disabled={isFetchingAll || isSaving}
                 size="large"
               >
