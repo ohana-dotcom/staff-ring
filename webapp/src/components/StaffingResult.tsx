@@ -189,6 +189,23 @@ export function StaffingResult({
                     fontWeight: 600
                   }}
                 />
+                {firstUnit && (
+                  <>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
+                      開所日: {firstUnit.openingDate}
+                    </Typography>
+                    {(firstUnit.hasFutureDecrease && firstUnit.futureDecreaseDate) && (
+                      <Typography variant="caption" sx={{ color: 'error.main', fontSize: '0.75rem', fontWeight: 600 }}>
+                        減少日: {firstUnit.futureDecreaseDate}
+                      </Typography>
+                    )}
+                    {(firstUnit.decreaseEventDate && !firstUnit.hasFutureDecrease) && (
+                      <Typography variant="caption" sx={{ color: 'error.main', fontSize: '0.75rem', fontWeight: 600 }}>
+                        減少日: {firstUnit.decreaseEventDate}
+                      </Typography>
+                    )}
+                  </>
+                )}
               </Stack>
             </Box>
           </Stack>

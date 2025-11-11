@@ -362,7 +362,11 @@ function apiCalc(params) {
         pattern: pattern,
         patternLabel: patternLabels[pattern],
         average: average,
-        staffHours: staffHours
+        staffHours: staffHours,
+        // 減少日情報を追加
+        decreaseEventDate: unit.decreaseEventDate || null,
+        hasFutureDecrease: unit.hasFutureDecrease || false,
+        futureDecreaseDate: unit.futureDecreaseDate || null
       };
 
       // パターン2,3,5の場合は過去データ詳細を追加

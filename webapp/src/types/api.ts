@@ -118,6 +118,9 @@ export interface UnitResult {
   monthlyStaffHours?: MonthlyStaffHours;  // 月の配置時間
   periodDetails?: PeriodDetails;      // パターン2,3の場合
   fiscalYearData?: FiscalYearData;    // パターン4の場合
+  decreaseEventDate?: string | null;  // 減少イベントの日付（減少済みの場合）
+  hasFutureDecrease?: boolean;  // 将来の減少予定あり
+  futureDecreaseDate?: string | null;  // 将来の減少発効日
 }
 
 export interface TotalStaffHours {
