@@ -2084,18 +2084,107 @@ function AppContent() {
 
               {/* 保存された計算結果を表示（過去の記録と同じ形式） */}
               <Stack spacing={3}>
-                {Object.entries(savedSnapshot).map(([ghCode, snapshot]) => {
-                  const facility = ghMetaData?.facilities.find(f => f.id === ghCode);
-                  if (!facility) return null;
+                {(() => {
+                  // 建物単位で集約（過去の記録と同じロジック）
+                  const buildingGroups = new Map<string, { ghCodes: string[], facility: any }>();
 
-                  return (
+                  Object.keys(savedSnapshot).forEach(ghCode => {
+                    const facility = ghMetaData?.facilities.find(f => f.id === ghCode);
+                    if (!facility) return;
+
+                    const baseCode = ghCode.replace(/_ex[1-9]?$/i, '');
+
+                    if (!buildingGroups.has(baseCode)) {
+                      buildingGroups.set(baseCode, { ghCodes: [], facility });
+                    } else {
+                      if (!/_ex[1-9]?$/i.test(ghCode)) {
+                        buildingGroups.get(baseCode)!.facility = facility;
+                      }
+                    }
+                    buildingGroups.get(baseCode)!.ghCodes.push(ghCode);
+                  });
+
+                  const buildingSnapshots: typeof savedSnapshot = {};
+
+                  for (const [baseCode, { ghCodes, facility }] of buildingGroups.entries()) {
+                    let buildingSewaninTotal = 0;
+                    let buildingSeikatsuTotal = 0;
+                    let buildingKasanTotal = 0;
+                    let buildingSewaninKasan = 0;
+                    let buildingSeikatsuKasan = 0;
+
+                    const allUnits: Array<{
+                      unitName: string;
+                      isAdditional: boolean;
+                      additionalNumber?: number;
+                      sewaninTotal: number;
+                      seikatsuTotal: number;
+                      kasanTotal: number;
+                      sewaninKasan: number;
+                      seikatsuKasan: number;
+                      monthlyStaffHours?: any;
+                      average?: any;
+                      calculationPattern?: string | null;
+                    }> = [];
+
+                    let buildingMonthlyStaffHours: any = undefined;
+
+                    ghCodes.forEach(ghCode => {
+                      const snapshot = savedSnapshot[ghCode];
+                      if (!snapshot) return;
+
+                      buildingSewaninTotal += snapshot.sewaninTotal;
+                      buildingSeikatsuTotal += snapshot.seikatsuTotal;
+                      buildingKasanTotal += snapshot.kasanTotal;
+                      buildingSewaninKasan += snapshot.sewaninKasan || 0;
+                      buildingSeikatsuKasan += snapshot.seikatsuKasan || 0;
+
+                      if (snapshot.units) {
+                        allUnits.push(...snapshot.units);
+                      }
+
+                      // 月間配置時間の集約
+                      if (snapshot.monthlyStaffHours) {
+                        if (!buildingMonthlyStaffHours) {
+                          buildingMonthlyStaffHours = {
+                            weekdaysInMonth: snapshot.monthlyStaffHours.weekdaysInMonth,
+                            totalMonthlyHours: snapshot.monthlyStaffHours.totalMonthlyHours,
+                            sewanin: 0,
+                            seikatsu: 0,
+                            kasanTotal: 0,
+                            sewaninKasan: 0,
+                            seikatsuKasan: 0
+                          };
+                        }
+                        buildingMonthlyStaffHours.sewanin += snapshot.monthlyStaffHours.sewanin || 0;
+                        buildingMonthlyStaffHours.seikatsu += snapshot.monthlyStaffHours.seikatsu || 0;
+                        buildingMonthlyStaffHours.kasanTotal += snapshot.monthlyStaffHours.kasanTotal || 0;
+                        buildingMonthlyStaffHours.sewaninKasan += snapshot.monthlyStaffHours.sewaninKasan || 0;
+                        buildingMonthlyStaffHours.seikatsuKasan += snapshot.monthlyStaffHours.seikatsuKasan || 0;
+                      }
+                    });
+
+                    buildingSnapshots[baseCode] = {
+                      ghName: facility.name,
+                      sewaninTotal: buildingSewaninTotal,
+                      seikatsuTotal: buildingSeikatsuTotal,
+                      kasanTotal: buildingKasanTotal,
+                      sewaninKasan: buildingSewaninKasan,
+                      seikatsuKasan: buildingSeikatsuKasan,
+                      hasAdditional: allUnits.length > 1,
+                      monthlyStaffHours: buildingMonthlyStaffHours,
+                      units: allUnits.length > 1 ? allUnits : undefined
+                    };
+                  }
+
+                  return Object.entries(buildingSnapshots).map(([baseCode, snapshot]) => (
                     <SavedResultCard
-                      key={ghCode}
+                      key={baseCode}
                       snapshot={snapshot}
                       average={snapshot.units && snapshot.units.length === 1 ? snapshot.units[0].average : undefined}
                     />
-                  );
-                })}
+                  ));
+                })()}
               </Stack>
 
               {/* アクションボタン */}
