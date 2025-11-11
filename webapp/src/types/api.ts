@@ -23,6 +23,8 @@ export interface FacilityUnit {
   decreaseEventDate?: string | null;  // 減少イベントの日付（減少済みの場合）
   hasFutureDecrease?: boolean;  // 将来の減少予定あり
   futureDecreaseDate?: string | null;  // 将来の減少発効日
+  capacityBeforeDecrease?: number | null;  // 減少前の定員（将来減少がある場合のみ）
+  roomNumbersBeforeDecrease?: string[] | null;  // 減少前の部屋番号（将来減少がある場合のみ）
 }
 
 export interface GhMetaResponse {

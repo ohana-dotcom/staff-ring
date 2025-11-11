@@ -1775,24 +1775,47 @@ function AppContent() {
                 グループホーム一覧
               </Typography>
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                {facilities.map((facility) => (
-                  <Box
-                    key={facility.id}
-                    sx={{
-                      px: 2,
-                      py: 0.75,
-                      borderRadius: 1,
-                      bgcolor: 'white',
-                      border: 1,
-                      borderColor: 'divider',
-                      mb: 1
-                    }}
-                  >
-                    <Typography variant="body2" color="text.primary">
-                      {facility.name}
-                    </Typography>
-                  </Box>
-                ))}
+                {facilities.map((facility) => {
+                  // 施設に減少日があるかチェック（各ユニットから取得）
+                  let decreaseInfo = null;
+                  if (facility.units && facility.units.length > 0) {
+                    for (const unit of facility.units) {
+                      if (unit.hasFutureDecrease && unit.futureDecreaseDate) {
+                        decreaseInfo = unit.futureDecreaseDate;
+                        break;
+                      } else if (unit.eventType === '減少' && unit.decreaseEventDate) {
+                        decreaseInfo = unit.decreaseEventDate;
+                        break;
+                      }
+                    }
+                  }
+
+                  return (
+                    <Box
+                      key={facility.id}
+                      sx={{
+                        px: 2,
+                        py: 0.75,
+                        borderRadius: 1,
+                        bgcolor: 'white',
+                        border: 1,
+                        borderColor: 'divider',
+                        mb: 1
+                      }}
+                    >
+                      <Stack direction="row" spacing={1} alignItems="center">
+                        <Typography variant="body2" color="text.primary">
+                          {facility.name}
+                        </Typography>
+                        {decreaseInfo && (
+                          <Typography variant="caption" color="error.main" sx={{ fontWeight: 600 }}>
+                            減少日: {decreaseInfo}
+                          </Typography>
+                        )}
+                      </Stack>
+                    </Box>
+                  );
+                })}
               </Stack>
             </Paper>
           )}
@@ -1892,9 +1915,29 @@ function AppContent() {
                       const unitLabel = unit.additionalNumber > 0 ? `追加${unit.additionalNumber}` :
                                        unit.isAdditional ? '追加' : '本館';
 
+                      // 計算月と減少発効日を比較して、表示する定員と部屋番号を決定
+                      let displayCapacity = unit.capacity;
+                      let displayRoomNumbers = unit.roomNumbers;
+
+                      if (unit.hasFutureDecrease && unit.futureDecreaseDate) {
+                        // 将来の減少がある場合、計算月と減少発効日を比較
+                        const calcDate = new Date(selectedYear, selectedMonth, 0); // 計算月の最終日
+                        const decreaseDate = new Date(unit.futureDecreaseDate);
+
+                        if (calcDate < decreaseDate) {
+                          // 計算月が減少発効日より前の場合、減少前の定員と部屋番号を使用
+                          if (unit.capacityBeforeDecrease !== null && unit.capacityBeforeDecrease !== undefined) {
+                            displayCapacity = unit.capacityBeforeDecrease;
+                          }
+                          if (unit.roomNumbersBeforeDecrease !== null && unit.roomNumbersBeforeDecrease !== undefined) {
+                            displayRoomNumbers = unit.roomNumbersBeforeDecrease;
+                          }
+                        }
+                      }
+
                       const meta = [
                         `開所日 ${unit.facilityOpeningDate}`,
-                        `定員 ${unit.capacity}名`
+                        `定員 ${displayCapacity}名`
                       ];
 
                       const rows = facilityRows[unit.key] || [
@@ -1921,7 +1964,7 @@ function AppContent() {
                               initialRows={rows}
                               prevDays={prevDays}
                               prevMonthLabel={prevMonthLabel}
-                              roomOptions={unit.roomNumbers}
+                              roomOptions={displayRoomNumbers}
                               isDecreased={unit.hasFutureDecrease || unit.eventType === '減少'}
                               decreaseDate={
                                 unit.eventType === '減少'

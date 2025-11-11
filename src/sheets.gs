@@ -199,6 +199,9 @@ function getFacilityMeta(targetYear, targetMonth) {
 
       // 将来の減少イベントを検索（対象月より後の減少行）
       var futureDecreaseRow = null;
+      var capacityBeforeDecrease = null; // 減少前の定員
+      var roomNumbersBeforeDecrease = null; // 減少前の部屋番号
+
       for (var j = 0; j < rows.length; j++) {
         var row = rows[j];
         var rowEventType = row.eventType ? String(row.eventType).trim() : '';
@@ -215,6 +218,30 @@ function getFacilityMeta(targetYear, targetMonth) {
               openingDate: rowOpeningDateObj,
               openingDateStr: Utilities.formatDate(rowOpeningDateObj, Session.getScriptTimeZone(), 'yyyy-MM-dd')
             };
+
+            // 減少前の状態を取得（validRowsから減少行の1つ前の行を探す）
+            // validRowsは降順ソート済みなので、減少行より古い最新の行を探す
+            for (var k = 0; k < validRows.length; k++) {
+              var vRow = validRows[k];
+              if (vRow.openingDate.getTime() < rowOpeningDateObj.getTime()) {
+                // この行が減少前の状態
+                capacityBeforeDecrease = parseInt(vRow.capacity) || 0;
+
+                // 部屋番号も取得
+                var beforeRoomNumbersArray = [];
+                if (vRow.roomNumbers) {
+                  var beforeRoomNumbersStr = String(vRow.roomNumbers).trim();
+                  if (beforeRoomNumbersStr) {
+                    beforeRoomNumbersArray = beforeRoomNumbersStr.split('/').map(function(r) { return r.trim(); });
+                  }
+                }
+                roomNumbersBeforeDecrease = beforeRoomNumbersArray;
+
+                Logger.log('Found pre-decrease state for ' + ghCode + ': capacity=' + capacityBeforeDecrease + ', rooms=' + JSON.stringify(roomNumbersBeforeDecrease));
+                break;
+              }
+            }
+
             break; // 最初に見つかった将来の減少を使用
           }
         }
@@ -238,7 +265,9 @@ function getFacilityMeta(targetYear, targetMonth) {
         eventType: eventTypeStr, // 減少時のみ「減少」、それ以外は空文字
         decreaseEventDate: decreaseEventDateStr, // 減少イベントの日付（減少済みの場合）
         hasFutureDecrease: !!futureDecreaseRow, // 将来の減少予定あり
-        futureDecreaseDate: futureDecreaseRow ? futureDecreaseRow.openingDateStr : null // 将来の減少発効日
+        futureDecreaseDate: futureDecreaseRow ? futureDecreaseRow.openingDateStr : null, // 将来の減少発効日
+        capacityBeforeDecrease: capacityBeforeDecrease, // 減少前の定員（将来減少がある場合のみ）
+        roomNumbersBeforeDecrease: roomNumbersBeforeDecrease // 減少前の部屋番号（将来減少がある場合のみ）
       };
 
       // GHコードでグルーピング
