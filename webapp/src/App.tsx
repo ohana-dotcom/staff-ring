@@ -1921,7 +1921,8 @@ function AppContent() {
 
                       if (unit.hasFutureDecrease && unit.futureDecreaseDate) {
                         // 将来の減少がある場合、計算月と減少発効日を比較
-                        const calcDate = new Date(calcYear, calcMonth, 0); // 計算月の最終日
+                        // calcMonthは1-12の値なので、JavaScriptのDate(month=0-11)に合わせるため-1する
+                        const calcDate = new Date(calcYear, calcMonth - 1, 1); // 計算月の初日
                         const decreaseDate = new Date(unit.futureDecreaseDate);
 
                         if (calcDate < decreaseDate) {
