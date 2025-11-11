@@ -1373,6 +1373,126 @@ function AppContent() {
               });
             })()}
 
+            {/* 事業所全体の合計時間 */}
+            {Object.keys(calcResults).length > 0 && (() => {
+              // 全GHの合計を計算
+              let totalSewaninWeekly = 0;
+              let totalSeikatsuWeekly = 0;
+              let totalKasanWeekly = 0;
+              let totalSewaninKasan = 0;
+              let totalSeikatsuKasan = 0;
+
+              let totalSewaninMonthly = 0;
+              let totalSeikatsuMonthly = 0;
+              let totalKasanMonthly = 0;
+              let totalSewaninKasanMonthly = 0;
+              let totalSeikatsuKasanMonthly = 0;
+              let weekdaysInMonth = 0;
+              let totalMonthlyHours = 0;
+
+              Object.entries(calcResults).forEach(([ghCode, result]) => {
+                if (!result) return;
+
+                const allocation = sewaninAllocations[ghCode] ?? 50;
+                const totalStaffHours = result.totalStaffHours;
+
+                // 週の配置時間
+                totalSewaninWeekly += totalStaffHours.sewanin;
+                totalSeikatsuWeekly += totalStaffHours.seikatsu;
+                totalKasanWeekly += totalStaffHours.kasanTotal;
+
+                // 加算時間の配分計算（週）
+                const sewaninKasan = (totalStaffHours.kasanTotal * allocation) / 100;
+                const seikatsuKasan = totalStaffHours.kasanTotal - sewaninKasan;
+                totalSewaninKasan += sewaninKasan;
+                totalSeikatsuKasan += seikatsuKasan;
+
+                // 月の配置時間
+                if (totalStaffHours.monthlyStaffHours) {
+                  totalSewaninMonthly += totalStaffHours.monthlyStaffHours.sewanin;
+                  totalSeikatsuMonthly += totalStaffHours.monthlyStaffHours.seikatsu;
+                  totalKasanMonthly += totalStaffHours.monthlyStaffHours.kasanTotal;
+
+                  // 加算時間の配分計算（月）
+                  const sewaninKasanMonthly = (totalStaffHours.monthlyStaffHours.kasanTotal * allocation) / 100;
+                  const seikatsuKasanMonthly = totalStaffHours.monthlyStaffHours.kasanTotal - sewaninKasanMonthly;
+                  totalSewaninKasanMonthly += sewaninKasanMonthly;
+                  totalSeikatsuKasanMonthly += seikatsuKasanMonthly;
+
+                  weekdaysInMonth = totalStaffHours.monthlyStaffHours.weekdaysInMonth;
+                  totalMonthlyHours = totalStaffHours.monthlyStaffHours.totalMonthlyHours;
+                }
+              });
+
+              const hasMonthlyData = totalSewaninMonthly > 0 || totalSeikatsuMonthly > 0;
+
+              return (
+                <Paper elevation={2} sx={{ border: 2, borderColor: 'primary.main', overflow: 'hidden', mb: 3 }}>
+                  <Box sx={{ bgcolor: 'primary.main', color: 'white', p: 2 }}>
+                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                      事業所全体の合計時間
+                    </Typography>
+                  </Box>
+                  <Box sx={{ p: 2 }}>
+                    {/* 週の配置時間 */}
+                    <Box sx={{ mt: 2 }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: 'block', mb: 0.5 }}>
+                        週の配置時間
+                      </Typography>
+                      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1.5, textAlign: 'center' }}>
+                        {/* 1行目: ラベル */}
+                        <Typography variant="body2" color="text.secondary">世話人</Typography>
+                        <Typography variant="body2" color="text.secondary">生活支援員</Typography>
+                        <Typography variant="body2" color="text.secondary">加算時間</Typography>
+
+                        {/* 2行目: 値 */}
+                        <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
+                          {Math.ceil(totalSewaninWeekly)}({Math.ceil(totalSewaninKasan)})h
+                        </Typography>
+                        <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
+                          {Math.ceil(totalSeikatsuWeekly)}({Math.ceil(totalSeikatsuKasan)})h
+                        </Typography>
+                        <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
+                          {Math.ceil(totalKasanWeekly)}h
+                        </Typography>
+                      </Box>
+                    </Box>
+
+                    {/* 月の配置時間 */}
+                    {hasMonthlyData && (
+                      <Box sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: 'block', mb: 0.5 }}>
+                          月の配置時間
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary" display="block" textAlign="center" sx={{ mb: 1 }}>
+                          平日 {weekdaysInMonth}日 × 8時間 = {Math.ceil(totalMonthlyHours)}時間
+                        </Typography>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1.5, textAlign: 'center' }}>
+                          {/* 1行目: ラベル */}
+                          <Typography variant="body2" color="text.secondary">世話人</Typography>
+                          <Typography variant="body2" color="text.secondary">生活支援員</Typography>
+                          <Typography variant="body2" color="text.secondary">加算時間</Typography>
+
+                          {/* 2行目: 値 */}
+                          <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
+                            {Math.ceil(totalSewaninMonthly + totalSewaninKasanMonthly)}
+                            ({Math.ceil(totalSewaninKasanMonthly)})h
+                          </Typography>
+                          <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
+                            {Math.ceil(totalSeikatsuMonthly + totalSeikatsuKasanMonthly)}
+                            ({Math.ceil(totalSeikatsuKasanMonthly)})h
+                          </Typography>
+                          <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
+                            {Math.ceil(totalKasanMonthly)}h
+                          </Typography>
+                        </Box>
+                      </Box>
+                    )}
+                  </Box>
+                </Paper>
+              );
+            })()}
+
             {/* 全体保存ボタン */}
             {Object.keys(calcResults).length > 0 && (
               <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider' }}>
