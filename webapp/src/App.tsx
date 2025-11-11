@@ -2082,7 +2082,57 @@ function AppContent() {
                 </Box>
               </Paper>
 
-              {/* 事業所全体の合計時間 */}
+              {/* 保存された利用実績データ（確定する後の場合のみ） */}
+              {Object.keys(savedSnapshot).length === 0 && (
+                <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', mb: 3, p: 3 }}>
+                  <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
+                    保存された利用実績データ
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" gutterBottom>
+                    スプレッドシートに保存された区分別延べ日数
+                  </Typography>
+                  <Stack spacing={2} sx={{ mt: 2 }}>
+                    {savedData.map((unit, index) => (
+                      <Box key={index} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2, bgcolor: 'grey.50' }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
+                          {unit.unitName}
+                        </Typography>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 1, textAlign: 'center' }}>
+                          <Box>
+                            <Typography variant="caption" color="text.secondary">区分1以下</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['1以下']}日</Typography>
+                          </Box>
+                          <Box>
+                            <Typography variant="caption" color="text.secondary">区分2</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['2']}日</Typography>
+                          </Box>
+                          <Box>
+                            <Typography variant="caption" color="text.secondary">区分3</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['3']}日</Typography>
+                          </Box>
+                          <Box>
+                            <Typography variant="caption" color="text.secondary">区分4</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['4']}日</Typography>
+                          </Box>
+                          <Box>
+                            <Typography variant="caption" color="text.secondary">区分5</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['5']}日</Typography>
+                          </Box>
+                          <Box>
+                            <Typography variant="caption" color="text.secondary">区分6</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['6']}日</Typography>
+                          </Box>
+                        </Box>
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: 1, textAlign: 'right' }}>
+                          合計: <strong>{unit.total}日</strong>
+                        </Typography>
+                      </Box>
+                    ))}
+                  </Stack>
+                </Paper>
+              )}
+
+              {/* 事業所全体の合計時間（計算結果保存後の場合のみ） */}
               {Object.keys(savedSnapshot).length > 0 && (() => {
                 let totalSewanin = 0;
                 let totalSeikatsu = 0;
@@ -2183,55 +2233,8 @@ function AppContent() {
                 );
               })()}
 
-              {/* 保存された利用実績データ */}
-              <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', mb: 3, p: 3 }}>
-                <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-                  保存された利用実績データ
-                </Typography>
-                <Typography variant="body2" color="text.secondary" gutterBottom>
-                  スプレッドシートに保存された区分別延べ日数
-                </Typography>
-                <Stack spacing={2} sx={{ mt: 2 }}>
-                  {savedData.map((unit, index) => (
-                    <Box key={index} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2, bgcolor: 'grey.50' }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                        {unit.unitName}
-                      </Typography>
-                      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 1, textAlign: 'center' }}>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">区分1以下</Typography>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['1以下']}日</Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">区分2</Typography>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['2']}日</Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">区分3</Typography>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['3']}日</Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">区分4</Typography>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['4']}日</Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">区分5</Typography>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['5']}日</Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">区分6</Typography>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['6']}日</Typography>
-                        </Box>
-                      </Box>
-                      <Typography variant="body2" color="text.secondary" sx={{ mt: 1, textAlign: 'right' }}>
-                        合計: <strong>{unit.total}日</strong>
-                      </Typography>
-                    </Box>
-                  ))}
-                </Stack>
-              </Paper>
-
-              {/* GH別の計算結果を表示 */}
+              {/* GH別の計算結果を表示（計算結果保存後の場合のみ） */}
+              {Object.keys(savedSnapshot).length > 0 && (
               <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, mb: 2 }}>
                 GH別の計算結果
               </Typography>
@@ -2338,6 +2341,7 @@ function AppContent() {
                   ));
                 })()}
               </Stack>
+              )}
 
               {/* アクションボタン */}
               <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider', mt: 3 }}>
