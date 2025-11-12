@@ -1402,8 +1402,8 @@ function AppContent() {
                 totalKasanWeekly += totalStaffHours.kasanTotal;
 
                 // 加算時間の配分計算（週）
-                const sewaninKasan = (totalStaffHours.kasanTotal * allocation) / 100;
-                const seikatsuKasan = totalStaffHours.kasanTotal - sewaninKasan;
+                const sewaninKasan = Math.ceil((totalStaffHours.kasanTotal * allocation) / 100);
+                const seikatsuKasan = Math.ceil(totalStaffHours.kasanTotal - sewaninKasan);
                 totalSewaninKasan += sewaninKasan;
                 totalSeikatsuKasan += seikatsuKasan;
 
@@ -1414,8 +1414,8 @@ function AppContent() {
                   totalKasanMonthly += totalStaffHours.monthlyStaffHours.kasanTotal;
 
                   // 加算時間の配分計算（月）
-                  const sewaninKasanMonthly = (totalStaffHours.monthlyStaffHours.kasanTotal * allocation) / 100;
-                  const seikatsuKasanMonthly = totalStaffHours.monthlyStaffHours.kasanTotal - sewaninKasanMonthly;
+                  const sewaninKasanMonthly = Math.ceil((totalStaffHours.monthlyStaffHours.kasanTotal * allocation) / 100);
+                  const seikatsuKasanMonthly = Math.ceil(totalStaffHours.monthlyStaffHours.kasanTotal - sewaninKasanMonthly);
                   totalSewaninKasanMonthly += sewaninKasanMonthly;
                   totalSeikatsuKasanMonthly += seikatsuKasanMonthly;
 
