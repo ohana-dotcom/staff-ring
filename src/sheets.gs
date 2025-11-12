@@ -617,7 +617,7 @@ function fetchResidents(ghCode, referenceDate) {
       }
 
       // 利用開始日（入居日）が空欄の行をスキップ
-      if (!usageStart) {
+      if (!usageStart || (typeof usageStart === 'string' && String(usageStart).trim() === '')) {
         Logger.log('Skipping row with empty usage start date: GH=' + ghName + ', room=' + roomNumber + ', name=' + residentName);
         continue;
       }

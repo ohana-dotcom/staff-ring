@@ -1852,10 +1852,10 @@ function AppContent() {
 
                                 {/* 2行目: 値 */}
                                 <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                                  {Math.ceil(totalSewaninTotal)}({Math.ceil(totalSewaninKasan)})h
+                                  {Math.ceil(totalSewaninTotal + totalSewaninKasan)}({Math.ceil(totalSewaninKasan)})h
                                 </Typography>
                                 <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                                  {Math.ceil(totalSeikatsuTotal)}({Math.ceil(totalSeikatsuKasan)})h
+                                  {Math.ceil(totalSeikatsuTotal + totalSeikatsuKasan)}({Math.ceil(totalSeikatsuKasan)})h
                                 </Typography>
                                 <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
                                   {Math.ceil(totalKasanTotal)}h
@@ -1880,10 +1880,10 @@ function AppContent() {
 
                                   {/* 2行目: 値 */}
                                   <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                                    {Math.ceil(totalMonthlyStaffHours.sewanin)}({Math.ceil(totalMonthlyStaffHours.sewaninKasan)})h
+                                    {Math.ceil(totalMonthlyStaffHours.sewanin + totalMonthlyStaffHours.sewaninKasan)}({Math.ceil(totalMonthlyStaffHours.sewaninKasan)})h
                                   </Typography>
                                   <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                                    {Math.ceil(totalMonthlyStaffHours.seikatsu)}({Math.ceil(totalMonthlyStaffHours.seikatsuKasan)})h
+                                    {Math.ceil(totalMonthlyStaffHours.seikatsu + totalMonthlyStaffHours.seikatsuKasan)}({Math.ceil(totalMonthlyStaffHours.seikatsuKasan)})h
                                   </Typography>
                                   <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
                                     {Math.ceil(totalMonthlyStaffHours.kasanTotal)}h
