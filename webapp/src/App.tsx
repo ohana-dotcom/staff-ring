@@ -1447,10 +1447,10 @@ function AppContent() {
 
                         {/* 2行目: 値 */}
                         <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                          {Math.ceil(totalSewaninWeekly)}({Math.ceil(totalSewaninKasan)})h
+                          {Math.ceil(totalSewaninWeekly + totalSewaninKasan)}({Math.ceil(totalSewaninKasan)})h
                         </Typography>
                         <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                          {Math.ceil(totalSeikatsuWeekly)}({Math.ceil(totalSeikatsuKasan)})h
+                          {Math.ceil(totalSeikatsuWeekly + totalSeikatsuKasan)}({Math.ceil(totalSeikatsuKasan)})h
                         </Typography>
                         <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
                           {Math.ceil(totalKasanWeekly)}h
