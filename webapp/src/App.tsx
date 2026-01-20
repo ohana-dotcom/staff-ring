@@ -699,10 +699,11 @@ function AppContent() {
           const residentsForGh = allResidentsData.get(facility.id);
 
           if (residentsForGh && residentsForGh.residents.length > 0) {
-            // Filter residents by unitName matching (完全一致で比較)
-            const matchingResidents = residentsForGh.residents.filter((r: any) => {
-              const residentUnitName = r.unitName || '';
-              const currentUnitName = unit.unitName || '';
+            // Filter residents by unitName matching (空白を除去して比較)
+            const matchingResidents: TableRow[] = residentsForGh.residents.filter((r: any) => {
+              const normalize = (s: string) => s.replace(/[\s\u3000]+/g, '').trim();
+              const residentUnitName = normalize(r.unitName || '');
+              const currentUnitName = normalize(unit.unitName || '');
 
               return residentUnitName === currentUnitName;
             });
@@ -1268,6 +1269,26 @@ function AppContent() {
                 ))}
               </Select>
             </FormControl>
+            <Button
+              variant="contained"
+              color="secondary"
+              size="small"
+              onClick={() => {
+                const url = ghMetaData?.shiftScheduleUrl;
+                if (url) {
+                  window.open(url, '_blank');
+                } else {
+                  alert('シフト作成スプレッドシートのURLが設定されていません。\nsetupConfig()で設定してください。');
+                }
+              }}
+              sx={{
+                bgcolor: 'secondary.main',
+                '&:hover': { bgcolor: 'secondary.dark' },
+                whiteSpace: 'nowrap'
+              }}
+            >
+              シフト作成
+            </Button>
           </Stack>
         </Toolbar>
       </AppBar>
