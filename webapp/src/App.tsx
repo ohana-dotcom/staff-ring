@@ -699,12 +699,19 @@ function AppContent() {
           const residentsForGh = allResidentsData.get(facility.id);
 
           if (residentsForGh && residentsForGh.residents.length > 0) {
-            // Filter residents by unitName matching (完全一致で比較)
-            const matchingResidents = residentsForGh.residents.filter((r: any) => {
-              const residentUnitName = r.unitName || '';
-              const currentUnitName = unit.unitName || '';
+            // Filter residents by unitName matching OR room number inclusion
+            const matchingResidents: TableRow[] = residentsForGh.residents.filter((r: any) => {
+              const residentUnitName = (r.unitName || '').trim();
+              const currentUnitName = (unit.unitName || '').trim();
+              const currentName = (unit.name || '').trim();
 
-              return residentUnitName === currentUnitName;
+              const nameMatch = (residentUnitName === currentUnitName) || (residentUnitName === currentName);
+
+              // 部屋番号が含まれているか確認（ユニットごとの部屋番号リストに基づく）
+              const rRoom = String(r.room).trim();
+              const roomMatch = (unit.roomNumbers || []).some((num: string | number) => String(num).trim() === rRoom);
+
+              return nameMatch || roomMatch;
             });
 
             // 入居者がいる部屋番号を取得
