@@ -673,6 +673,31 @@ function parseDate(dateValue) {
     return null;
   }
 
+  // 日本の元号形式をサポート（令和、平成、昭和）
+  // 例: "令和6年7月30日", "令和7年4月7日"
+  var eraMatch = dateStr.match(/^(令和|平成|昭和)(\d+)年(\d+)月(\d+)日$/);
+  if (eraMatch) {
+    var era = eraMatch[1];
+    var eraYear = parseInt(eraMatch[2]);
+    var month = parseInt(eraMatch[3]);
+    var day = parseInt(eraMatch[4]);
+
+    var westernYear;
+    if (era === '令和') {
+      westernYear = 2018 + eraYear; // 令和1年 = 2019年
+    } else if (era === '平成') {
+      westernYear = 1988 + eraYear; // 平成1年 = 1989年
+    } else if (era === '昭和') {
+      westernYear = 1925 + eraYear; // 昭和1年 = 1926年
+    }
+
+    if (westernYear) {
+      var parsedDate = new Date(westernYear, month - 1, day);
+      Logger.log('Parsed Japanese era date: ' + dateStr + ' -> ' + parsedDate);
+      return parsedDate;
+    }
+  }
+
   // 様々な形式をサポート
   // 例: "2025.10.06", "2025/10/06", "2025-10-06"
   var normalized = dateStr.replace(/\./g, '-').replace(/\//g, '-');
