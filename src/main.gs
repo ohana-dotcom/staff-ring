@@ -102,15 +102,7 @@ function apiGetGhMeta(params) {
     }
 
     var facilities = getFacilityMeta(targetYear, targetMonth);
-    
-    // シフト作成表のURLを取得
-    var properties = PropertiesService.getScriptProperties();
-    var shiftScheduleUrl = properties.getProperty('SHIFT_SCHEDULE_SPREADSHEET_URL') || '';
-
-    return createJsonResponse({ 
-      facilities: facilities,
-      shiftScheduleUrl: shiftScheduleUrl
-    });
+    return createJsonResponse({ facilities });
   } catch (error) {
     Logger.log('Error in apiGetGhMeta: ' + error.message);
     return createJsonResponse({

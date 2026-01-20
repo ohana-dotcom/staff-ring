@@ -31,12 +31,11 @@ export class ApiClient {
 
     const rawData = await response.json();
 
-    // GASから返されるデータ構造: {facilities: [{ghCode, displayName, units: [...]}], shiftScheduleUrl: "..."}
+    // GASから返されるデータ構造: {facilities: [{ghCode, displayName, units: [...]}]}
     // フロントエンドが期待する構造: {facilities: [{id, name, displayName, openingDate, capacity, roomNumbers, units}]}
     const transformedData: GhMetaResponse = {
       spreadsheetUrl: rawData.spreadsheetUrl,
       spreadsheetName: rawData.spreadsheetName,
-      shiftScheduleUrl: rawData.shiftScheduleUrl,
       facilities: rawData.facilities.map((facility: any) => {
         // メインユニット（isAdditional: false）の情報を取得
         const mainUnit = facility.units?.find((u: any) => !u.isAdditional) || facility.units?.[0];
