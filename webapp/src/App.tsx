@@ -1298,6 +1298,27 @@ function AppContent() {
         {viewMode === 'calc' ? (
           /* 計算結果ページ */
           <Stack spacing={3}>
+            {/* デバッグ用表示 */}
+            <Alert severity="info" sx={{ mb: 2 }}>
+              <Typography variant="subtitle2">Debug Info:</Typography>
+              <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
+                Shift URL: {ghMetaData?.shiftScheduleUrl || '(Not Set)'}
+              </Typography>
+              <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
+                Facilities: {ghMetaData?.facilities.length || 0}
+              </Typography>
+              <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
+                Residents Map Size: {allResidentsData.size}
+              </Typography>
+              <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
+                Sample Resident Count (First Facility): {
+                  ghMetaData?.facilities[0]
+                    ? (allResidentsData.get(ghMetaData.facilities[0].id)?.residents?.length ?? 'None')
+                    : 'N/A'
+                }
+              </Typography>
+            </Alert>
+
             {/* ヘッダー: ホームに戻るボタン + 一括配分ボタン */}
             <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider' }}>
               <Stack direction="row" spacing={2} justifyContent="flex-end" alignItems="center">
