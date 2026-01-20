@@ -119,12 +119,18 @@ function apiGetGhMeta(params) {
  */
 function apiGetResidents(params) {
   try {
+    Logger.log('=== apiGetResidents called ===');
+    Logger.log('params: ' + JSON.stringify(params));
+    
     var ghCode = params.ghCode;
     var yearNum = parseInt(params.year);
     var monthNum = parseInt(params.month);
 
+    Logger.log('ghCode: ' + ghCode + ', year: ' + yearNum + ', month: ' + monthNum);
+
     // パラメータ検証
     if (!ghCode || !yearNum || !monthNum || monthNum < 1 || monthNum > 12) {
+      Logger.log('Invalid parameters - returning 400');
       return createJsonResponse({
         error: 'Invalid parameters: ghCode, year, month required'
       }, 400);

@@ -69,10 +69,32 @@ export function FacilityTable({
   }
 
   function addKubunRowBelow(index: number) {
-    const newRow: TableRow = { room: '', name: '', kubun: '1以下', change: '', days: '' };
+    // 現在の行の部屋番号と名前をコピーして新しい行を作成
+    const currentRow = rows[index];
+    const newRow: TableRow = {
+      room: currentRow.room,
+      name: currentRow.name,
+      kubun: '1以下',
+      change: '',
+      days: ''
+    };
     const copy = [...rows];
     copy.splice(index + 1, 0, newRow);
     updateRows(copy);
+  }
+
+  // 同じ部屋番号の利用日数合計を計算
+  function getRoomTotalDays(roomNumber: string | number): number {
+    if (!roomNumber || roomNumber === '') return 0;
+    return rows
+      .filter(r => String(r.room) === String(roomNumber))
+      .reduce((sum, r) => sum + (Number(r.days) || 0), 0);
+  }
+
+  // 同じ部屋番号の日数が月の最大日数を超過しているかチェック
+  function isRoomDaysExceeded(roomNumber: string | number): boolean {
+    if (!roomNumber || roomNumber === '') return false;
+    return getRoomTotalDays(roomNumber) > prevDays;
   }
 
   function deleteRow(index: number) {
@@ -259,6 +281,11 @@ export function FacilityTable({
                   {isSplitRow(i) && pairMismatch(i) && (
                     <Alert severity="warning" sx={{ mt: 1, py: 0 }}>
                       上段との合計が{prevDays}日を超過
+                    </Alert>
+                  )}
+                  {r.room && isRoomDaysExceeded(r.room) && (
+                    <Alert severity="error" sx={{ mt: 1, py: 0 }}>
+                      部屋{r.room}の合計が{prevDays}日を超過（現在: {getRoomTotalDays(r.room)}日）
                     </Alert>
                   )}
                 </TableCell>

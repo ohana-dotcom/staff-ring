@@ -593,6 +593,19 @@ function fetchResidents(ghCode, referenceDate) {
     var dataRange = sheet.getRange(DATA_START_ROW, 1, lastRow - DATA_START_ROW + 1, 24); // A列(1)からX列(24)
     var values = dataRange.getValues();
 
+    // デバッグ：最初の数行のデータを確認
+    Logger.log('Total rows read: ' + values.length);
+    for (var debug = 0; debug < Math.min(3, values.length); debug++) {
+      var debugRow = values[debug];
+      Logger.log('Row ' + (debug + DATA_START_ROW) + ': C=' + debugRow[2] + ', G=' + debugRow[6] + ', I=' + debugRow[8] + ', J=' + debugRow[9]);
+    }
+
+    // デバッグ：relatedUnitsの内容を確認
+    Logger.log('Related units for matching:');
+    for (var u = 0; u < relatedUnits.length; u++) {
+      Logger.log('  Unit: ' + relatedUnits[u].unitName + ', normalized: ' + relatedUnits[u].normalizedName + ', rooms: ' + JSON.stringify(relatedUnits[u].roomNumbers));
+    }
+
     var residents = [];
     var isInRetiredSection = false; // 退所者リストセクションにいるかどうか
 
