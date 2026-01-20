@@ -707,17 +707,61 @@ function AppContent() {
               return residentUnitName === currentUnitName;
             });
 
-            if (matchingResidents.length > 0) {
-              newFacilityRows[key] = matchingResidents;
+            // 入居者がいる部屋番号を取得
+            const occupiedRooms = new Set(matchingResidents.map((r: any) => String(r.room)));
+
+            // ユニットの全部屋番号を取得し、空室も含めて行を作成
+            const allRoomNumbers = unit.roomNumbers || [];
+            const rows: TableRow[] = [];
+
+            // まず入居者がいる行を追加
+            matchingResidents.forEach((r: any) => {
+              rows.push(r);
+            });
+
+            // 空室（入居者がいない部屋）を追加
+            allRoomNumbers.forEach((roomNum: string | number) => {
+              if (!occupiedRooms.has(String(roomNum))) {
+                rows.push({
+                  room: String(roomNum),
+                  name: '（空室）',
+                  kubun: '1以下',
+                  change: '',
+                  days: '0'
+                });
+              }
+            });
+
+            // 部屋番号でソート（入居者も空室も含めて）
+            rows.sort((a, b) => {
+              const roomA = String(a.room || '');
+              const roomB = String(b.room || '');
+              return roomA.localeCompare(roomB, 'ja', { numeric: true });
+            });
+
+            if (rows.length > 0) {
+              newFacilityRows[key] = rows;
             } else {
               newFacilityRows[key] = [
                 { room: '', name: '', kubun: '1以下', change: '', days: String(prevMonthDays) }
               ];
             }
           } else {
-            newFacilityRows[key] = [
-              { room: '', name: '', kubun: '1以下', change: '', days: String(prevMonthDays) }
-            ];
+            // 入居者データがない場合、全部屋を空室として表示
+            const allRoomNumbers = unit.roomNumbers || [];
+            if (allRoomNumbers.length > 0) {
+              newFacilityRows[key] = allRoomNumbers.map((roomNum: string | number) => ({
+                room: String(roomNum),
+                name: '（空室）',
+                kubun: '1以下',
+                change: '',
+                days: '0'
+              }));
+            } else {
+              newFacilityRows[key] = [
+                { room: '', name: '', kubun: '1以下', change: '', days: String(prevMonthDays) }
+              ];
+            }
           }
         });
       });
@@ -1332,41 +1376,41 @@ function AppContent() {
                           return aNum - bNum;
                         })
                         .map(([ghCode, result], resultIndex) => {
-                        // additionalNumberを取得
-                        const additionalNumber = result.unitResults[0]?.additionalNumber ?? 0;
-                        const unitLabel = additionalNumber > 0 ? `追加${additionalNumber}` : '本館';
+                          // additionalNumberを取得
+                          const additionalNumber = result.unitResults[0]?.additionalNumber ?? 0;
+                          const unitLabel = additionalNumber > 0 ? `追加${additionalNumber}` : '本館';
 
-                        return (
-                          <Box key={ghCode}>
-                            {hasMultipleResults && (
-                              <Box sx={{ mb: 1.5, ml: 2 }}>
-                                <Chip
-                                  label={unitLabel}
-                                  size="small"
-                                  color={additionalNumber > 0 ? 'secondary' : 'primary'}
-                                  variant="filled"
-                                  sx={{ fontWeight: 600, fontSize: '0.75rem' }}
+                          return (
+                            <Box key={ghCode}>
+                              {hasMultipleResults && (
+                                <Box sx={{ mb: 1.5, ml: 2 }}>
+                                  <Chip
+                                    label={unitLabel}
+                                    size="small"
+                                    color={additionalNumber > 0 ? 'secondary' : 'primary'}
+                                    variant="filled"
+                                    sx={{ fontWeight: 600, fontSize: '0.75rem' }}
+                                  />
+                                </Box>
+                              )}
+                              <Box sx={{ ml: hasMultipleResults ? 4 : 0 }}>
+                                <StaffingResult
+                                  calcResponse={result}
+                                  spreadsheetUrl={ghMetaData?.spreadsheetUrl}
+                                  spreadsheetName={ghMetaData?.spreadsheetName}
+                                  sewaninAllocation={sewaninAllocations[ghCode] ?? 50}
+                                  onSewaninAllocationChange={(value) => {
+                                    setSewaninAllocations(prev => ({
+                                      ...prev,
+                                      [ghCode]: value
+                                    }));
+                                    setIsSaved(false); // スライダー変更時は未保存状態に
+                                  }}
                                 />
                               </Box>
-                            )}
-                            <Box sx={{ ml: hasMultipleResults ? 4 : 0 }}>
-                              <StaffingResult
-                                calcResponse={result}
-                                spreadsheetUrl={ghMetaData?.spreadsheetUrl}
-                                spreadsheetName={ghMetaData?.spreadsheetName}
-                                sewaninAllocation={sewaninAllocations[ghCode] ?? 50}
-                                onSewaninAllocationChange={(value) => {
-                                  setSewaninAllocations(prev => ({
-                                    ...prev,
-                                    [ghCode]: value
-                                  }));
-                                  setIsSaved(false); // スライダー変更時は未保存状態に
-                                }}
-                              />
                             </Box>
-                          </Box>
-                        );
-                      })}
+                          );
+                        })}
                     </Stack>
                   </Box>
                 );
@@ -1920,581 +1964,581 @@ function AppContent() {
           <Stack spacing={3}>
             {/* GH一覧表示 */}
             {facilities.length > 1 && (
-            <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
-              <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600, mb: 1.5 }}>
-                グループホーム一覧
-              </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                {facilities.map((facility) => {
-                  // 施設に減少日があるかチェック（各ユニットから取得）
-                  let decreaseInfo = null;
-                  if (facility.units && facility.units.length > 0) {
-                    for (const unit of facility.units) {
-                      if (unit.hasFutureDecrease && unit.futureDecreaseDate) {
-                        decreaseInfo = unit.futureDecreaseDate;
-                        break;
-                      } else if (unit.eventType === '減少' && unit.decreaseEventDate) {
-                        decreaseInfo = unit.decreaseEventDate;
-                        break;
-                      }
-                    }
-                  }
-
-                  return (
-                    <Box
-                      key={facility.id}
-                      sx={{
-                        px: 2,
-                        py: 0.75,
-                        borderRadius: 1,
-                        bgcolor: 'white',
-                        border: 1,
-                        borderColor: 'divider',
-                        mb: 1
-                      }}
-                    >
-                      <Stack direction="row" spacing={1} alignItems="center">
-                        <Typography variant="body2" color="text.primary">
-                          {facility.name}
-                        </Typography>
-                        {decreaseInfo && (
-                          <Typography variant="caption" color="error.main" sx={{ fontWeight: 600 }}>
-                            減少日: {decreaseInfo}
-                          </Typography>
-                        )}
-                      </Stack>
-                    </Box>
-                  );
-                })}
-              </Stack>
-            </Paper>
-          )}
-
-          {/* 利用者マスタ連携カード */}
-          <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider' }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Box>
-                <Typography variant="h6" gutterBottom>利用者マスタ連携</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  スプレッドシートから最新の利用者データを読み込みます
+              <Paper elevation={0} sx={{ p: 2, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
+                <Typography variant="subtitle2" gutterBottom sx={{ fontWeight: 600, mb: 1.5 }}>
+                  グループホーム一覧
                 </Typography>
-              </Box>
-              <Button
-                variant="contained"
-                startIcon={isFetchingAll ? <RefreshIcon className="animate-spin" /> : <RefreshIcon />}
-                onClick={() => {
-                  // 保存確認画面をリセット（新しいデータを読み込むため）
-                  setShowSaveConfirmation(false);
-                  setSavedData(null);
-                  fetchAllResidents();
-                }}
-                disabled={isFetchingAll || isSaving}
-                size="large"
-              >
-                {isFetchingAll ? '読み込み中...' : 'データ読み込み'}
-              </Button>
-            </Stack>
-          </Paper>
-
-          {/* 過去の記録を見るカード */}
-          <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Box>
-                <Typography variant="h6" gutterBottom>過去の記録を見る</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  保存済みの計算結果を確認できます
-                </Typography>
-              </Box>
-              <Button
-                variant="outlined"
-                startIcon={<HistoryIcon />}
-                onClick={() => setViewMode('historical')}
-                size="large"
-              >
-                過去の記録を見る
-              </Button>
-            </Stack>
-          </Paper>
-
-          {/* 施設テーブル */}
-          {(() => {
-            // 同じdisplayNameを持つfacilityをグループ化（UI表示用）
-            const facilityGroups = new Map<string, typeof facilities>();
-
-            facilities.forEach(facility => {
-              // GHコードからベースコードを抽出（_ex1, _ex2などを除去）
-              const baseCode = facility.id.replace(/_ex\d+$/i, '');
-              if (!facilityGroups.has(baseCode)) {
-                facilityGroups.set(baseCode, []);
-              }
-              facilityGroups.get(baseCode)!.push(facility);
-            });
-
-            // グループごとに表示
-            return Array.from(facilityGroups.values()).map((groupFacilities) => {
-              const allUnits = groupFacilities.flatMap((facility, facilityIndex) =>
-                (facility.units || []).map((unit, unitIndex) => ({
-                  ...unit,
-                  facilityId: facility.id,
-                  facilityName: facility.name,
-                  facilityOpeningDate: facility.openingDate,
-                  key: `${facility.id}-${unitIndex}`
-                }))
-              );
-
-              const hasMultipleUnits = allUnits.length > 1;
-              const representativeFacility = groupFacilities[0];
-
-              return (
-                <Box key={representativeFacility.id} sx={{ mb: 3 }}>
-                  {/* GHグループヘッダー（複数ユニットの場合のみ） */}
-                  {hasMultipleUnits && (
-                    <Paper elevation={0} sx={{ p: 2, mb: 2, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
-                      <Stack direction="row" spacing={1.5} alignItems="center">
-                        <GroupsIcon color="primary" sx={{ fontSize: '1.5rem' }} />
-                        <Box sx={{ flex: 1 }}>
-                          <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1rem' }}>
-                            {representativeFacility.name}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {allUnits.length}ユニット
-                          </Typography>
-                        </Box>
-                      </Stack>
-                    </Paper>
-                  )}
-
-                  {/* ユニットテーブル */}
-                  <Stack spacing={2}>
-                    {allUnits.map((unit, unitIndex) => {
-                      const unitLabel = unit.additionalNumber > 0 ? `追加${unit.additionalNumber}` :
-                                       unit.isAdditional ? '追加' : '本館';
-
-                      // 計算月と減少発効日を比較して、表示する定員と部屋番号を決定
-                      let displayCapacity = unit.capacity;
-                      let displayRoomNumbers = unit.roomNumbers;
-
-                      if (unit.hasFutureDecrease && unit.futureDecreaseDate) {
-                        // 将来の減少がある場合、計算月と減少発効日を比較
-                        // calcMonthは1-12の値なので、JavaScriptのDate(month=0-11)に合わせるため-1する
-                        const calcDate = new Date(calcYear, calcMonth - 1, 1); // 計算月の初日
-                        const decreaseDate = new Date(unit.futureDecreaseDate);
-
-                        // 計算月 <= 減少発効月 の場合、減少前のデータを使用
-                        // （例: 8月1日減少 → 8月の計算には7月の利用者データ=減少前を使用）
-                        if (calcDate <= decreaseDate) {
-                          // 計算月が減少発効日以前の場合、減少前の定員と部屋番号を使用
-                          if (unit.capacityBeforeDecrease !== null && unit.capacityBeforeDecrease !== undefined) {
-                            displayCapacity = unit.capacityBeforeDecrease;
-                          }
-                          if (unit.roomNumbersBeforeDecrease !== null && unit.roomNumbersBeforeDecrease !== undefined) {
-                            displayRoomNumbers = unit.roomNumbersBeforeDecrease;
-                          }
+                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                  {facilities.map((facility) => {
+                    // 施設に減少日があるかチェック（各ユニットから取得）
+                    let decreaseInfo = null;
+                    if (facility.units && facility.units.length > 0) {
+                      for (const unit of facility.units) {
+                        if (unit.hasFutureDecrease && unit.futureDecreaseDate) {
+                          decreaseInfo = unit.futureDecreaseDate;
+                          break;
+                        } else if (unit.eventType === '減少' && unit.decreaseEventDate) {
+                          decreaseInfo = unit.decreaseEventDate;
+                          break;
                         }
                       }
+                    }
 
-                      const meta = [
-                        `開所日 ${unit.facilityOpeningDate}`,
-                        `定員 ${displayCapacity}名`
-                      ];
-
-                      const rows = facilityRows[unit.key] || [
-                        { room: '', name: '', kubun: '1以下', change: '', days: String(prevDays) },
-                      ];
-
-                      return (
-                        <Box key={unit.key}>
-                          {hasMultipleUnits && (
-                            <Box sx={{ mb: 1.5, ml: 4 }}>
-                              <Chip
-                                label={unitLabel}
-                                size="small"
-                                color={unit.isAdditional || unit.additionalNumber > 0 ? 'secondary' : 'primary'}
-                                variant="filled"
-                                sx={{ fontWeight: 600, fontSize: '0.75rem' }}
-                              />
-                            </Box>
+                    return (
+                      <Box
+                        key={facility.id}
+                        sx={{
+                          px: 2,
+                          py: 0.75,
+                          borderRadius: 1,
+                          bgcolor: 'white',
+                          border: 1,
+                          borderColor: 'divider',
+                          mb: 1
+                        }}
+                      >
+                        <Stack direction="row" spacing={1} alignItems="center">
+                          <Typography variant="body2" color="text.primary">
+                            {facility.name}
+                          </Typography>
+                          {decreaseInfo && (
+                            <Typography variant="caption" color="error.main" sx={{ fontWeight: 600 }}>
+                              減少日: {decreaseInfo}
+                            </Typography>
                           )}
-                          <Box>
-                            <FacilityTable
-                              title={unit.unitName || unit.facilityName}
-                              meta={meta}
-                              initialRows={rows}
-                              prevDays={prevDays}
-                              prevMonthLabel={prevMonthLabel}
-                              roomOptions={displayRoomNumbers}
-                              isDecreased={unit.hasFutureDecrease || unit.eventType === '減少'}
-                              decreaseDate={
-                                unit.eventType === '減少'
-                                  ? unit.decreaseEventDate  // 既に減少済み（減少イベントの日付）
-                                  : unit.futureDecreaseDate || undefined  // 将来減少予定
-                              }
-                              onChange={(newRows) => {
-                                setFacilityRows(prev => ({
-                                  ...prev,
-                                  [unit.key]: newRows
-                                }));
-                              }}
-                            />
-                          </Box>
-                        </Box>
-                      );
-                    })}
-                  </Stack>
-                </Box>
-              );
-            });
-          })()}
+                        </Stack>
+                      </Box>
+                    );
+                  })}
+                </Stack>
+              </Paper>
+            )}
 
-          {/* 確定ボタン */}
-          {!showSaveConfirmation && (
+            {/* 利用者マスタ連携カード */}
             <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider' }}>
               <Stack direction="row" justifyContent="space-between" alignItems="center">
                 <Box>
-                  <Typography variant="h6" gutterBottom>データ入力が完了したら、確定ボタンを押してください</Typography>
+                  <Typography variant="h6" gutterBottom>利用者マスタ連携</Typography>
                   <Typography variant="body2" color="text.secondary">
-                    確定後、前月の利用実績がスプレッドシートに保存されます
+                    スプレッドシートから最新の利用者データを読み込みます
                   </Typography>
                 </Box>
                 <Button
                   variant="contained"
-                  startIcon={isSaving ? <CircularProgress size={24} color="inherit" /> : <CalculateIcon />}
-                  onClick={handleConfirm}
-                  disabled={isSaving || isFetchingAll}
+                  startIcon={isFetchingAll ? <RefreshIcon className="animate-spin" /> : <RefreshIcon />}
+                  onClick={() => {
+                    // 保存確認画面をリセット（新しいデータを読み込むため）
+                    setShowSaveConfirmation(false);
+                    setSavedData(null);
+                    fetchAllResidents();
+                  }}
+                  disabled={isFetchingAll || isSaving}
                   size="large"
-                  color="primary"
                 >
-                  {isSaving ? '保存中...' : '確定する'}
+                  {isFetchingAll ? '読み込み中...' : 'データ読み込み'}
                 </Button>
               </Stack>
             </Paper>
-          )}
 
-          {/* 保存エラー表示 */}
-          {saveError && (
-            <Alert severity="error">
-              {saveError}
-            </Alert>
-          )}
-
-          {/* 保存確認画面 */}
-          {showSaveConfirmation && savedData && (
-            <Box>
-              {/* 保存完了メッセージ */}
-              <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', overflow: 'hidden', mb: 3 }}>
-                <Box sx={{ bgcolor: 'success.main', color: 'white', p: 3 }}>
-                  <Stack direction="row" alignItems="center" spacing={2}>
-                    <CheckCircleIcon sx={{ fontSize: 48 }} />
-                    <Box>
-                      <Typography variant="h5" sx={{ fontWeight: 600 }}>
-                        保存完了
-                      </Typography>
-                      <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                        前月の利用実績と計算結果をスプレッドシートに保存しました
-                      </Typography>
-                    </Box>
-                  </Stack>
-                </Box>
-                <Box sx={{ p: 3 }}>
-                  <Typography variant="body1" color="text.secondary" gutterBottom>
-                    対象月: <strong>{prevMonthLabel}</strong>
+            {/* 過去の記録を見るカード */}
+            <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Box>
+                  <Typography variant="h6" gutterBottom>過去の記録を見る</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    保存済みの計算結果を確認できます
                   </Typography>
                 </Box>
-              </Paper>
+                <Button
+                  variant="outlined"
+                  startIcon={<HistoryIcon />}
+                  onClick={() => setViewMode('historical')}
+                  size="large"
+                >
+                  過去の記録を見る
+                </Button>
+              </Stack>
+            </Paper>
 
-              {/* 保存された利用実績データ（確定する後の場合のみ） */}
-              {Object.keys(savedSnapshot).length === 0 && (
-                <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', mb: 3, p: 3 }}>
-                  <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-                    保存された利用実績データ
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    スプレッドシートに保存された区分別延べ日数
-                  </Typography>
-                  <Stack spacing={2} sx={{ mt: 2 }}>
-                    {savedData.map((unit, index) => (
-                      <Box key={index} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2, bgcolor: 'grey.50' }}>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                          {unit.unitName}
-                        </Typography>
-                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 1, textAlign: 'center' }}>
-                          <Box>
-                            <Typography variant="caption" color="text.secondary">区分1以下</Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['1以下']}日</Typography>
-                          </Box>
-                          <Box>
-                            <Typography variant="caption" color="text.secondary">区分2</Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['2']}日</Typography>
-                          </Box>
-                          <Box>
-                            <Typography variant="caption" color="text.secondary">区分3</Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['3']}日</Typography>
-                          </Box>
-                          <Box>
-                            <Typography variant="caption" color="text.secondary">区分4</Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['4']}日</Typography>
-                          </Box>
-                          <Box>
-                            <Typography variant="caption" color="text.secondary">区分5</Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['5']}日</Typography>
-                          </Box>
-                          <Box>
-                            <Typography variant="caption" color="text.secondary">区分6</Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['6']}日</Typography>
-                          </Box>
-                        </Box>
-                        <Typography variant="body2" color="text.secondary" sx={{ mt: 1, textAlign: 'right' }}>
-                          合計: <strong>{unit.total}日</strong>
-                        </Typography>
-                      </Box>
-                    ))}
-                  </Stack>
-                </Paper>
-              )}
+            {/* 施設テーブル */}
+            {(() => {
+              // 同じdisplayNameを持つfacilityをグループ化（UI表示用）
+              const facilityGroups = new Map<string, typeof facilities>();
 
-              {/* 事業所全体の合計時間（計算結果保存後の場合のみ） */}
-              {Object.keys(savedSnapshot).length > 0 && (() => {
-                let totalSewanin = 0;
-                let totalSeikatsu = 0;
-                let totalKasan = 0;
-                let totalSewaninKasan = 0;
-                let totalSeikatsuKasan = 0;
-                let totalMonthly: any = null;
+              facilities.forEach(facility => {
+                // GHコードからベースコードを抽出（_ex1, _ex2などを除去）
+                const baseCode = facility.id.replace(/_ex\d+$/i, '');
+                if (!facilityGroups.has(baseCode)) {
+                  facilityGroups.set(baseCode, []);
+                }
+                facilityGroups.get(baseCode)!.push(facility);
+              });
 
-                Object.values(savedSnapshot).forEach(snapshot => {
-                  totalSewanin += snapshot.sewaninTotal;
-                  totalSeikatsu += snapshot.seikatsuTotal;
-                  totalKasan += snapshot.kasanTotal;
-                  totalSewaninKasan += snapshot.sewaninKasan || 0;
-                  totalSeikatsuKasan += snapshot.seikatsuKasan || 0;
+              // グループごとに表示
+              return Array.from(facilityGroups.values()).map((groupFacilities) => {
+                const allUnits = groupFacilities.flatMap((facility, facilityIndex) =>
+                  (facility.units || []).map((unit, unitIndex) => ({
+                    ...unit,
+                    facilityId: facility.id,
+                    facilityName: facility.name,
+                    facilityOpeningDate: facility.openingDate,
+                    key: `${facility.id}-${unitIndex}`
+                  }))
+                );
 
-                  if (snapshot.monthlyStaffHours) {
-                    if (!totalMonthly) {
-                      totalMonthly = {
-                        weekdaysInMonth: snapshot.monthlyStaffHours.weekdaysInMonth,
-                        totalMonthlyHours: snapshot.monthlyStaffHours.totalMonthlyHours,
-                        sewanin: 0,
-                        seikatsu: 0,
-                        kasanTotal: 0,
-                        sewaninKasan: 0,
-                        seikatsuKasan: 0
-                      };
-                    }
-                    totalMonthly.sewanin += snapshot.monthlyStaffHours.sewanin || 0;
-                    totalMonthly.seikatsu += snapshot.monthlyStaffHours.seikatsu || 0;
-                    totalMonthly.kasanTotal += snapshot.monthlyStaffHours.kasanTotal || 0;
-                    totalMonthly.sewaninKasan += snapshot.monthlyStaffHours.sewaninKasan || 0;
-                    totalMonthly.seikatsuKasan += snapshot.monthlyStaffHours.seikatsuKasan || 0;
-                  }
-                });
+                const hasMultipleUnits = allUnits.length > 1;
+                const representativeFacility = groupFacilities[0];
 
                 return (
-                  <Paper elevation={0} sx={{ border: 2, borderColor: 'primary.main', overflow: 'hidden', mb: 3 }}>
-                    <Box sx={{ bgcolor: 'primary.main', color: 'white', p: 2 }}>
-                      <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                        事業所全体の合計時間
-                      </Typography>
-                    </Box>
-                    <Box sx={{ p: 3 }}>
-                      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: 'block', mb: 1 }}>
-                        週の配置時間
-                      </Typography>
-                      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2, textAlign: 'center', mb: 3 }}>
-                        <Box>
-                          <Typography variant="body2" color="text.secondary">世話人</Typography>
-                          <Typography variant="h5" sx={{ fontWeight: 600, color: 'success.main' }}>
-                            {Math.ceil(totalSewanin)}({Math.ceil(totalSewaninKasan)})h
-                          </Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="body2" color="text.secondary">生活支援員</Typography>
-                          <Typography variant="h5" sx={{ fontWeight: 600, color: 'info.main' }}>
-                            {Math.ceil(totalSeikatsu)}({Math.ceil(totalSeikatsuKasan)})h
-                          </Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="body2" color="text.secondary">加算時間</Typography>
-                          <Typography variant="h5" sx={{ fontWeight: 600, color: 'warning.main' }}>
-                            {Math.ceil(totalKasan)}h
-                          </Typography>
-                        </Box>
-                      </Box>
+                  <Box key={representativeFacility.id} sx={{ mb: 3 }}>
+                    {/* GHグループヘッダー（複数ユニットの場合のみ） */}
+                    {hasMultipleUnits && (
+                      <Paper elevation={0} sx={{ p: 2, mb: 2, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
+                        <Stack direction="row" spacing={1.5} alignItems="center">
+                          <GroupsIcon color="primary" sx={{ fontSize: '1.5rem' }} />
+                          <Box sx={{ flex: 1 }}>
+                            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1rem' }}>
+                              {representativeFacility.name}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {allUnits.length}ユニット
+                            </Typography>
+                          </Box>
+                        </Stack>
+                      </Paper>
+                    )}
 
-                      {totalMonthly && (
-                        <>
-                          <Divider sx={{ my: 2 }} />
-                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: 'block', mb: 1 }}>
-                            月の配置時間（平日 {totalMonthly.weekdaysInMonth} 日）
-                          </Typography>
-                          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2, textAlign: 'center' }}>
+                    {/* ユニットテーブル */}
+                    <Stack spacing={2}>
+                      {allUnits.map((unit, unitIndex) => {
+                        const unitLabel = unit.additionalNumber > 0 ? `追加${unit.additionalNumber}` :
+                          unit.isAdditional ? '追加' : '本館';
+
+                        // 計算月と減少発効日を比較して、表示する定員と部屋番号を決定
+                        let displayCapacity = unit.capacity;
+                        let displayRoomNumbers = unit.roomNumbers;
+
+                        if (unit.hasFutureDecrease && unit.futureDecreaseDate) {
+                          // 将来の減少がある場合、計算月と減少発効日を比較
+                          // calcMonthは1-12の値なので、JavaScriptのDate(month=0-11)に合わせるため-1する
+                          const calcDate = new Date(calcYear, calcMonth - 1, 1); // 計算月の初日
+                          const decreaseDate = new Date(unit.futureDecreaseDate);
+
+                          // 計算月 <= 減少発効月 の場合、減少前のデータを使用
+                          // （例: 8月1日減少 → 8月の計算には7月の利用者データ=減少前を使用）
+                          if (calcDate <= decreaseDate) {
+                            // 計算月が減少発効日以前の場合、減少前の定員と部屋番号を使用
+                            if (unit.capacityBeforeDecrease !== null && unit.capacityBeforeDecrease !== undefined) {
+                              displayCapacity = unit.capacityBeforeDecrease;
+                            }
+                            if (unit.roomNumbersBeforeDecrease !== null && unit.roomNumbersBeforeDecrease !== undefined) {
+                              displayRoomNumbers = unit.roomNumbersBeforeDecrease;
+                            }
+                          }
+                        }
+
+                        const meta = [
+                          `開所日 ${unit.facilityOpeningDate}`,
+                          `定員 ${displayCapacity}名`
+                        ];
+
+                        const rows = facilityRows[unit.key] || [
+                          { room: '', name: '', kubun: '1以下', change: '', days: String(prevDays) },
+                        ];
+
+                        return (
+                          <Box key={unit.key}>
+                            {hasMultipleUnits && (
+                              <Box sx={{ mb: 1.5, ml: 4 }}>
+                                <Chip
+                                  label={unitLabel}
+                                  size="small"
+                                  color={unit.isAdditional || unit.additionalNumber > 0 ? 'secondary' : 'primary'}
+                                  variant="filled"
+                                  sx={{ fontWeight: 600, fontSize: '0.75rem' }}
+                                />
+                              </Box>
+                            )}
                             <Box>
-                              <Typography variant="body2" color="text.secondary">世話人</Typography>
-                              <Typography variant="h5" sx={{ fontWeight: 600, color: 'success.main' }}>
-                                {Math.ceil(totalMonthly.sewanin)}({Math.ceil(totalMonthly.sewaninKasan)})h
-                              </Typography>
-                            </Box>
-                            <Box>
-                              <Typography variant="body2" color="text.secondary">生活支援員</Typography>
-                              <Typography variant="h5" sx={{ fontWeight: 600, color: 'info.main' }}>
-                                {Math.ceil(totalMonthly.seikatsu)}({Math.ceil(totalMonthly.seikatsuKasan)})h
-                              </Typography>
-                            </Box>
-                            <Box>
-                              <Typography variant="body2" color="text.secondary">加算時間</Typography>
-                              <Typography variant="h5" sx={{ fontWeight: 600, color: 'warning.main' }}>
-                                {Math.ceil(totalMonthly.kasanTotal)}h
-                              </Typography>
+                              <FacilityTable
+                                title={unit.unitName || unit.facilityName}
+                                meta={meta}
+                                initialRows={rows}
+                                prevDays={prevDays}
+                                prevMonthLabel={prevMonthLabel}
+                                roomOptions={displayRoomNumbers}
+                                isDecreased={unit.hasFutureDecrease || unit.eventType === '減少'}
+                                decreaseDate={
+                                  unit.eventType === '減少'
+                                    ? unit.decreaseEventDate  // 既に減少済み（減少イベントの日付）
+                                    : unit.futureDecreaseDate || undefined  // 将来減少予定
+                                }
+                                onChange={(newRows) => {
+                                  setFacilityRows(prev => ({
+                                    ...prev,
+                                    [unit.key]: newRows
+                                  }));
+                                }}
+                              />
                             </Box>
                           </Box>
-                        </>
-                      )}
-                    </Box>
-                  </Paper>
+                        );
+                      })}
+                    </Stack>
+                  </Box>
                 );
-              })()}
+              });
+            })()}
 
-              {/* GH別の計算結果を表示（計算結果保存後の場合のみ） */}
-              {Object.keys(savedSnapshot).length > 0 && (
-              <>
-                <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, mb: 2 }}>
-                  GH別の計算結果
-                </Typography>
-                <Stack spacing={3}>
-                {(() => {
-                  // 建物単位で集約（過去の記録と同じロジック）
-                  const buildingGroups = new Map<string, { ghCodes: string[], facility: any }>();
-
-                  Object.keys(savedSnapshot).forEach(ghCode => {
-                    const facility = ghMetaData?.facilities.find(f => f.id === ghCode);
-                    if (!facility) return;
-
-                    const baseCode = ghCode.replace(/_ex[1-9]?$/i, '');
-
-                    if (!buildingGroups.has(baseCode)) {
-                      buildingGroups.set(baseCode, { ghCodes: [], facility });
-                    } else {
-                      if (!/_ex[1-9]?$/i.test(ghCode)) {
-                        buildingGroups.get(baseCode)!.facility = facility;
-                      }
-                    }
-                    buildingGroups.get(baseCode)!.ghCodes.push(ghCode);
-                  });
-
-                  const buildingSnapshots: typeof savedSnapshot = {};
-
-                  for (const [baseCode, { ghCodes, facility }] of buildingGroups.entries()) {
-                    let buildingSewaninTotal = 0;
-                    let buildingSeikatsuTotal = 0;
-                    let buildingKasanTotal = 0;
-                    let buildingSewaninKasan = 0;
-                    let buildingSeikatsuKasan = 0;
-
-                    const allUnits: Array<{
-                      unitName: string;
-                      isAdditional: boolean;
-                      additionalNumber?: number;
-                      sewaninTotal: number;
-                      seikatsuTotal: number;
-                      kasanTotal: number;
-                      sewaninKasan: number;
-                      seikatsuKasan: number;
-                      monthlyStaffHours?: any;
-                      average?: any;
-                      calculationPattern?: string | null;
-                    }> = [];
-
-                    let buildingMonthlyStaffHours: any = undefined;
-
-                    ghCodes.forEach(ghCode => {
-                      const snapshot = savedSnapshot[ghCode];
-                      if (!snapshot) return;
-
-                      buildingSewaninTotal += snapshot.sewaninTotal;
-                      buildingSeikatsuTotal += snapshot.seikatsuTotal;
-                      buildingKasanTotal += snapshot.kasanTotal;
-                      buildingSewaninKasan += snapshot.sewaninKasan || 0;
-                      buildingSeikatsuKasan += snapshot.seikatsuKasan || 0;
-
-                      if (snapshot.units) {
-                        allUnits.push(...snapshot.units);
-                      }
-
-                      // 月間配置時間の集約
-                      if (snapshot.monthlyStaffHours) {
-                        if (!buildingMonthlyStaffHours) {
-                          buildingMonthlyStaffHours = {
-                            weekdaysInMonth: snapshot.monthlyStaffHours.weekdaysInMonth,
-                            totalMonthlyHours: snapshot.monthlyStaffHours.totalMonthlyHours,
-                            sewanin: 0,
-                            seikatsu: 0,
-                            kasanTotal: 0,
-                            sewaninKasan: 0,
-                            seikatsuKasan: 0
-                          };
-                        }
-                        buildingMonthlyStaffHours.sewanin += snapshot.monthlyStaffHours.sewanin || 0;
-                        buildingMonthlyStaffHours.seikatsu += snapshot.monthlyStaffHours.seikatsu || 0;
-                        buildingMonthlyStaffHours.kasanTotal += snapshot.monthlyStaffHours.kasanTotal || 0;
-                        buildingMonthlyStaffHours.sewaninKasan += snapshot.monthlyStaffHours.sewaninKasan || 0;
-                        buildingMonthlyStaffHours.seikatsuKasan += snapshot.monthlyStaffHours.seikatsuKasan || 0;
-                      }
-                    });
-
-                    buildingSnapshots[baseCode] = {
-                      ghName: facility.name,
-                      sewaninTotal: buildingSewaninTotal,
-                      seikatsuTotal: buildingSeikatsuTotal,
-                      kasanTotal: buildingKasanTotal,
-                      sewaninKasan: buildingSewaninKasan,
-                      seikatsuKasan: buildingSeikatsuKasan,
-                      hasAdditional: allUnits.length > 1,
-                      monthlyStaffHours: buildingMonthlyStaffHours,
-                      units: allUnits.length > 1 ? allUnits : undefined
-                    };
-                  }
-
-                  return Object.entries(buildingSnapshots).map(([baseCode, snapshot]) => (
-                    <SavedResultCard
-                      key={baseCode}
-                      snapshot={snapshot}
-                      average={snapshot.units && snapshot.units.length === 1 ? snapshot.units[0].average : undefined}
-                    />
-                  ));
-                })()}
-                </Stack>
-              </>
-              )}
-
-              {/* アクションボタン */}
-              <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider', mt: 3 }}>
-                <Typography variant="body1" gutterBottom sx={{ fontWeight: 600 }}>
-                  次のアクションを選択してください
-                </Typography>
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 2 }}>
+            {/* 確定ボタン */}
+            {!showSaveConfirmation && (
+              <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider' }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center">
+                  <Box>
+                    <Typography variant="h6" gutterBottom>データ入力が完了したら、確定ボタンを押してください</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      確定後、前月の利用実績がスプレッドシートに保存されます
+                    </Typography>
+                  </Box>
                   <Button
                     variant="contained"
+                    startIcon={isSaving ? <CircularProgress size={24} color="inherit" /> : <CalculateIcon />}
+                    onClick={handleConfirm}
+                    disabled={isSaving || isFetchingAll}
                     size="large"
-                    startIcon={<CalculateIcon />}
-                    onClick={handleCalculate}
-                    fullWidth
-                    sx={{ py: 1.5 }}
+                    color="primary"
                   >
-                    人員配置時間の計算に進む
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    size="large"
-                    startIcon={<HomeIcon />}
-                    onClick={handleHome}
-                    fullWidth
-                    sx={{ py: 1.5 }}
-                  >
-                    ホームに戻る
+                    {isSaving ? '保存中...' : '確定する'}
                   </Button>
                 </Stack>
               </Paper>
-            </Box>
-          )}
+            )}
+
+            {/* 保存エラー表示 */}
+            {saveError && (
+              <Alert severity="error">
+                {saveError}
+              </Alert>
+            )}
+
+            {/* 保存確認画面 */}
+            {showSaveConfirmation && savedData && (
+              <Box>
+                {/* 保存完了メッセージ */}
+                <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', overflow: 'hidden', mb: 3 }}>
+                  <Box sx={{ bgcolor: 'success.main', color: 'white', p: 3 }}>
+                    <Stack direction="row" alignItems="center" spacing={2}>
+                      <CheckCircleIcon sx={{ fontSize: 48 }} />
+                      <Box>
+                        <Typography variant="h5" sx={{ fontWeight: 600 }}>
+                          保存完了
+                        </Typography>
+                        <Typography variant="body2" sx={{ opacity: 0.9 }}>
+                          前月の利用実績と計算結果をスプレッドシートに保存しました
+                        </Typography>
+                      </Box>
+                    </Stack>
+                  </Box>
+                  <Box sx={{ p: 3 }}>
+                    <Typography variant="body1" color="text.secondary" gutterBottom>
+                      対象月: <strong>{prevMonthLabel}</strong>
+                    </Typography>
+                  </Box>
+                </Paper>
+
+                {/* 保存された利用実績データ（確定する後の場合のみ） */}
+                {Object.keys(savedSnapshot).length === 0 && (
+                  <Paper elevation={0} sx={{ border: 1, borderColor: 'divider', mb: 3, p: 3 }}>
+                    <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
+                      保存された利用実績データ
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" gutterBottom>
+                      スプレッドシートに保存された区分別延べ日数
+                    </Typography>
+                    <Stack spacing={2} sx={{ mt: 2 }}>
+                      {savedData.map((unit, index) => (
+                        <Box key={index} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2, bgcolor: 'grey.50' }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
+                            {unit.unitName}
+                          </Typography>
+                          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 1, textAlign: 'center' }}>
+                            <Box>
+                              <Typography variant="caption" color="text.secondary">区分1以下</Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['1以下']}日</Typography>
+                            </Box>
+                            <Box>
+                              <Typography variant="caption" color="text.secondary">区分2</Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['2']}日</Typography>
+                            </Box>
+                            <Box>
+                              <Typography variant="caption" color="text.secondary">区分3</Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['3']}日</Typography>
+                            </Box>
+                            <Box>
+                              <Typography variant="caption" color="text.secondary">区分4</Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['4']}日</Typography>
+                            </Box>
+                            <Box>
+                              <Typography variant="caption" color="text.secondary">区分5</Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['5']}日</Typography>
+                            </Box>
+                            <Box>
+                              <Typography variant="caption" color="text.secondary">区分6</Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>{unit.byKubun['6']}日</Typography>
+                            </Box>
+                          </Box>
+                          <Typography variant="body2" color="text.secondary" sx={{ mt: 1, textAlign: 'right' }}>
+                            合計: <strong>{unit.total}日</strong>
+                          </Typography>
+                        </Box>
+                      ))}
+                    </Stack>
+                  </Paper>
+                )}
+
+                {/* 事業所全体の合計時間（計算結果保存後の場合のみ） */}
+                {Object.keys(savedSnapshot).length > 0 && (() => {
+                  let totalSewanin = 0;
+                  let totalSeikatsu = 0;
+                  let totalKasan = 0;
+                  let totalSewaninKasan = 0;
+                  let totalSeikatsuKasan = 0;
+                  let totalMonthly: any = null;
+
+                  Object.values(savedSnapshot).forEach(snapshot => {
+                    totalSewanin += snapshot.sewaninTotal;
+                    totalSeikatsu += snapshot.seikatsuTotal;
+                    totalKasan += snapshot.kasanTotal;
+                    totalSewaninKasan += snapshot.sewaninKasan || 0;
+                    totalSeikatsuKasan += snapshot.seikatsuKasan || 0;
+
+                    if (snapshot.monthlyStaffHours) {
+                      if (!totalMonthly) {
+                        totalMonthly = {
+                          weekdaysInMonth: snapshot.monthlyStaffHours.weekdaysInMonth,
+                          totalMonthlyHours: snapshot.monthlyStaffHours.totalMonthlyHours,
+                          sewanin: 0,
+                          seikatsu: 0,
+                          kasanTotal: 0,
+                          sewaninKasan: 0,
+                          seikatsuKasan: 0
+                        };
+                      }
+                      totalMonthly.sewanin += snapshot.monthlyStaffHours.sewanin || 0;
+                      totalMonthly.seikatsu += snapshot.monthlyStaffHours.seikatsu || 0;
+                      totalMonthly.kasanTotal += snapshot.monthlyStaffHours.kasanTotal || 0;
+                      totalMonthly.sewaninKasan += snapshot.monthlyStaffHours.sewaninKasan || 0;
+                      totalMonthly.seikatsuKasan += snapshot.monthlyStaffHours.seikatsuKasan || 0;
+                    }
+                  });
+
+                  return (
+                    <Paper elevation={0} sx={{ border: 2, borderColor: 'primary.main', overflow: 'hidden', mb: 3 }}>
+                      <Box sx={{ bgcolor: 'primary.main', color: 'white', p: 2 }}>
+                        <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                          事業所全体の合計時間
+                        </Typography>
+                      </Box>
+                      <Box sx={{ p: 3 }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: 'block', mb: 1 }}>
+                          週の配置時間
+                        </Typography>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2, textAlign: 'center', mb: 3 }}>
+                          <Box>
+                            <Typography variant="body2" color="text.secondary">世話人</Typography>
+                            <Typography variant="h5" sx={{ fontWeight: 600, color: 'success.main' }}>
+                              {Math.ceil(totalSewanin)}({Math.ceil(totalSewaninKasan)})h
+                            </Typography>
+                          </Box>
+                          <Box>
+                            <Typography variant="body2" color="text.secondary">生活支援員</Typography>
+                            <Typography variant="h5" sx={{ fontWeight: 600, color: 'info.main' }}>
+                              {Math.ceil(totalSeikatsu)}({Math.ceil(totalSeikatsuKasan)})h
+                            </Typography>
+                          </Box>
+                          <Box>
+                            <Typography variant="body2" color="text.secondary">加算時間</Typography>
+                            <Typography variant="h5" sx={{ fontWeight: 600, color: 'warning.main' }}>
+                              {Math.ceil(totalKasan)}h
+                            </Typography>
+                          </Box>
+                        </Box>
+
+                        {totalMonthly && (
+                          <>
+                            <Divider sx={{ my: 2 }} />
+                            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, display: 'block', mb: 1 }}>
+                              月の配置時間（平日 {totalMonthly.weekdaysInMonth} 日）
+                            </Typography>
+                            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2, textAlign: 'center' }}>
+                              <Box>
+                                <Typography variant="body2" color="text.secondary">世話人</Typography>
+                                <Typography variant="h5" sx={{ fontWeight: 600, color: 'success.main' }}>
+                                  {Math.ceil(totalMonthly.sewanin)}({Math.ceil(totalMonthly.sewaninKasan)})h
+                                </Typography>
+                              </Box>
+                              <Box>
+                                <Typography variant="body2" color="text.secondary">生活支援員</Typography>
+                                <Typography variant="h5" sx={{ fontWeight: 600, color: 'info.main' }}>
+                                  {Math.ceil(totalMonthly.seikatsu)}({Math.ceil(totalMonthly.seikatsuKasan)})h
+                                </Typography>
+                              </Box>
+                              <Box>
+                                <Typography variant="body2" color="text.secondary">加算時間</Typography>
+                                <Typography variant="h5" sx={{ fontWeight: 600, color: 'warning.main' }}>
+                                  {Math.ceil(totalMonthly.kasanTotal)}h
+                                </Typography>
+                              </Box>
+                            </Box>
+                          </>
+                        )}
+                      </Box>
+                    </Paper>
+                  );
+                })()}
+
+                {/* GH別の計算結果を表示（計算結果保存後の場合のみ） */}
+                {Object.keys(savedSnapshot).length > 0 && (
+                  <>
+                    <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, mb: 2 }}>
+                      GH別の計算結果
+                    </Typography>
+                    <Stack spacing={3}>
+                      {(() => {
+                        // 建物単位で集約（過去の記録と同じロジック）
+                        const buildingGroups = new Map<string, { ghCodes: string[], facility: any }>();
+
+                        Object.keys(savedSnapshot).forEach(ghCode => {
+                          const facility = ghMetaData?.facilities.find(f => f.id === ghCode);
+                          if (!facility) return;
+
+                          const baseCode = ghCode.replace(/_ex[1-9]?$/i, '');
+
+                          if (!buildingGroups.has(baseCode)) {
+                            buildingGroups.set(baseCode, { ghCodes: [], facility });
+                          } else {
+                            if (!/_ex[1-9]?$/i.test(ghCode)) {
+                              buildingGroups.get(baseCode)!.facility = facility;
+                            }
+                          }
+                          buildingGroups.get(baseCode)!.ghCodes.push(ghCode);
+                        });
+
+                        const buildingSnapshots: typeof savedSnapshot = {};
+
+                        for (const [baseCode, { ghCodes, facility }] of buildingGroups.entries()) {
+                          let buildingSewaninTotal = 0;
+                          let buildingSeikatsuTotal = 0;
+                          let buildingKasanTotal = 0;
+                          let buildingSewaninKasan = 0;
+                          let buildingSeikatsuKasan = 0;
+
+                          const allUnits: Array<{
+                            unitName: string;
+                            isAdditional: boolean;
+                            additionalNumber?: number;
+                            sewaninTotal: number;
+                            seikatsuTotal: number;
+                            kasanTotal: number;
+                            sewaninKasan: number;
+                            seikatsuKasan: number;
+                            monthlyStaffHours?: any;
+                            average?: any;
+                            calculationPattern?: string | null;
+                          }> = [];
+
+                          let buildingMonthlyStaffHours: any = undefined;
+
+                          ghCodes.forEach(ghCode => {
+                            const snapshot = savedSnapshot[ghCode];
+                            if (!snapshot) return;
+
+                            buildingSewaninTotal += snapshot.sewaninTotal;
+                            buildingSeikatsuTotal += snapshot.seikatsuTotal;
+                            buildingKasanTotal += snapshot.kasanTotal;
+                            buildingSewaninKasan += snapshot.sewaninKasan || 0;
+                            buildingSeikatsuKasan += snapshot.seikatsuKasan || 0;
+
+                            if (snapshot.units) {
+                              allUnits.push(...snapshot.units);
+                            }
+
+                            // 月間配置時間の集約
+                            if (snapshot.monthlyStaffHours) {
+                              if (!buildingMonthlyStaffHours) {
+                                buildingMonthlyStaffHours = {
+                                  weekdaysInMonth: snapshot.monthlyStaffHours.weekdaysInMonth,
+                                  totalMonthlyHours: snapshot.monthlyStaffHours.totalMonthlyHours,
+                                  sewanin: 0,
+                                  seikatsu: 0,
+                                  kasanTotal: 0,
+                                  sewaninKasan: 0,
+                                  seikatsuKasan: 0
+                                };
+                              }
+                              buildingMonthlyStaffHours.sewanin += snapshot.monthlyStaffHours.sewanin || 0;
+                              buildingMonthlyStaffHours.seikatsu += snapshot.monthlyStaffHours.seikatsu || 0;
+                              buildingMonthlyStaffHours.kasanTotal += snapshot.monthlyStaffHours.kasanTotal || 0;
+                              buildingMonthlyStaffHours.sewaninKasan += snapshot.monthlyStaffHours.sewaninKasan || 0;
+                              buildingMonthlyStaffHours.seikatsuKasan += snapshot.monthlyStaffHours.seikatsuKasan || 0;
+                            }
+                          });
+
+                          buildingSnapshots[baseCode] = {
+                            ghName: facility.name,
+                            sewaninTotal: buildingSewaninTotal,
+                            seikatsuTotal: buildingSeikatsuTotal,
+                            kasanTotal: buildingKasanTotal,
+                            sewaninKasan: buildingSewaninKasan,
+                            seikatsuKasan: buildingSeikatsuKasan,
+                            hasAdditional: allUnits.length > 1,
+                            monthlyStaffHours: buildingMonthlyStaffHours,
+                            units: allUnits.length > 1 ? allUnits : undefined
+                          };
+                        }
+
+                        return Object.entries(buildingSnapshots).map(([baseCode, snapshot]) => (
+                          <SavedResultCard
+                            key={baseCode}
+                            snapshot={snapshot}
+                            average={snapshot.units && snapshot.units.length === 1 ? snapshot.units[0].average : undefined}
+                          />
+                        ));
+                      })()}
+                    </Stack>
+                  </>
+                )}
+
+                {/* アクションボタン */}
+                <Paper elevation={0} sx={{ p: 3, border: 1, borderColor: 'divider', mt: 3 }}>
+                  <Typography variant="body1" gutterBottom sx={{ fontWeight: 600 }}>
+                    次のアクションを選択してください
+                  </Typography>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 2 }}>
+                    <Button
+                      variant="contained"
+                      size="large"
+                      startIcon={<CalculateIcon />}
+                      onClick={handleCalculate}
+                      fullWidth
+                      sx={{ py: 1.5 }}
+                    >
+                      人員配置時間の計算に進む
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      size="large"
+                      startIcon={<HomeIcon />}
+                      onClick={handleHome}
+                      fullWidth
+                      sx={{ py: 1.5 }}
+                    >
+                      ホームに戻る
+                    </Button>
+                  </Stack>
+                </Paper>
+              </Box>
+            )}
 
             {/* 計算中表示 */}
             {isCalculating && (
