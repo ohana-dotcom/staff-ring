@@ -1241,7 +1241,7 @@ function AppContent() {
           </Box>
 
           {/* 年月セレクター */}
-          <Stack direction="row" spacing={1.5}>
+          <Stack direction="row" spacing={1.5} alignItems="center">
             <FormControl size="small" sx={{ minWidth: 100 }}>
               <InputLabel>年</InputLabel>
               <Select
@@ -1268,6 +1268,19 @@ function AppContent() {
                 ))}
               </Select>
             </FormControl>
+            <Button
+              variant="contained"
+              color="secondary"
+              size="small"
+              onClick={() => window.open('https://docs.google.com/spreadsheets/d/1OXiUQY2oKLXEGQEBxkLfvjd7OT6uX33sd9D0d1w7lYE/edit?gid=1409626772#gid=1409626772', '_blank')}
+              sx={{
+                bgcolor: 'secondary.main',
+                '&:hover': { bgcolor: 'secondary.dark' },
+                whiteSpace: 'nowrap'
+              }}
+            >
+              シフト作成
+            </Button>
           </Stack>
         </Toolbar>
       </AppBar>
