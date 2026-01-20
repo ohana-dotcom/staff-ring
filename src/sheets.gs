@@ -539,6 +539,8 @@ function findUnitByRoomNumber(roomNumber, unitMappings) {
 
 /**
  * fetchResidents - 利用者マスタから対象GHの在籍者を取得（全ユニット対応）
+ * 新形式対応: C=GH名, G=部屋番号, I=利用者名, J=入所日, L=退所日, X=区分
+ * 退所者リスト対応: 「退所者リスト」行以下の退所者も過去月計算時に含める
  * @param {string} ghCode - GHコード
  * @param {Date} referenceDate - 参照日（前月末日）
  * @returns {Array<Object>} 利用者情報の配列（unitName を含む）
@@ -553,7 +555,7 @@ function fetchResidents(ghCode, referenceDate) {
     }
 
     var SHEET_NAME = '利用者管理';
-    var DATA_START_ROW = 7; // 行6がヘッダー、データは行7から
+    var DATA_START_ROW = 3; // 新形式: 行3からデータ開始（行1-2がヘッダー）
 
     Logger.log('Fetching residents for ghCode: ' + ghCode + ', referenceDate: ' + referenceDate);
 
@@ -581,42 +583,51 @@ function fetchResidents(ghCode, referenceDate) {
       throw new Error('Sheet not found: ' + SHEET_NAME);
     }
 
-    // 全データを取得（C列からAD列まで）
+    // 全データを取得（A列からX列まで = 24列）
     var lastRow = sheet.getLastRow();
     if (lastRow < DATA_START_ROW) {
       Logger.log('No data found in sheet');
       return [];
     }
 
-    var dataRange = sheet.getRange(DATA_START_ROW, 3, lastRow - DATA_START_ROW + 1, 29); // C列(3)からAD列(31)
+    var dataRange = sheet.getRange(DATA_START_ROW, 1, lastRow - DATA_START_ROW + 1, 24); // A列(1)からX列(24)
     var values = dataRange.getValues();
 
     var residents = [];
+    var isInRetiredSection = false; // 退所者リストセクションにいるかどうか
 
     // 利用者マスタの各行を処理
     for (var i = 0; i < values.length; i++) {
       var row = values[i];
 
-      // 列インデックス（0-based、C列からの相対位置）
-      var ghName = row[0];          // C列: GH名
-      var roomNumber = row[1];      // D列: 部屋番号
-      var residentName = row[2];    // E列: 居住者名
-      var kubun = row[12];          // O列: 区分（C列から12列目）
-      var usageStart = row[22];     // Y列: 利用開始日（C列から22列目）
-      var exitDate = row[23];       // Z列: 退所日（C列から23列目）
+      // 新形式の列インデックス（0-based、A列からの相対位置）
+      var ghName = row[2];          // C列: 事業所名（GH名）
+      var roomNumber = row[6];      // G列: 居屋番号（部屋番号）
+      var residentName = row[8];    // I列: 利用者名
+      var usageStart = row[9];      // J列: 入所日
+      var exitDate = row[11];       // L列: 退所日
+      var kubun = row[23];          // X列: 障がい支援区分
+
+      // 「退所者リスト」行の検出
+      // I列またはC列に「退所者リスト」が含まれているかチェック
+      var rowText = String(row[2] || '') + String(row[8] || '');
+      if (rowText.indexOf('退所者リスト') !== -1) {
+        isInRetiredSection = true;
+        Logger.log('Found 退所者リスト marker at row ' + (i + DATA_START_ROW));
+        continue;
+      }
 
       // 空行をスキップ
       if (!ghName && !residentName) {
         continue;
       }
 
-      // 名前が空白の行をスキップ（データ読み込み時に自動で入らないようにする）
+      // 名前が空白の行をスキップ
       if (!residentName || String(residentName).trim() === '') {
-        Logger.log('Skipping row with empty name: GH=' + ghName + ', room=' + roomNumber);
         continue;
       }
 
-      // 利用開始日（入居日）が空欄の行をスキップ
+      // 利用開始日（入所日）が空欄の行をスキップ
       if (!usageStart || (typeof usageStart === 'string' && String(usageStart).trim() === '')) {
         Logger.log('Skipping row with empty usage start date: GH=' + ghName + ', room=' + roomNumber + ', name=' + residentName);
         continue;
@@ -630,7 +641,14 @@ function fetchResidents(ghCode, referenceDate) {
         continue;
       }
 
-      // 退居済み判定：退所日が前月開始日より前の場合は除外
+      // 入所日の判定：入所日が参照日より後の場合は除外（まだ入所していない）
+      var usageStartObj = parseDate(usageStart);
+      if (usageStartObj && usageStartObj > referenceDate) {
+        Logger.log('Skipping resident not yet admitted: ' + residentName + ' (admission: ' + usageStart + ', reference: ' + referenceDate + ')');
+        continue;
+      }
+
+      // 退所済み判定：退所日が前月開始日より前の場合は除外
       var isExitedBeforePrevMonth = false;
 
       if (exitDate) {
@@ -642,6 +660,7 @@ function fetchResidents(ghCode, referenceDate) {
       }
 
       if (isExitedBeforePrevMonth) {
+        Logger.log('Skipping already exited resident: ' + residentName + ' (exit: ' + exitDate + ', prevMonthStart: ' + prevMonthStart + ')');
         continue;
       }
 
@@ -659,7 +678,6 @@ function fetchResidents(ghCode, referenceDate) {
 
       // GH名が一致しない場合はスキップ（異なるGHの利用者は除外）
       if (!ghNameMatches) {
-        Logger.log('GH name mismatch for resident: ' + residentName + ' (GH: ' + ghName + ', normalized: ' + normalizedGhName + ') - skipping');
         continue;
       }
 
@@ -672,7 +690,7 @@ function fetchResidents(ghCode, referenceDate) {
         continue;
       }
 
-      Logger.log('Matched resident: ' + residentName + ' (room: ' + roomNumber + ') to unit: ' + matchedUnit.unitName);
+      Logger.log('Matched resident: ' + residentName + ' (room: ' + roomNumber + ') to unit: ' + matchedUnit.unitName + (isInRetiredSection ? ' [retired]' : ''));
 
       // 区分が空の場合は「1以下」として扱う
       var kubunValue = kubun ? String(kubun) : '1以下';
@@ -684,7 +702,8 @@ function fetchResidents(ghCode, referenceDate) {
         name: residentName,
         kubun: kubunValue,
         usageStart: usageStart,
-        exitDate: exitDate
+        exitDate: exitDate,
+        isRetired: isInRetiredSection
       });
     }
 
