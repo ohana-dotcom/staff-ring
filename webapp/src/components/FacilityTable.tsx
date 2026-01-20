@@ -107,35 +107,6 @@ export function FacilityTable({
     updateRows([...rows, newRow]);
   }
 
-  function isEmptyRoom(row: TableRow) {
-    return row.name === '（空室）';
-  }
-
-  function activateRoom(index: number) {
-    const copy = [...rows];
-    copy[index] = {
-      ...copy[index],
-      name: '',
-      kubun: '1以下',
-      days: '',  // 入力待ちにする
-      change: ''
-    };
-    updateRows(copy);
-  }
-
-  function deactivateRoom(index: number) {
-    const copy = [...rows];
-    copy[index] = {
-      ...copy[index],
-      name: '（空室）',
-      kubun: '1以下',
-      days: '0',
-      change: ''
-    };
-    updateRows(copy);
-    setDeleteConfirmIndex(null);
-  }
-
   function updateRow<K extends keyof TableRow>(index: number, key: K, value: TableRow[K]) {
     const copy = [...rows];
     copy[index] = { ...copy[index], [key]: value };
@@ -220,192 +191,156 @@ export function FacilityTable({
             </TableRow>
           </TableHead>
           <TableBody>
-            {rows.map((r, i) => {
-              const isEmpty = isEmptyRoom(r);
-              return (
-                <TableRow
-                  key={i}
-                  hover
-                  sx={{ bgcolor: isEmpty ? 'grey.100' : 'inherit' }}
-                >
-                  {/* 部屋番号 */}
-                  <TableCell>
-                    {roomOptions && roomOptions.length > 0 ? (
-                      <FormControl fullWidth size="small">
-                        <Select
-                          value={String(r.room ?? '')}
-                          onChange={(e: SelectChangeEvent) => updateRow(i, 'room', e.target.value)}
-                          displayEmpty
-                          disabled={isEmpty}
-                        >
-                          <MenuItem value="">選択</MenuItem>
-                          {roomOptions.map((opt, idx) => (
-                            <MenuItem key={idx} value={String(opt)}>{opt}</MenuItem>
-                          ))}
-                        </Select>
-                      </FormControl>
-                    ) : (
-                      <TextField
-                        fullWidth
-                        size="small"
-                        placeholder="部屋番号"
+            {rows.map((r, i) => (
+              <TableRow key={i} hover>
+                {/* 部屋番号 */}
+                <TableCell>
+                  {roomOptions && roomOptions.length > 0 ? (
+                    <FormControl fullWidth size="small">
+                      <Select
                         value={String(r.room ?? '')}
-                        onChange={(e) => updateRow(i, 'room', e.target.value)}
-                        disabled={isEmpty}
-                      />
-                    )}
-                  </TableCell>
-
-                  {/* 利用者名 */}
-                  <TableCell>
+                        onChange={(e: SelectChangeEvent) => updateRow(i, 'room', e.target.value)}
+                        displayEmpty
+                      >
+                        <MenuItem value="">選択</MenuItem>
+                        {roomOptions.map((opt, idx) => (
+                          <MenuItem key={idx} value={String(opt)}>{opt}</MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                  ) : (
                     <TextField
                       fullWidth
                       size="small"
-                      placeholder="利用者名を入力"
-                      value={r.name}
-                      onChange={(e) => updateRow(i, 'name', e.target.value)}
-                      disabled={isEmpty} // 空室なら編集不可（「（空室）」のまま）
+                      placeholder="部屋番号"
+                      value={String(r.room ?? '')}
+                      onChange={(e) => updateRow(i, 'room', e.target.value)}
                     />
-                  </TableCell>
+                  )}
+                </TableCell>
 
-                  {/* 障害支援区分 */}
-                  <TableCell>
-                    <Stack direction="row" spacing={1} alignItems="center">
-                      <FormControl size="small" sx={{ minWidth: 100 }}>
-                        <Select
-                          value={r.kubun ?? ''}
-                          onChange={(e: SelectChangeEvent) => updateRow(i, 'kubun', e.target.value)}
-                          displayEmpty
-                          disabled={isEmpty}
-                        >
-                          <MenuItem value="">選択</MenuItem>
-                          <MenuItem value="1以下">1以下</MenuItem>
-                          <MenuItem value="2">2</MenuItem>
-                          <MenuItem value="3">3</MenuItem>
-                          <MenuItem value="4">4</MenuItem>
-                          <MenuItem value="5">5</MenuItem>
-                          <MenuItem value="6">6</MenuItem>
-                        </Select>
-                      </FormControl>
-                      <IconButton
-                        size="small"
-                        color="primary"
-                        onClick={() => addKubunRowBelow(i)}
-                        title="区分行を追加"
-                        disabled={isEmpty}
-                      >
-                        <AddIcon fontSize="small" />
-                      </IconButton>
-                    </Stack>
-                    {isSplitRow(i) && sameKubunAsAbove(i) && (
-                      <Alert severity="error" sx={{ mt: 1, py: 0 }}>
-                        上段と区分が同じです
-                      </Alert>
-                    )}
-                  </TableCell>
+                {/* 利用者名 */}
+                <TableCell>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    placeholder="利用者名を入力"
+                    value={r.name}
+                    onChange={(e) => updateRow(i, 'name', e.target.value)}
+                  />
+                </TableCell>
 
-                  {/* 利用日数 */}
-                  <TableCell>
-                    <FormControl fullWidth size="small">
+                {/* 障害支援区分 */}
+                <TableCell>
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <FormControl size="small" sx={{ minWidth: 100 }}>
                       <Select
-                        value={r.days ?? ''}
-                        onChange={(e: SelectChangeEvent) => updateRow(i, 'days', e.target.value)}
+                        value={r.kubun ?? ''}
+                        onChange={(e: SelectChangeEvent) => updateRow(i, 'kubun', e.target.value)}
                         displayEmpty
-                        disabled={isEmpty}
                       >
                         <MenuItem value="">選択</MenuItem>
-                        {Array.from({ length: prevDays + 1 }).map((_, n) => (
-                          <MenuItem key={n} value={String(n)}>{n}</MenuItem>
-                        ))}
+                        <MenuItem value="1以下">1以下</MenuItem>
+                        <MenuItem value="2">2</MenuItem>
+                        <MenuItem value="3">3</MenuItem>
+                        <MenuItem value="4">4</MenuItem>
+                        <MenuItem value="5">5</MenuItem>
+                        <MenuItem value="6">6</MenuItem>
                       </Select>
                     </FormControl>
-                    {isSplitRow(i) && pairMismatch(i) && (
-                      <Alert severity="warning" sx={{ mt: 1, py: 0 }}>
-                        上段との合計が{prevDays}日を超過
-                      </Alert>
-                    )}
-                    {r.room && !isEmpty && isRoomDaysExceeded(r.room) && (
-                      <Alert severity="error" sx={{ mt: 1, py: 0 }}>
-                        部屋{r.room}の合計が{prevDays}日を超過（現在: {getRoomTotalDays(r.room)}日）
-                      </Alert>
-                    )}
-                  </TableCell>
+                    <IconButton
+                      size="small"
+                      color="primary"
+                      onClick={() => addKubunRowBelow(i)}
+                      title="区分行を追加"
+                    >
+                      <AddIcon fontSize="small" />
+                    </IconButton>
+                  </Stack>
+                  {isSplitRow(i) && sameKubunAsAbove(i) && (
+                    <Alert severity="error" sx={{ mt: 1, py: 0 }}>
+                      上段と区分が同じです
+                    </Alert>
+                  )}
+                </TableCell>
 
-                  {/* 区分変更日 */}
-                  <TableCell>
-                    <FormControl fullWidth size="small">
-                      <Select
-                        value={r.change}
-                        onChange={(e: SelectChangeEvent) => updateRow(i, 'change', e.target.value)}
-                        displayEmpty
-                        disabled={isEmpty}
-                      >
-                        <MenuItem value="">—</MenuItem>
-                        {Array.from({ length: prevDays }).map((_, n) => (
-                          <MenuItem key={n + 1} value={String(n + 1)}>{n + 1}日</MenuItem>
-                        ))}
-                      </Select>
-                    </FormControl>
-                  </TableCell>
+                {/* 利用日数 */}
+                <TableCell>
+                  <FormControl fullWidth size="small">
+                    <Select
+                      value={r.days ?? ''}
+                      onChange={(e: SelectChangeEvent) => updateRow(i, 'days', e.target.value)}
+                      displayEmpty
+                    >
+                      <MenuItem value="">選択</MenuItem>
+                      {Array.from({ length: prevDays + 1 }).map((_, n) => (
+                        <MenuItem key={n} value={String(n)}>{n}</MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  {isSplitRow(i) && pairMismatch(i) && (
+                    <Alert severity="warning" sx={{ mt: 1, py: 0 }}>
+                      上段との合計が{prevDays}日を超過
+                    </Alert>
+                  )}
+                  {r.room && isRoomDaysExceeded(r.room) && (
+                    <Alert severity="error" sx={{ mt: 1, py: 0 }}>
+                      部屋{r.room}の合計が{prevDays}日を超過（現在: {getRoomTotalDays(r.room)}日）
+                    </Alert>
+                  )}
+                </TableCell>
 
-                  {/* 削除ボタン / 空室ボタン */}
-                  <TableCell align="center">
-                    {isEmpty ? (
+                {/* 区分変更日 */}
+                <TableCell>
+                  <FormControl fullWidth size="small">
+                    <Select
+                      value={r.change}
+                      onChange={(e: SelectChangeEvent) => updateRow(i, 'change', e.target.value)}
+                      displayEmpty
+                    >
+                      <MenuItem value="">—</MenuItem>
+                      {Array.from({ length: prevDays }).map((_, n) => (
+                        <MenuItem key={n + 1} value={String(n + 1)}>{n + 1}日</MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </TableCell>
+
+                {/* 削除ボタン */}
+                <TableCell align="center">
+                  {deleteConfirmIndex === i ? (
+                    <Stack direction="row" spacing={0.5} justifyContent="center">
                       <Button
                         size="small"
-                        variant="contained"
-                        color="primary"
-                        onClick={() => activateRoom(i)}
-                        sx={{ minWidth: 'auto', px: 1, fontSize: '0.75rem', fontWeight: 'bold' }}
+                        variant="outlined"
+                        onClick={() => setDeleteConfirmIndex(null)}
+                        sx={{ minWidth: 'auto', px: 1, fontSize: '0.7rem' }}
                       >
-                        入居
+                        キャンセル
                       </Button>
-                    ) : deleteConfirmIndex === i ? (
-                      <Stack direction="row" spacing={0.5} justifyContent="center" alignItems="center" sx={{ bgcolor: 'white', p: 0.5, borderRadius: 1, border: 1, borderColor: 'grey.300', position: 'absolute', right: 10, zIndex: 10, boxShadow: 3 }}>
-                        <Button
-                          size="small"
-                          color="warning" // 空室にするボタン
-                          variant="contained"
-                          onClick={() => deactivateRoom(i)}
-                          sx={{ minWidth: 'auto', px: 1, fontSize: '0.7rem' }}
-                        >
-                          空室
-                        </Button>
-                        <Button
-                          size="small"
-                          color="error" // 削除ボタン
-                          variant="contained"
-                          onClick={() => deleteRow(i)}
-                          sx={{ minWidth: 'auto', px: 1, fontSize: '0.7rem' }}
-                        >
-                          削除
-                        </Button>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          onClick={() => setDeleteConfirmIndex(null)}
-                          sx={{ minWidth: 'auto', px: 1, fontSize: '0.7rem' }}
-                        >
-                          戻る
-                        </Button>
-                      </Stack>
-                    ) : (
-                      <Stack direction="row" spacing={1} justifyContent="center" alignItems="center">
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          color="inherit" // Empty button triggers confirm
-                          onClick={() => setDeleteConfirmIndex(i)}
-                          sx={{ minWidth: 'auto', px: 1, fontSize: '0.7rem' }}
-                        >
-                          空室
-                        </Button>
-                      </Stack>
-                    )}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+                      <Button
+                        size="small"
+                        color="error"
+                        variant="contained"
+                        onClick={() => deleteRow(i)}
+                        sx={{ minWidth: 'auto', px: 1, fontSize: '0.7rem' }}
+                      >
+                        削除する
+                      </Button>
+                    </Stack>
+                  ) : (
+                    <IconButton
+                      size="small"
+                      color="error"
+                      onClick={() => setDeleteConfirmIndex(i)}
+                      title="行を削除"
+                    >
+                      <DeleteIcon fontSize="small" />
+                    </IconButton>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       </TableContainer>

@@ -33,8 +33,8 @@ function setupConfig() {
     properties.setProperty('RESIDENT_MASTER_SPREADSHEET_ID', residentMasterId);
     Logger.log('Set RESIDENT_MASTER_SPREADSHEET_ID: ' + residentMasterId);
 
-    // 3. シフト作成スプレッドシートのURL
-    var shiftScheduleUrl = 'https://docs.google.com/spreadsheets/d/1OXiUQY2oKLXEGQEBxkLfvjd7OT6uX33sd9D0d1w7lYE/edit?gid=1409626772#gid=1409626772';
+    // 3. シフト作成スプレッドシートのURL（「シフト作成」ボタンの遷移先）
+    var shiftScheduleUrl = 'https://docs.google.com/spreadsheets/d/YOUR_SHIFT_SPREADSHEET_ID/edit'; // ← ここに実際のURLを入力
     properties.setProperty('SHIFT_SCHEDULE_SPREADSHEET_URL', shiftScheduleUrl);
     Logger.log('Set SHIFT_SCHEDULE_SPREADSHEET_URL: ' + shiftScheduleUrl);
 

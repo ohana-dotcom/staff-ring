@@ -30,7 +30,7 @@ export interface FacilityUnit {
 export interface GhMetaResponse {
   spreadsheetUrl?: string;
   spreadsheetName?: string;
-  shiftScheduleUrl?: string;
+  shiftScheduleUrl?: string; // ← 追加
   facilities: Facility[];
 }
 
