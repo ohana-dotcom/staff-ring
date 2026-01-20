@@ -458,10 +458,18 @@ function getTemplateSpreadsheetId(ghCode) {
 function normalizeGhName(ghName) {
   if (!ghName) return '';
 
-  return String(ghName)
+  // 全角英数字を半角に変換するヘルパー
+  var toHalf = function(str) {
+    return str.replace(/[！-～]/g, function(s) {
+      return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+    }).replace(/　/g, ' ');
+  };
+
+  return toHalf(String(ghName))
     .replace(/\(追加[1-9]?\)/g, '')   // (追加)、(追加1)〜(追加9)を除去
     .replace(/（追加[1-9]?）/g, '')   // （追加）、（追加1）〜（追加9）を除去
-    .replace(/\s+/g, '')
+    .replace(/[\s\u3000]+/g, '')       // 全角・半角スペースを除去
+    .toLowerCase()                     // 英字を小文字に統一
     .trim();
 }
 
@@ -691,6 +699,9 @@ function fetchResidents(ghCode, referenceDate) {
 
       // GH名が一致しない場合はスキップ（異なるGHの利用者は除外）
       if (!ghNameMatches) {
+        // 全く一致しない場合にのみログを出す（ノイズを減らすため）
+        // ただしデバッグ時は全行の名前をチェックしても良い
+        // Logger.log('Name mismatch: ' + normalizedGhName + ' != ' + relatedUnits.map(u => u.normalizedName).join(', '));
         continue;
       }
 
@@ -699,11 +710,11 @@ function fetchResidents(ghCode, referenceDate) {
 
       // マッチするユニットが見つからない場合はスキップ
       if (!matchedUnit) {
-        Logger.log('No matching unit for resident: ' + residentName + ' (room: ' + roomNumber + ', GH: ' + ghName + ') - skipping');
+        Logger.log('Row ' + (i + DATA_START_ROW) + ': No matching unit for resident: ' + residentName + ' (room: ' + roomNumber + ', GH: ' + ghName + ') - skipping');
         continue;
       }
 
-      Logger.log('Matched resident: ' + residentName + ' (room: ' + roomNumber + ') to unit: ' + matchedUnit.unitName + (isInRetiredSection ? ' [retired]' : ''));
+      Logger.log('Row ' + (i + DATA_START_ROW) + ': Matched resident: ' + residentName + ' (room: ' + roomNumber + ') to unit: ' + matchedUnit.unitName);
 
       // 区分が空の場合は「1以下」として扱う
       var kubunValue = kubun ? String(kubun) : '1以下';
@@ -720,11 +731,10 @@ function fetchResidents(ghCode, referenceDate) {
       });
     }
 
-    Logger.log('Found ' + residents.length + ' residents for ' + ghCode);
+    Logger.log('fetchResidents completed: Found ' + residents.length + ' residents for ghCode ' + ghCode);
     return residents;
-
   } catch (error) {
-    Logger.log('Error in fetchResidents: ' + error.message);
+    Logger.log('Error in fetchResidents: ' + error.stack);
     throw new Error('Failed to fetch residents: ' + error.message);
   }
 }
