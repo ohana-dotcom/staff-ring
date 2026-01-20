@@ -1272,7 +1272,14 @@ function AppContent() {
               variant="contained"
               color="secondary"
               size="small"
-              onClick={() => window.open('https://docs.google.com/spreadsheets/d/1OXiUQY2oKLXEGQEBxkLfvjd7OT6uX33sd9D0d1w7lYE/edit?gid=1409626772#gid=1409626772', '_blank')}
+              onClick={() => {
+                const url = ghMetaData?.shiftScheduleUrl;
+                if (url) {
+                  window.open(url, '_blank');
+                } else {
+                  alert('シフト作成スプレッドシートのURLが設定されていません。\nsetupConfig()で設定してください。');
+                }
+              }}
               sx={{
                 bgcolor: 'secondary.main',
                 '&:hover': { bgcolor: 'secondary.dark' },
