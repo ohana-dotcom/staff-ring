@@ -699,10 +699,11 @@ function AppContent() {
           const residentsForGh = allResidentsData.get(facility.id);
 
           if (residentsForGh && residentsForGh.residents.length > 0) {
-            // Filter residents by unitName matching (完全一致で比較)
+            // Filter residents by unitName matching (空白を除去して比較)
             const matchingResidents: TableRow[] = residentsForGh.residents.filter((r: any) => {
-              const residentUnitName = (r.unitName || '').trim();
-              const currentUnitName = (unit.unitName || '').trim();
+              const normalize = (s: string) => s.replace(/[\s\u3000]+/g, '').trim();
+              const residentUnitName = normalize(r.unitName || '');
+              const currentUnitName = normalize(unit.unitName || '');
 
               return residentUnitName === currentUnitName;
             });
