@@ -30,6 +30,11 @@ interface TableRow {
   kubun: string;
   change: string;
   days: string;
+  // 認定有効期間関連
+  needsManualInput?: boolean;  // 手動入力が必要か（認定期間外）
+  isSplitRow?: boolean;        // 分割された行か
+  splitType?: 'beforeCert' | 'withinCert';  // 分割タイプ
+  certificationPeriod?: string;  // 認定有効期間文字列
 }
 
 interface FacilityTableProps {
@@ -224,8 +229,14 @@ export function FacilityTable({
           <TableBody>
             {rows.map((r, i) => {
               const isEmpty = isEmptyRoom(r);
+              const needsInput = r.needsManualInput === true;
+              const isSplitBefore = r.splitType === 'beforeCert';
               return (
-                <TableRow key={i} hover sx={{ bgcolor: isEmpty ? 'grey.100' : 'inherit' }}>
+                <TableRow key={i} hover sx={{ 
+                  bgcolor: isEmpty ? 'grey.100' : needsInput ? 'warning.50' : 'inherit',
+                  borderLeft: needsInput ? '4px solid' : 'none',
+                  borderLeftColor: 'warning.main'
+                }}>
                   {/* 部屋番号 */}
                   <TableCell>
                     {roomOptions && roomOptions.length > 0 ? (
@@ -299,6 +310,16 @@ export function FacilityTable({
                       <Alert severity="error" sx={{ mt: 1, py: 0 }}>
                         上段と区分が同じです
                       </Alert>
+                    )}
+                    {needsInput && (
+                      <Alert severity="warning" sx={{ mt: 1, py: 0 }}>
+                        区分を入力してください
+                      </Alert>
+                    )}
+                    {isSplitBefore && (
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                        ※認定期間前の日数
+                      </Typography>
                     )}
                   </TableCell>
 

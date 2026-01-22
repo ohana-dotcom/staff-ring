@@ -155,32 +155,9 @@ function apiGetResidents(params) {
     for (var i = 0; i < residents.length; i++) {
       var r = residents[i];
 
-      // 在籍日数を計算（デフォルトは前月の日数）
-      var daysInMonth = prevMonthDays;
-
-      // 月途中入居の場合は日数を調整（利用開始日Y列を考慮）
-      var startDate = r.usageStart;
-      if (startDate) {
-        var parsedStartDate = parseDate(startDate);
-
-        if (parsedStartDate && parsedStartDate > prevMonthStart && parsedStartDate <= prevMonthEnd) {
-          // 前月内での入居：利用日数 = 前月末日 - 入居日 + 1
-          daysInMonth = prevMonthEnd.getDate() - parsedStartDate.getDate() + 1;
-        }
-      }
-
-      // 月途中退去の場合は日数を調整
-      if (r.exitDate) {
-        var exitDateObj = parseDate(r.exitDate);
-
-        if (exitDateObj && exitDateObj >= prevMonthStart && exitDateObj <= prevMonthEnd) {
-          // 前月内での退去：利用日数 = 1日から退去日までの日数
-          var daysUntilExit = exitDateObj.getDate(); // 退去日の日（1-31）
-
-          // 入居日と退去日の両方がある場合は、小さい方を採用
-          daysInMonth = Math.min(daysInMonth, daysUntilExit);
-        }
-      }
+      // 入所日・退所日をパース
+      var parsedStartDate = r.usageStart ? parseDate(r.usageStart) : null;
+      var exitDateObj = r.exitDate ? parseDate(r.exitDate) : null;
 
       // 区分を正規化: 「区分２」→「2」、「1以下」はそのまま
       var normalizedKubun = r.kubun || '1以下';
@@ -193,17 +170,69 @@ function apiGetResidents(params) {
         });
       }
 
-      residentRows.push({
-        unitName: r.unitName || '',
-        room: r.room || '',
-        name: r.name || '',
-        kubun: normalizedKubun,
-        change: '',
-        days: String(daysInMonth)
-      });
+      // 認定有効期間をパース
+      var certPeriod = null;
+      if (r.certificationPeriod) {
+        certPeriod = parseCertificationPeriod(r.certificationPeriod);
+      }
+
+      // 日数分割を計算
+      var daysSplit = calculateDaysSplit(
+        certPeriod,
+        prevMonthStart,
+        prevMonthEnd,
+        parsedStartDate,
+        exitDateObj
+      );
+
+      // 認定期間前の日数がある場合は2行に分割
+      if (daysSplit.daysBeforeCert > 0) {
+        // 1行目: 認定期間前（区分空欄、入力が必要）
+        residentRows.push({
+          unitName: r.unitName || '',
+          room: r.room || '',
+          name: r.name || '',
+          kubun: '',  // 区分は空欄
+          change: '',
+          days: String(daysSplit.daysBeforeCert),
+          needsManualInput: true,  // 手動入力が必要
+          isSplitRow: true,
+          splitType: 'beforeCert',
+          certificationPeriod: r.certificationPeriod || ''
+        });
+
+        // 2行目: 認定期間内（X列の区分を使用）
+        if (daysSplit.daysWithinCert > 0) {
+          residentRows.push({
+            unitName: r.unitName || '',
+            room: r.room || '',
+            name: r.name || '',
+            kubun: normalizedKubun,
+            change: '',
+            days: String(daysSplit.daysWithinCert),
+            needsManualInput: false,
+            isSplitRow: true,
+            splitType: 'withinCert',
+            certificationPeriod: r.certificationPeriod || ''
+          });
+        }
+      } else {
+        // 分割なし: 通常の1行表示
+        residentRows.push({
+          unitName: r.unitName || '',
+          room: r.room || '',
+          name: r.name || '',
+          kubun: normalizedKubun,
+          change: '',
+          days: String(daysSplit.daysWithinCert),
+          needsManualInput: false,
+          isSplitRow: false,
+          certificationPeriod: r.certificationPeriod || ''
+        });
+      }
     }
 
-    Logger.log('apiGetResidents completed for ' + ghCode + ' - found ' + residentRows.length + ' residents');
+    Logger.log('apiGetResidents completed for ' + ghCode + ' - found ' + residentRows.length + ' residents (including split rows)');
 
     return createJsonResponse({
       ghCode: ghCode,
@@ -722,6 +751,144 @@ function parseDate(dateValue) {
   }
 
   return parsedDate;
+}
+
+/**
+ * parseCertificationPeriod - 認定有効期間文字列をパースして開始日・終了日を取得
+ * @param {string} periodStr - 認定有効期間（例：「令和6年10月10日から令和9年7月31日まで」）
+ * @returns {Object|null} { startDate: Date, endDate: Date } または null
+ */
+function parseCertificationPeriod(periodStr) {
+  if (!periodStr || typeof periodStr !== 'string') {
+    return null;
+  }
+
+  var str = String(periodStr).trim();
+  if (!str) {
+    return null;
+  }
+
+  // 「〜から〜まで」形式をパース
+  // 例: 「令和6年10月10日から令和9年7月31日まで」
+  var match = str.match(/^(.+?)から(.+?)まで$/);
+  if (!match) {
+    // 「〜～〜」形式もサポート
+    match = str.match(/^(.+?)[～〜](.+?)$/);
+  }
+  if (!match) {
+    Logger.log('Failed to parse certification period format: ' + str);
+    return null;
+  }
+
+  var startDateStr = match[1].trim();
+  var endDateStr = match[2].trim();
+
+  var startDate = parseDate(startDateStr);
+  var endDate = parseDate(endDateStr);
+
+  if (!startDate || !endDate) {
+    Logger.log('Failed to parse certification period dates: start=' + startDateStr + ', end=' + endDateStr);
+    return null;
+  }
+
+  Logger.log('Parsed certification period: ' + startDateStr + ' -> ' + endDateStr);
+  return {
+    startDate: startDate,
+    endDate: endDate
+  };
+}
+
+/**
+ * calculateDaysSplit - 認定有効期間に基づいて利用日数を分割計算
+ * @param {Object} certPeriod - 認定有効期間 { startDate: Date, endDate: Date }
+ * @param {Date} monthStart - 対象月の開始日
+ * @param {Date} monthEnd - 対象月の終了日
+ * @param {Date} usageStartDate - 利用開始日（入所日）
+ * @param {Date} exitDate - 退所日（null可）
+ * @returns {Object} { daysBeforeCert: number, daysWithinCert: number, totalDays: number }
+ */
+function calculateDaysSplit(certPeriod, monthStart, monthEnd, usageStartDate, exitDate) {
+  // デフォルト：全日数が認定期間内
+  var totalDaysInMonth = monthEnd.getDate();
+  var result = {
+    daysBeforeCert: 0,
+    daysWithinCert: totalDaysInMonth,
+    totalDays: totalDaysInMonth
+  };
+
+  // 利用期間で調整（入所日・退所日のどちらか遅い/早い方）
+  var effectiveStart = monthStart;
+  var effectiveEnd = monthEnd;
+
+  if (usageStartDate && usageStartDate > monthStart) {
+    effectiveStart = usageStartDate;
+  }
+  if (exitDate && exitDate < monthEnd) {
+    effectiveEnd = exitDate;
+  }
+
+  // 利用期間が月の範囲外の場合
+  if (effectiveStart > effectiveEnd) {
+    result.daysBeforeCert = 0;
+    result.daysWithinCert = 0;
+    result.totalDays = 0;
+    return result;
+  }
+
+  // 実際の利用日数を計算
+  var actualDays = Math.floor((effectiveEnd - effectiveStart) / (1000 * 60 * 60 * 24)) + 1;
+  result.totalDays = actualDays;
+
+  // 認定期間がない場合は全日数を期間内として扱う
+  if (!certPeriod || !certPeriod.startDate) {
+    result.daysWithinCert = actualDays;
+    result.daysBeforeCert = 0;
+    return result;
+  }
+
+  var certStart = certPeriod.startDate;
+  var certEnd = certPeriod.endDate;
+
+  // 認定期間が対象月より後に開始する場合
+  if (certStart > effectiveEnd) {
+    // 全日数が認定期間前
+    result.daysBeforeCert = actualDays;
+    result.daysWithinCert = 0;
+    return result;
+  }
+
+  // 認定期間が対象月より前に終了している場合
+  if (certEnd && certEnd < effectiveStart) {
+    // 認定期間終了後なので、全日数が期間外（認定後だが期限切れ）
+    // この場合は「入力してください」とする
+    result.daysBeforeCert = actualDays;
+    result.daysWithinCert = 0;
+    return result;
+  }
+
+  // 認定期間開始日が月の途中の場合
+  if (certStart > effectiveStart && certStart <= effectiveEnd) {
+    // 認定期間開始日より前の日数
+    result.daysBeforeCert = Math.floor((certStart - effectiveStart) / (1000 * 60 * 60 * 24));
+    // 認定期間開始日以降の日数
+    var certStartInMonth = certStart;
+    var certEndInMonth = effectiveEnd;
+    if (certEnd && certEnd < effectiveEnd) {
+      certEndInMonth = certEnd;
+    }
+    result.daysWithinCert = Math.floor((certEndInMonth - certStartInMonth) / (1000 * 60 * 60 * 24)) + 1;
+  } else if (certStart <= effectiveStart) {
+    // 認定期間開始日が月の開始日以前
+    result.daysBeforeCert = 0;
+    var certEndInMonth = effectiveEnd;
+    if (certEnd && certEnd < effectiveEnd) {
+      certEndInMonth = certEnd;
+    }
+    result.daysWithinCert = Math.floor((certEndInMonth - effectiveStart) / (1000 * 60 * 60 * 24)) + 1;
+  }
+
+  Logger.log('Days split: beforeCert=' + result.daysBeforeCert + ', withinCert=' + result.daysWithinCert + ', total=' + result.totalDays);
+  return result;
 }
 
 /**
