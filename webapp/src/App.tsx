@@ -1240,7 +1240,7 @@ function AppContent() {
             </Typography>
           </Box>
 
-          {/* シフト作成ボタン */}
+          {/* ステップ２へ進むボタン */}
           <Button
             variant="outlined"
             size="small"
@@ -1254,7 +1254,7 @@ function AppContent() {
             }}
             sx={{ mr: 2, color: 'white', borderColor: 'rgba(255,255,255,0.5)', px: 2 }}
           >
-            シフト作成
+            ステップ２へ進む！
           </Button>
 
           {/* 年月セレクター */}
