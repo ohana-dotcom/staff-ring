@@ -229,13 +229,16 @@ export function FacilityTable({
           <TableBody>
             {rows.map((r, i) => {
               const isEmpty = isEmptyRoom(r);
-              const needsInput = r.needsManualInput === true;
               const isSplitBefore = r.splitType === 'beforeCert';
+              // 認定期間前の行で、区分が未入力かどうかをチェック
+              const isKubunFilled = r.kubun && r.kubun !== '';
+              const needsInput = r.needsManualInput === true && !isKubunFilled;
+              const isInputCompleted = r.needsManualInput === true && isKubunFilled;
               return (
-                <TableRow key={i} hover sx={{ 
-                  bgcolor: isEmpty ? 'grey.100' : needsInput ? 'warning.50' : 'inherit',
-                  borderLeft: needsInput ? '4px solid' : 'none',
-                  borderLeftColor: 'warning.main'
+                <TableRow key={i} hover sx={{
+                  bgcolor: isEmpty ? 'grey.100' : isInputCompleted ? 'success.50' : needsInput ? 'warning.50' : 'inherit',
+                  borderLeft: (needsInput || isInputCompleted) ? '4px solid' : 'none',
+                  borderLeftColor: isInputCompleted ? 'success.main' : 'warning.main'
                 }}>
                   {/* 部屋番号 */}
                   <TableCell>
@@ -314,6 +317,11 @@ export function FacilityTable({
                     {needsInput && (
                       <Alert severity="warning" sx={{ mt: 1, py: 0 }}>
                         区分を入力してください
+                      </Alert>
+                    )}
+                    {isInputCompleted && (
+                      <Alert severity="success" sx={{ mt: 1, py: 0 }}>
+                        入力済み
                       </Alert>
                     )}
                     {isSplitBefore && (
