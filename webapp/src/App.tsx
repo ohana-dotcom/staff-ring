@@ -872,7 +872,20 @@ function AppContent() {
 
     try {
       const results: Record<string, CalcResponse> = {};
-      const promises = ghMetaData.facilities.map(async (facility) => {
+
+      // 計算対象月の翌月1日（＝計算対象月末日の翌日）
+      const nextMonthFirstDay = new Date(calcYear, calcMonth, 1);
+
+      // 開所日が計算対象月末日以前の施設のみを対象にする
+      const targetFacilities = ghMetaData.facilities.filter(f => {
+        if (!f.openingDate) return true; // 開所日未設定は対象とする（安全策）
+        const openingDate = new Date(f.openingDate);
+        return openingDate < nextMonthFirstDay;
+      });
+
+      console.log(`Calculation target facilities: ${targetFacilities.map(f => f.id).join(', ')}`);
+
+      const promises = targetFacilities.map(async (facility) => {
         // facilityに属するすべてのユニットの入力行を収集
         const inputRows = (facility.units || []).flatMap((unit, unitIndex) => {
           const key = `${facility.id}-${unitIndex}`;

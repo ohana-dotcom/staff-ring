@@ -302,7 +302,12 @@ function apiCalc(params) {
     var prevMonthDays = prevMonthEnd.getDate();
 
     // 全利用者を取得（ユニット情報付き）
-    var allResidents = fetchResidents(ghCode, prevMonthEnd);
+    var allResidents = [];
+    try {
+      allResidents = fetchResidents(ghCode, prevMonthEnd);
+    } catch (fetchError) {
+      Logger.log('fetchResidents failed for ' + ghCode + ': ' + fetchError.message + ' - continuing with empty residents');
+    }
     Logger.log('Fetched ' + allResidents.length + ' residents');
 
     // テンプレートスプレッドシートIDを取得
