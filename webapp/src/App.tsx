@@ -1372,79 +1372,90 @@ function AppContent() {
                 resultGroups.get(baseCode)!.push([ghCode, result]);
               });
 
-              // グループごとに表示
-              return Array.from(resultGroups.values()).map((groupResults) => {
-                const hasMultipleResults = groupResults.length > 1;
-                const [firstGhCode, firstResult] = groupResults[0];
-                const baseName = firstResult.facility.displayName.replace(/[（(]追加[1-9]?[）)]/g, '').trim();
+              // facilitiesの順序でソートするためにbaseCodeの順序インデックスを取得
+              const facilityOrder = new Map<string, number>();
+              ghMetaData?.facilities.forEach((f, index) => {
+                const baseCode = f.id.replace(/_ex\d+$/i, '');
+                if (!facilityOrder.has(baseCode)) {
+                  facilityOrder.set(baseCode, index);
+                }
+              });
 
-                return (
-                  <Box key={firstGhCode} sx={{ mb: 3 }}>
-                    {/* GHグループヘッダー（複数ユニットの場合のみ） */}
-                    {hasMultipleResults && (
-                      <Paper elevation={0} sx={{ p: 2, mb: 2, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
-                        <Stack direction="row" spacing={1.5} alignItems="center">
-                          <GroupsIcon color="primary" sx={{ fontSize: '1.5rem' }} />
-                          <Box sx={{ flex: 1 }}>
-                            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1rem' }}>
-                              {baseName}
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              {groupResults.length}ユニット
-                            </Typography>
-                          </Box>
-                        </Stack>
-                      </Paper>
-                    )}
+              // グループごとに表示（facilitiesの順序に合わせてソート）
+              return Array.from(resultGroups.entries())
+                .sort(([a], [b]) => (facilityOrder.get(a) ?? 999) - (facilityOrder.get(b) ?? 999))
+                .map(([, groupResults]) => {
+                  const hasMultipleResults = groupResults.length > 1;
+                  const [firstGhCode, firstResult] = groupResults[0];
+                  const baseName = firstResult.facility.displayName.replace(/[（(]追加[1-9]?[）)]/g, '').trim();
 
-                    {/* ユニット結果 */}
-                    <Stack spacing={2}>
-                      {groupResults
-                        .sort(([, a], [, b]) => {
-                          const aNum = a.unitResults[0]?.additionalNumber ?? 0;
-                          const bNum = b.unitResults[0]?.additionalNumber ?? 0;
-                          return aNum - bNum;
-                        })
-                        .map(([ghCode, result], resultIndex) => {
-                          // additionalNumberを取得
-                          const additionalNumber = result.unitResults[0]?.additionalNumber ?? 0;
-                          const unitLabel = additionalNumber > 0 ? `追加${additionalNumber}` : '本館';
+                  return (
+                    <Box key={firstGhCode} sx={{ mb: 3 }}>
+                      {/* GHグループヘッダー（複数ユニットの場合のみ） */}
+                      {hasMultipleResults && (
+                        <Paper elevation={0} sx={{ p: 2, mb: 2, border: 1, borderColor: 'divider', bgcolor: 'grey.50' }}>
+                          <Stack direction="row" spacing={1.5} alignItems="center">
+                            <GroupsIcon color="primary" sx={{ fontSize: '1.5rem' }} />
+                            <Box sx={{ flex: 1 }}>
+                              <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1rem' }}>
+                                {baseName}
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary">
+                                {groupResults.length}ユニット
+                              </Typography>
+                            </Box>
+                          </Stack>
+                        </Paper>
+                      )}
 
-                          return (
-                            <Box key={ghCode}>
-                              {hasMultipleResults && (
-                                <Box sx={{ mb: 1.5, ml: 2 }}>
-                                  <Chip
-                                    label={unitLabel}
-                                    size="small"
-                                    color={additionalNumber > 0 ? 'secondary' : 'primary'}
-                                    variant="filled"
-                                    sx={{ fontWeight: 600, fontSize: '0.75rem' }}
+                      {/* ユニット結果 */}
+                      <Stack spacing={2}>
+                        {groupResults
+                          .sort(([, a], [, b]) => {
+                            const aNum = a.unitResults[0]?.additionalNumber ?? 0;
+                            const bNum = b.unitResults[0]?.additionalNumber ?? 0;
+                            return aNum - bNum;
+                          })
+                          .map(([ghCode, result], resultIndex) => {
+                            // additionalNumberを取得
+                            const additionalNumber = result.unitResults[0]?.additionalNumber ?? 0;
+                            const unitLabel = additionalNumber > 0 ? `追加${additionalNumber}` : '本館';
+
+                            return (
+                              <Box key={ghCode}>
+                                {hasMultipleResults && (
+                                  <Box sx={{ mb: 1.5, ml: 2 }}>
+                                    <Chip
+                                      label={unitLabel}
+                                      size="small"
+                                      color={additionalNumber > 0 ? 'secondary' : 'primary'}
+                                      variant="filled"
+                                      sx={{ fontWeight: 600, fontSize: '0.75rem' }}
+                                    />
+                                  </Box>
+                                )}
+                                <Box sx={{ ml: hasMultipleResults ? 4 : 0 }}>
+                                  <StaffingResult
+                                    calcResponse={result}
+                                    spreadsheetUrl={ghMetaData?.spreadsheetUrl}
+                                    spreadsheetName={ghMetaData?.spreadsheetName}
+                                    sewaninAllocation={sewaninAllocations[ghCode] ?? 50}
+                                    onSewaninAllocationChange={(value) => {
+                                      setSewaninAllocations(prev => ({
+                                        ...prev,
+                                        [ghCode]: value
+                                      }));
+                                      setIsSaved(false); // スライダー変更時は未保存状態に
+                                    }}
                                   />
                                 </Box>
-                              )}
-                              <Box sx={{ ml: hasMultipleResults ? 4 : 0 }}>
-                                <StaffingResult
-                                  calcResponse={result}
-                                  spreadsheetUrl={ghMetaData?.spreadsheetUrl}
-                                  spreadsheetName={ghMetaData?.spreadsheetName}
-                                  sewaninAllocation={sewaninAllocations[ghCode] ?? 50}
-                                  onSewaninAllocationChange={(value) => {
-                                    setSewaninAllocations(prev => ({
-                                      ...prev,
-                                      [ghCode]: value
-                                    }));
-                                    setIsSaved(false); // スライダー変更時は未保存状態に
-                                  }}
-                                />
                               </Box>
-                            </Box>
-                          );
-                        })}
-                    </Stack>
-                  </Box>
-                );
-              });
+                            );
+                          })}
+                      </Stack>
+                    </Box>
+                  );
+                });
             })()}
 
             {/* 事業所全体の合計時間 */}
@@ -1926,10 +1937,10 @@ function AppContent() {
 
                                 {/* 2行目: 値 */}
                                 <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                                  {Math.ceil(totalSewaninTotal + totalSewaninKasan)}({Math.ceil(totalSewaninKasan)})h
+                                  {Math.ceil(totalSewaninTotal)}({Math.ceil(totalSewaninKasan)})h
                                 </Typography>
                                 <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                                  {Math.ceil(totalSeikatsuTotal + totalSeikatsuKasan)}({Math.ceil(totalSeikatsuKasan)})h
+                                  {Math.ceil(totalSeikatsuTotal)}({Math.ceil(totalSeikatsuKasan)})h
                                 </Typography>
                                 <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
                                   {Math.ceil(totalKasanTotal)}h
@@ -1954,10 +1965,10 @@ function AppContent() {
 
                                   {/* 2行目: 値 */}
                                   <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                                    {Math.ceil(totalMonthlyStaffHours.sewanin + totalMonthlyStaffHours.sewaninKasan)}({Math.ceil(totalMonthlyStaffHours.sewaninKasan)})h
+                                    {Math.ceil(totalMonthlyStaffHours.sewanin)}({Math.ceil(totalMonthlyStaffHours.sewaninKasan)})h
                                   </Typography>
                                   <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                                    {Math.ceil(totalMonthlyStaffHours.seikatsu + totalMonthlyStaffHours.seikatsuKasan)}({Math.ceil(totalMonthlyStaffHours.seikatsuKasan)})h
+                                    {Math.ceil(totalMonthlyStaffHours.seikatsu)}({Math.ceil(totalMonthlyStaffHours.seikatsuKasan)})h
                                   </Typography>
                                   <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
                                     {Math.ceil(totalMonthlyStaffHours.kasanTotal)}h
