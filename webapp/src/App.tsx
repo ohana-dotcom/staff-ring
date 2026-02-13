@@ -548,7 +548,7 @@ function AppContent() {
   const [isCalculating, setIsCalculating] = useState(false);
   const [calcError, setCalcError] = useState<string | null>(null);
   const [showCalcResults, setShowCalcResults] = useState(false); // 計算結果ページ表示フラグ
-  const [sewaninAllocations, setSewaninAllocations] = useState<Record<string, number>>({}); // 各GHごとの加算配分（デフォルト50%）
+  const [sewaninAllocations, setSewaninAllocations] = useState<Record<string, number>>({}); // 各GHごとの加算配分（デフォルト100%＝世話人に全配分）
 
   // 保存処理と確認画面の状態管理
   const [isSaving, setIsSaving] = useState(false);
@@ -1007,7 +1007,7 @@ function AppContent() {
         let buildingKasanTotal = 0;
 
         // 建物全体で使用する加算配分率（最初のGHの値を使用）
-        const sewaninAllocation = sewaninAllocations[ghCodes[0]] ?? 50;
+        const sewaninAllocation = sewaninAllocations[ghCodes[0]] ?? 100;
 
         allUnits.forEach(unit => {
           buildingSewaninTotal += unit.staffHours.sewanin || 0;
@@ -1478,7 +1478,7 @@ function AppContent() {
               Object.entries(calcResults).forEach(([ghCode, result]) => {
                 if (!result) return;
 
-                const allocation = sewaninAllocations[ghCode] ?? 50;
+                const allocation = sewaninAllocations[ghCode] ?? 100;
                 const totalStaffHours = result.totalStaffHours;
 
                 // 週の配置時間
