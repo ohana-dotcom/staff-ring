@@ -94,12 +94,13 @@ function computeAverage(patternContext) {
     // パターン1: 開所から半年以内 - 定員 × 0.9
     if (pattern === 1) {
       var capacity = patternContext.capacity || 0;
-      result.total = Math.round(capacity * 0.9 * 100) / 100;
+      var adjustedCapacity = capacity * 0.9;
+      result.total = Math.round(adjustedCapacity * 100) / 100;
 
-      // 仕様: 区分3に定員を設定（区分3の利用者として計算）
-      result.byKubun['3'] = capacity;
+      // 仕様: 区分3に定員×0.9を設定（区分3の利用者として計算）
+      result.byKubun['3'] = adjustedCapacity;
 
-      Logger.log('Pattern 1: capacity=' + capacity + ', average=' + result.total + ', kubun3=' + capacity);
+      Logger.log('Pattern 1: capacity=' + capacity + ', average=' + result.total + ', kubun3=' + adjustedCapacity);
       return result;
     }
 
