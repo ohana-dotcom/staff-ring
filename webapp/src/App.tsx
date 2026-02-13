@@ -1439,7 +1439,7 @@ function AppContent() {
                                     calcResponse={result}
                                     spreadsheetUrl={ghMetaData?.spreadsheetUrl}
                                     spreadsheetName={ghMetaData?.spreadsheetName}
-                                    sewaninAllocation={sewaninAllocations[ghCode] ?? 50}
+                                    sewaninAllocation={sewaninAllocations[ghCode] ?? 100}
                                     onSewaninAllocationChange={(value) => {
                                       setSewaninAllocations(prev => ({
                                         ...prev,
