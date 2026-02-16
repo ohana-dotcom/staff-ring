@@ -624,7 +624,7 @@ function AppContent() {
     }
   }, [ghMetaData]);
 
-  // 計算月が変更されたときに利用者データを自動的にリセット＆再取得用のフラグ
+  // 初回ロード時のリセット抑制フラグ
   const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   // Fetch residents for all GH codes (including _ex units)
@@ -668,7 +668,7 @@ function AppContent() {
     }
   }, [ghMetaData, calcYear, calcMonth]);
 
-  // 計算月が変更されたときに利用者データを自動的にリセット＆再取得
+  // 計算月が変更されたときに利用者データをリセット（再取得はボタン操作で行う）
   useEffect(() => {
     // 初回ロード時はスキップ
     if (isInitialLoad) {
@@ -676,16 +676,13 @@ function AppContent() {
       return;
     }
 
-    // 計算月が変更されたら、利用者データをリセットして自動再取得
-    if (ghMetaData && ghMetaData.facilities.length > 0) {
-      console.log('計算月が変更されました。利用者データを再取得します...');
-      setFacilityRows({}); // データをクリア
-      setAllResidentsData(new Map()); // 既存データをクリア
-      setShowSaveConfirmation(false); // 保存確認画面をリセット
-      setSavedData(null); // 保存データをクリア
-      fetchAllResidents(); // 自動的に再取得
-    }
-  }, [calcYear, calcMonth, ghMetaData, fetchAllResidents, isInitialLoad]);
+    // 計算月が変更されたら、利用者データをリセット
+    console.log('計算月が変更されました。利用者データをリセットします。');
+    setFacilityRows({}); // データをクリア
+    setAllResidentsData(new Map()); // 既存データをクリア
+    setShowSaveConfirmation(false); // 保存確認画面をリセット
+    setSavedData(null); // 保存データをクリア
+  }, [calcYear, calcMonth, isInitialLoad]);
 
   useEffect(() => {
     if (allResidentsData.size > 0 && ghMetaData) {
