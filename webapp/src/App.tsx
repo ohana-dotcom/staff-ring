@@ -941,7 +941,14 @@ function AppContent() {
 
   // 計算結果保存ハンドラ
   const handleSaveAllCalculationResults = async () => {
-    if (!ghMetaData) return;
+    console.log('=== handleSaveAllCalculationResults started ===');
+    if (!ghMetaData) {
+      console.log('ghMetaData is null, aborting save');
+      return;
+    }
+
+    console.log('calcResults:', calcResults);
+    console.log('Number of facilities to save:', Object.keys(calcResults).length);
 
     setIsSaving(true);
     setSaveError(null);
@@ -1151,7 +1158,8 @@ function AppContent() {
             seikatsuKasan: Math.ceil((result.totalStaffHours.monthlyStaffHours.kasanTotal || 0) - Math.ceil((result.totalStaffHours.monthlyStaffHours.kasanTotal || 0) * allocation / 100))
           } : undefined;
 
-          await apiClient.saveCalculationResults({
+          console.log(`Saving calculation results for ${ghCode}...`);
+          const saveResult = await apiClient.saveCalculationResults({
             ghId: ghCode,
             targetYear: year,
             targetMonth: month,
@@ -1166,13 +1174,16 @@ function AppContent() {
               unitResults: result.unitResults  // ← 計算パターン情報を保存するために追加
             }
           });
+          console.log(`Save result for ${ghCode}:`, saveResult);
         }
       }
 
       // 保存成功時にスナップショットと保存済みフラグを更新
+      console.log('All saves completed successfully. Setting snapshot:', newSnapshot);
       setSavedSnapshot(newSnapshot);
       setIsSaved(true);
       setShowSuccessMessage(true);
+      console.log('=== handleSaveAllCalculationResults completed ===');
     } catch (error) {
       console.error('保存エラー:', error);
       setSaveError(error instanceof Error ? error.message : '保存に失敗しました');
