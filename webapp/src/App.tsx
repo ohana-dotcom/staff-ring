@@ -1603,14 +1603,18 @@ function AppContent() {
                         保存時の計算結果:
                       </Typography>
                       <Stack spacing={2}>
-                        {Object.entries(savedSnapshot)
-                          .sort(([a], [b]) => {
-                            const order = new Map(ghMetaData?.facilities.map((f, i) => [f.id.replace(/_ex[1-9]?$/i, ''), i]));
-                            return (order.get(a) ?? 999) - (order.get(b) ?? 999);
-                          })
-                          .map(([ghCode, snapshot]) => (
-                          <SavedResultCard key={ghCode} snapshot={snapshot} />
-                        ))}
+                        {(() => {
+                          const order = new Map<string, number>();
+                          ghMetaData?.facilities.forEach((f, i) => {
+                            const base = f.id.replace(/_ex[1-9]?$/i, '');
+                            if (!order.has(base)) order.set(base, i);
+                          });
+                          return Object.entries(savedSnapshot)
+                            .sort(([a], [b]) => (order.get(a) ?? 999) - (order.get(b) ?? 999))
+                            .map(([ghCode, snapshot]) => (
+                              <SavedResultCard key={ghCode} snapshot={snapshot} />
+                            ));
+                        })()}
                       </Stack>
                     </Box>
                   )}
@@ -2540,7 +2544,11 @@ function AppContent() {
                           };
                         }
 
-                        const facilityOrder = new Map(ghMetaData?.facilities.map((f, i) => [f.id.replace(/_ex[1-9]?$/i, ''), i]));
+                        const facilityOrder = new Map<string, number>();
+                        ghMetaData?.facilities.forEach((f, i) => {
+                          const base = f.id.replace(/_ex[1-9]?$/i, '');
+                          if (!facilityOrder.has(base)) facilityOrder.set(base, i);
+                        });
                         return Object.entries(buildingSnapshots)
                           .sort(([a], [b]) => (facilityOrder.get(a) ?? 999) - (facilityOrder.get(b) ?? 999))
                           .map(([baseCode, snapshot]) => (
