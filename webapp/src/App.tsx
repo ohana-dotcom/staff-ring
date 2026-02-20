@@ -1603,7 +1603,12 @@ function AppContent() {
                         保存時の計算結果:
                       </Typography>
                       <Stack spacing={2}>
-                        {Object.entries(savedSnapshot).map(([ghCode, snapshot]) => (
+                        {Object.entries(savedSnapshot)
+                          .sort(([a], [b]) => {
+                            const order = new Map(ghMetaData?.facilities.map((f, i) => [f.id.replace(/_ex[1-9]?$/i, ''), i]));
+                            return (order.get(a) ?? 999) - (order.get(b) ?? 999);
+                          })
+                          .map(([ghCode, snapshot]) => (
                           <SavedResultCard key={ghCode} snapshot={snapshot} />
                         ))}
                       </Stack>
@@ -2535,7 +2540,10 @@ function AppContent() {
                           };
                         }
 
-                        return Object.entries(buildingSnapshots).map(([baseCode, snapshot]) => (
+                        const facilityOrder = new Map(ghMetaData?.facilities.map((f, i) => [f.id.replace(/_ex[1-9]?$/i, ''), i]));
+                        return Object.entries(buildingSnapshots)
+                          .sort(([a], [b]) => (facilityOrder.get(a) ?? 999) - (facilityOrder.get(b) ?? 999))
+                          .map(([baseCode, snapshot]) => (
                           <SavedResultCard
                             key={baseCode}
                             snapshot={snapshot}
