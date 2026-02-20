@@ -1122,7 +1122,7 @@ function AppContent() {
           if (!result) continue;
 
           const [year, month] = result.targetMonth.split('-').map(Number);
-          const allocation = sewaninAllocations[ghCode] ?? 50;
+          const allocation = sewaninAllocations[ghCode] ?? 100;
 
           const totalAverage = {
             byKubun: {
@@ -1158,7 +1158,7 @@ function AppContent() {
             seikatsuKasan: Math.ceil((result.totalStaffHours.monthlyStaffHours.kasanTotal || 0) - Math.ceil((result.totalStaffHours.monthlyStaffHours.kasanTotal || 0) * allocation / 100))
           } : undefined;
 
-          console.log(`Saving calculation results for ${ghCode}...`);
+          console.log(`Saving calculation results for ${ghCode} (allocation: sewanin ${allocation}%, kasanTotal: ${kasanTotal}h, sewaninKasan: ${sewaninKasan}h, seikatsuKasan: ${seikatsuKasan}h)...`);
           const saveResult = await apiClient.saveCalculationResults({
             ghId: ghCode,
             targetYear: year,
