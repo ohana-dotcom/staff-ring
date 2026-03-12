@@ -320,7 +320,7 @@ function computeMonthlyStaffHours(avgTotals, weekdaysInMonth) {
     // 世話人: 合計平均利用人数（切り上げ後） ÷ 6 × 平日日数 × 8
     // 常勤人数を小数第1位で切り上げてから計算
     var sewaninFTE = roundToOneDecimal(totalRounded / 6);
-    var sewanin = sewaninFTE * weekdaysInMonth * 8;
+    var sewanin = Math.round(sewaninFTE * weekdaysInMonth * 8 * 10) / 10;
 
     // 生活支援員: (区分3÷9 + 区分4÷6 + 区分5÷4 + 区分6÷2.5) × 平日日数 × 8
     // 常勤人数を小数第1位で切り上げてから計算
@@ -330,12 +330,12 @@ function computeMonthlyStaffHours(avgTotals, weekdaysInMonth) {
       (kubun5Rounded / 4) +
       (kubun6Rounded / 2.5)
     );
-    var seikatsu = seikatsuFTE * weekdaysInMonth * 8;
+    var seikatsu = Math.round(seikatsuFTE * weekdaysInMonth * 8 * 10) / 10;
 
     // 人員配置体制加算Ⅰ: 合計平均利用人数（切り上げ後） ÷ 12 × 平日日数 × 8
     // 常勤人数を小数第1位で切り上げてから計算
     var kasanFTE = roundToOneDecimal(totalRounded / 12);
-    var kasanTotal = kasanFTE * weekdaysInMonth * 8;
+    var kasanTotal = Math.round(kasanFTE * weekdaysInMonth * 8 * 10) / 10;
 
     return {
       sewanin: sewanin,

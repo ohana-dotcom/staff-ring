@@ -446,37 +446,7 @@ function apiCalc(params) {
     var totalMonthlyHours = weekdaysInMonth * 8;
     Logger.log('Weekdays in target month: ' + weekdaysInMonth + ', total monthly hours: ' + totalMonthlyHours);
 
-    // 全ユニットの平均利用人数を合算
-    var totalAverage = {
-      byKubun: {
-        '1以下': 0,
-        '2': 0,
-        '3': 0,
-        '4': 0,
-        '5': 0,
-        '6': 0
-      },
-      total: 0
-    };
-
-    for (var i = 0; i < unitResults.length; i++) {
-      var avg = unitResults[i].average;
-      for (var kubun in totalAverage.byKubun) {
-        totalAverage.byKubun[kubun] += avg.byKubun[kubun] || 0;
-      }
-      totalAverage.total += avg.total || 0;
-    }
-
-    // 月の配置時間を計算（平均利用人数から直接計算）
-    var monthlyStaffHours = computeMonthlyStaffHours(totalAverage, weekdaysInMonth);
-    monthlyStaffHours.weekdaysInMonth = weekdaysInMonth;
-    monthlyStaffHours.totalMonthlyHours = totalMonthlyHours;
-    Logger.log('Monthly staff hours - sewanin: ' + monthlyStaffHours.sewanin + ', seikatsu: ' + monthlyStaffHours.seikatsu);
-
-    // totalStaffHoursにmonthlyStaffHoursを追加
-    totalStaffHours.monthlyStaffHours = monthlyStaffHours;
-
-    // 各ユニットにもmonthlyStaffHoursを追加（各ユニットの平均利用人数から計算）
+    // 各ユニットにmonthlyStaffHoursを追加（各ユニットの平均利用人数から計算）
     for (var i = 0; i < unitResults.length; i++) {
       var ur = unitResults[i];
       var unitMonthly = computeMonthlyStaffHours(ur.average, weekdaysInMonth);
@@ -488,6 +458,24 @@ function apiCalc(params) {
         kasanTotal: unitMonthly.kasanTotal
       };
     }
+
+    // 事業所全体の月配置時間 = 各ユニットの月配置時間を合算（週の計算と同じ方式）
+    var totalMonthlySewanin = 0;
+    var totalMonthlySeikatsu = 0;
+    var totalMonthlyKasan = 0;
+    for (var i = 0; i < unitResults.length; i++) {
+      totalMonthlySewanin += unitResults[i].monthlyStaffHours.sewanin || 0;
+      totalMonthlySeikatsu += unitResults[i].monthlyStaffHours.seikatsu || 0;
+      totalMonthlyKasan += unitResults[i].monthlyStaffHours.kasanTotal || 0;
+    }
+    totalStaffHours.monthlyStaffHours = {
+      weekdaysInMonth: weekdaysInMonth,
+      totalMonthlyHours: totalMonthlyHours,
+      sewanin: Math.round(totalMonthlySewanin * 10) / 10,
+      seikatsu: Math.round(totalMonthlySeikatsu * 10) / 10,
+      kasanTotal: Math.round(totalMonthlyKasan * 10) / 10
+    };
+    Logger.log('Monthly staff hours (aggregated) - sewanin: ' + totalStaffHours.monthlyStaffHours.sewanin + ', seikatsu: ' + totalStaffHours.monthlyStaffHours.seikatsu);
 
     // レスポンス用のinputRowsを生成（フロントエンド表示用）
     var responseInputRows = [];
