@@ -38,7 +38,7 @@ import { StaffingResult } from './components/StaffingResult';
 import { SaveConfirmation } from './components/SaveConfirmation';
 import { useGhMeta } from './hooks/useGhMeta';
 import { apiClient } from './lib/api';
-import type { CalcResponse, HistoricalResult } from './types/api';
+import type { Average, CalcResponse, HistoricalResult, MonthlyStaffHours } from './types/api';
 
 const queryClient = new QueryClient();
 
@@ -50,6 +50,99 @@ const PATTERN_LABELS: Record<number, string> = {
   4: '前年度確定値',
   5: '減少後3か月平均'
 };
+
+type DisplayMonthlyStaffHours = {
+  weekdaysInMonth: number;
+  totalMonthlyHours: number;
+  sewanin: number;
+  seikatsu: number;
+  kasanTotal: number;
+  sewaninKasan: number;
+  seikatsuKasan: number;
+};
+
+function toDisplayMonthlyStaffHours(
+  monthlyStaffHours: MonthlyStaffHours | undefined,
+  sewaninAllocation: number
+): DisplayMonthlyStaffHours | undefined {
+  if (!monthlyStaffHours) {
+    return undefined;
+  }
+
+  const kasanTotal = Math.ceil(monthlyStaffHours.kasanTotal || 0);
+  const sewaninKasan = Math.ceil((kasanTotal * sewaninAllocation) / 100);
+  const seikatsuKasan = Math.ceil(kasanTotal - sewaninKasan);
+
+  return {
+    weekdaysInMonth: monthlyStaffHours.weekdaysInMonth,
+    totalMonthlyHours: Math.ceil(monthlyStaffHours.totalMonthlyHours || 0),
+    sewanin: Math.ceil(monthlyStaffHours.sewanin || 0) + sewaninKasan,
+    seikatsu: Math.ceil(monthlyStaffHours.seikatsu || 0) + seikatsuKasan,
+    kasanTotal,
+    sewaninKasan,
+    seikatsuKasan
+  };
+}
+
+function toPersistedMonthlyStaffHours(
+  monthlyStaffHours: MonthlyStaffHours | undefined,
+  sewaninAllocation: number
+): MonthlyStaffHours | undefined {
+  if (!monthlyStaffHours) {
+    return undefined;
+  }
+
+  const kasanTotal = Math.ceil(monthlyStaffHours.kasanTotal || 0);
+  const sewaninKasan = Math.ceil((kasanTotal * sewaninAllocation) / 100);
+  const seikatsuKasan = Math.ceil(kasanTotal - sewaninKasan);
+
+  return {
+    weekdaysInMonth: monthlyStaffHours.weekdaysInMonth,
+    totalMonthlyHours: Math.ceil(monthlyStaffHours.totalMonthlyHours || 0),
+    sewanin: Math.ceil(monthlyStaffHours.sewanin || 0),
+    seikatsu: Math.ceil(monthlyStaffHours.seikatsu || 0),
+    kasanTotal,
+    sewaninKasan,
+    seikatsuKasan
+  };
+}
+
+function sumDisplayMonthlyStaffHours(
+  monthlyStaffHoursList: Array<
+    | DisplayMonthlyStaffHours
+    | MonthlyStaffHours
+    | undefined
+  >
+): DisplayMonthlyStaffHours | undefined {
+  let total: DisplayMonthlyStaffHours | undefined;
+
+  monthlyStaffHoursList.forEach((monthlyStaffHours) => {
+    if (!monthlyStaffHours) {
+      return;
+    }
+
+    if (!total) {
+      total = {
+        weekdaysInMonth: monthlyStaffHours.weekdaysInMonth,
+        totalMonthlyHours: 0,
+        sewanin: 0,
+        seikatsu: 0,
+        kasanTotal: 0,
+        sewaninKasan: 0,
+        seikatsuKasan: 0
+      };
+    }
+
+    total.totalMonthlyHours += Math.ceil(monthlyStaffHours.totalMonthlyHours || 0);
+    total.sewanin += Math.ceil(monthlyStaffHours.sewanin || 0);
+    total.seikatsu += Math.ceil(monthlyStaffHours.seikatsu || 0);
+    total.kasanTotal += Math.ceil(monthlyStaffHours.kasanTotal || 0);
+    total.sewaninKasan += Math.ceil(monthlyStaffHours.sewaninKasan || 0);
+    total.seikatsuKasan += Math.ceil(monthlyStaffHours.seikatsuKasan || 0);
+  });
+
+  return total;
+}
 
 // Material Design 3 テーマ
 const theme = createTheme({
@@ -1030,65 +1123,26 @@ function AppContent() {
         // 追加ユニットがあるか判定
         const hasAdditional = allUnits.some(u => u.isAdditional);
 
-        // 建物全体の月の配置時間（最初のGHの結果から取得）
-        const firstResult = calcResults[ghCodes[0]];
-        const monthlyStaffHours = firstResult?.totalStaffHours.monthlyStaffHours ? {
-          weekdaysInMonth: firstResult.totalStaffHours.monthlyStaffHours.weekdaysInMonth,
-          totalMonthlyHours: firstResult.totalStaffHours.monthlyStaffHours.totalMonthlyHours,
-          sewanin: 0,
-          seikatsu: 0,
-          kasanTotal: 0,
-          sewaninKasan: 0,
-          seikatsuKasan: 0
-        } : undefined;
-
-        // 建物全体の月の配置時間を集約
-        if (monthlyStaffHours) {
-          ghCodes.forEach(ghCode => {
+        const monthlyStaffHours = sumDisplayMonthlyStaffHours(
+          ghCodes.map((ghCode) => {
             const result = calcResults[ghCode];
-            if (result?.totalStaffHours.monthlyStaffHours) {
-              monthlyStaffHours.sewanin += result.totalStaffHours.monthlyStaffHours.sewanin || 0;
-              monthlyStaffHours.seikatsu += result.totalStaffHours.monthlyStaffHours.seikatsu || 0;
-              monthlyStaffHours.kasanTotal += result.totalStaffHours.monthlyStaffHours.kasanTotal || 0;
-            }
-          });
-
-          // 月の配置時間の加算配分（整数・切り上げ）
-          monthlyStaffHours.sewaninKasan = Math.ceil(monthlyStaffHours.kasanTotal * sewaninAllocation / 100);
-          monthlyStaffHours.seikatsuKasan = Math.ceil(monthlyStaffHours.kasanTotal - monthlyStaffHours.sewaninKasan);
-
-          // 基本+加算で合計を更新（整数・切り上げ）
-          monthlyStaffHours.sewanin = Math.ceil(monthlyStaffHours.sewanin + monthlyStaffHours.sewaninKasan);
-          monthlyStaffHours.seikatsu = Math.ceil(monthlyStaffHours.seikatsu + monthlyStaffHours.seikatsuKasan);
-        }
+            const allocation = sewaninAllocations[ghCode] ?? 100;
+            return toDisplayMonthlyStaffHours(result?.totalStaffHours.monthlyStaffHours, allocation);
+          })
+        );
 
         // ユニット別詳細（追加がある場合のみ）
         const units = hasAdditional ? allUnits.map(unit => {
+          const unitAllocation = sewaninAllocations[unit.ghCode] ?? 100;
           const unitKasanTotal = unit.staffHours.kasanTotal || 0;
-          const unitSewaninKasan = Math.ceil(unitKasanTotal * sewaninAllocation / 100);
+          const unitSewaninKasan = Math.ceil(unitKasanTotal * unitAllocation / 100);
           const unitSeikatsuKasan = Math.ceil(unitKasanTotal - unitSewaninKasan);
 
           // ユニット別の月の配置時間
           const result = calcResults[unit.ghCode];
           const unitResult = result?.unitResults.find(u => u.unitName === unit.unitName);
           const unitMonthly = unitResult?.monthlyStaffHours;
-          const unitMonthlyStaffHours = unitMonthly ? {
-            sewanin: 0,
-            seikatsu: 0,
-            kasanTotal: unitMonthly.kasanTotal || 0,
-            sewaninKasan: 0,
-            seikatsuKasan: 0
-          } : undefined;
-
-          if (unitMonthlyStaffHours && unitMonthly) {
-            // 月の配置時間の加算配分（整数・切り上げ）
-            unitMonthlyStaffHours.sewaninKasan = Math.ceil(unitMonthlyStaffHours.kasanTotal * sewaninAllocation / 100);
-            unitMonthlyStaffHours.seikatsuKasan = Math.ceil(unitMonthlyStaffHours.kasanTotal - unitMonthlyStaffHours.sewaninKasan);
-
-            // 基本+加算で合計を計算（整数・切り上げ）
-            unitMonthlyStaffHours.sewanin = Math.ceil((unitMonthly.sewanin || 0) + unitMonthlyStaffHours.sewaninKasan);
-            unitMonthlyStaffHours.seikatsu = Math.ceil((unitMonthly.seikatsu || 0) + unitMonthlyStaffHours.seikatsuKasan);
-          }
+          const unitMonthlyStaffHours = toDisplayMonthlyStaffHours(unitMonthly, unitAllocation);
 
           return {
             unitName: unit.unitName,
@@ -1147,16 +1201,10 @@ function AppContent() {
           const sewaninKasan = Math.ceil(kasanTotal * allocation / 100);
           const seikatsuKasan = Math.ceil(kasanTotal - sewaninKasan);
 
-          // 月の配置時間に加算配分を適用（すべて整数化）
-          const monthlyStaffHours = result.totalStaffHours.monthlyStaffHours ? {
-            weekdaysInMonth: result.totalStaffHours.monthlyStaffHours.weekdaysInMonth,
-            totalMonthlyHours: Math.ceil(result.totalStaffHours.monthlyStaffHours.totalMonthlyHours || 0),
-            sewanin: Math.ceil(result.totalStaffHours.monthlyStaffHours.sewanin || 0),
-            seikatsu: Math.ceil(result.totalStaffHours.monthlyStaffHours.seikatsu || 0),
-            kasanTotal: Math.ceil(result.totalStaffHours.monthlyStaffHours.kasanTotal || 0),
-            sewaninKasan: Math.ceil((result.totalStaffHours.monthlyStaffHours.kasanTotal || 0) * allocation / 100),
-            seikatsuKasan: Math.ceil((result.totalStaffHours.monthlyStaffHours.kasanTotal || 0) - Math.ceil((result.totalStaffHours.monthlyStaffHours.kasanTotal || 0) * allocation / 100))
-          } : undefined;
+          const monthlyStaffHours = toPersistedMonthlyStaffHours(
+            result.totalStaffHours.monthlyStaffHours,
+            allocation
+          );
 
           console.log(`Saving calculation results for ${ghCode} (allocation: sewanin ${allocation}%, kasanTotal: ${kasanTotal}h, sewaninKasan: ${sewaninKasan}h, seikatsuKasan: ${seikatsuKasan}h)...`);
           const saveResult = await apiClient.saveCalculationResults({
@@ -1475,14 +1523,6 @@ function AppContent() {
               let totalSewaninKasan = 0;
               let totalSeikatsuKasan = 0;
 
-              let totalSewaninMonthly = 0;
-              let totalSeikatsuMonthly = 0;
-              let totalKasanMonthly = 0;
-              let totalSewaninKasanMonthly = 0;
-              let totalSeikatsuKasanMonthly = 0;
-              let weekdaysInMonth = 0;
-              let totalMonthlyHours = 0;
-
               Object.entries(calcResults).forEach(([ghCode, result]) => {
                 if (!result) return;
 
@@ -1499,25 +1539,15 @@ function AppContent() {
                 const seikatsuKasan = Math.ceil(totalStaffHours.kasanTotal - sewaninKasan);
                 totalSewaninKasan += sewaninKasan;
                 totalSeikatsuKasan += seikatsuKasan;
-
-                // 月の配置時間
-                if (totalStaffHours.monthlyStaffHours) {
-                  totalSewaninMonthly += totalStaffHours.monthlyStaffHours.sewanin;
-                  totalSeikatsuMonthly += totalStaffHours.monthlyStaffHours.seikatsu;
-                  totalKasanMonthly += totalStaffHours.monthlyStaffHours.kasanTotal;
-
-                  // 加算時間の配分計算（月）
-                  const sewaninKasanMonthly = Math.ceil((totalStaffHours.monthlyStaffHours.kasanTotal * allocation) / 100);
-                  const seikatsuKasanMonthly = Math.ceil(totalStaffHours.monthlyStaffHours.kasanTotal - sewaninKasanMonthly);
-                  totalSewaninKasanMonthly += sewaninKasanMonthly;
-                  totalSeikatsuKasanMonthly += seikatsuKasanMonthly;
-
-                  weekdaysInMonth = totalStaffHours.monthlyStaffHours.weekdaysInMonth;
-                  totalMonthlyHours = totalStaffHours.monthlyStaffHours.totalMonthlyHours;
-                }
               });
 
-              const hasMonthlyData = totalSewaninMonthly > 0 || totalSeikatsuMonthly > 0;
+              const totalMonthlyStaffHours = sumDisplayMonthlyStaffHours(
+                Object.entries(calcResults).map(([ghCode, result]) => {
+                  const allocation = sewaninAllocations[ghCode] ?? 100;
+                  return toDisplayMonthlyStaffHours(result?.totalStaffHours.monthlyStaffHours, allocation);
+                })
+              );
+              const hasMonthlyData = !!totalMonthlyStaffHours;
 
               return (
                 <Paper elevation={2} sx={{ border: 2, borderColor: 'primary.main', overflow: 'hidden', mb: 3 }}>
@@ -1558,7 +1588,7 @@ function AppContent() {
                           月の配置時間
                         </Typography>
                         <Typography variant="caption" color="text.secondary" display="block" textAlign="center" sx={{ mb: 1 }}>
-                          平日 {weekdaysInMonth}日 × 8時間 = {Math.ceil(totalMonthlyHours)}時間
+                          平日 {totalMonthlyStaffHours!.weekdaysInMonth}日 × 8時間 = {Math.ceil(totalMonthlyStaffHours!.totalMonthlyHours)}時間
                         </Typography>
                         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1.5, textAlign: 'center' }}>
                           {/* 1行目: ラベル */}
@@ -1568,15 +1598,15 @@ function AppContent() {
 
                           {/* 2行目: 値 */}
                           <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                            {Math.ceil(totalSewaninMonthly + totalSewaninKasanMonthly)}
-                            ({Math.ceil(totalSewaninKasanMonthly)})h
+                            {Math.ceil(totalMonthlyStaffHours!.sewanin)}
+                            ({Math.ceil(totalMonthlyStaffHours!.sewaninKasan)})h
                           </Typography>
                           <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                            {Math.ceil(totalSeikatsuMonthly + totalSeikatsuKasanMonthly)}
-                            ({Math.ceil(totalSeikatsuKasanMonthly)})h
+                            {Math.ceil(totalMonthlyStaffHours!.seikatsu)}
+                            ({Math.ceil(totalMonthlyStaffHours!.seikatsuKasan)})h
                           </Typography>
                           <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                            {Math.ceil(totalKasanMonthly)}h
+                            {Math.ceil(totalMonthlyStaffHours!.kasanTotal)}h
                           </Typography>
                         </Box>
                       </Box>
@@ -1775,17 +1805,6 @@ function AppContent() {
                   total: 0
                 };
 
-                // 建物全体の月間配置時間を集約
-                let buildingMonthlyStaffHours: {
-                  weekdaysInMonth: number;
-                  totalMonthlyHours: number;
-                  sewanin: number;
-                  seikatsu: number;
-                  kasanTotal: number;
-                  sewaninKasan: number;
-                  seikatsuKasan: number;
-                } | undefined = undefined;
-
                 ghCodes.forEach(ghCode => {
                   const result = historicalResults[ghCode];
                   if (!result || !result.dataExists) return;
@@ -1805,26 +1824,6 @@ function AppContent() {
                       buildingAverage.byKubun[k] += result.average!.byKubun[k] || 0;
                     });
                     buildingAverage.total += result.average.total || 0;
-                  }
-
-                  // 月間配置時間の集約
-                  if (result.monthlyStaffHours) {
-                    if (!buildingMonthlyStaffHours) {
-                      buildingMonthlyStaffHours = {
-                        weekdaysInMonth: result.monthlyStaffHours.weekdaysInMonth,
-                        totalMonthlyHours: result.monthlyStaffHours.totalMonthlyHours,
-                        sewanin: 0,
-                        seikatsu: 0,
-                        kasanTotal: 0,
-                        sewaninKasan: 0,
-                        seikatsuKasan: 0
-                      };
-                    }
-                    buildingMonthlyStaffHours.sewanin += result.monthlyStaffHours.sewanin || 0;
-                    buildingMonthlyStaffHours.seikatsu += result.monthlyStaffHours.seikatsu || 0;
-                    buildingMonthlyStaffHours.kasanTotal += result.monthlyStaffHours.kasanTotal || 0;
-                    buildingMonthlyStaffHours.sewaninKasan += result.monthlyStaffHours.sewaninKasan || 0;
-                    buildingMonthlyStaffHours.seikatsuKasan += result.monthlyStaffHours.seikatsuKasan || 0;
                   }
 
                   const fac = ghMetaData?.facilities.find(f => f.id === ghCode);
@@ -1852,6 +1851,11 @@ function AppContent() {
                 });
 
                 const hasAdditional = allUnits.some(u => u.isAdditional);
+                const buildingMonthlyStaffHours = sumDisplayMonthlyStaffHours(
+                  ghCodes.map((ghCode) => historicalResults[ghCode]?.dataExists
+                    ? historicalResults[ghCode].monthlyStaffHours
+                    : undefined)
+                );
 
                 // 計算パターン情報を集約
                 let buildingCalculationPattern: string | null = null;
@@ -1899,7 +1903,9 @@ function AppContent() {
               let totalKasanTotal = 0;
               let totalSewaninKasan = 0;
               let totalSeikatsuKasan = 0;
-              let totalMonthlyStaffHours: typeof buildingMonthlyStaffHours = undefined;
+              const totalMonthlyStaffHours = sumDisplayMonthlyStaffHours(
+                Object.values(buildingSnapshots).map((snapshot) => snapshot.monthlyStaffHours)
+              );
 
               Object.values(buildingSnapshots).forEach(snapshot => {
                 totalSewaninTotal += snapshot.sewaninTotal;
@@ -1907,25 +1913,6 @@ function AppContent() {
                 totalKasanTotal += snapshot.kasanTotal;
                 totalSewaninKasan += snapshot.sewaninKasan;
                 totalSeikatsuKasan += snapshot.seikatsuKasan;
-
-                if (snapshot.monthlyStaffHours) {
-                  if (!totalMonthlyStaffHours) {
-                    totalMonthlyStaffHours = {
-                      weekdaysInMonth: snapshot.monthlyStaffHours.weekdaysInMonth,
-                      totalMonthlyHours: snapshot.monthlyStaffHours.totalMonthlyHours,
-                      sewanin: 0,
-                      seikatsu: 0,
-                      kasanTotal: 0,
-                      sewaninKasan: 0,
-                      seikatsuKasan: 0
-                    };
-                  }
-                  totalMonthlyStaffHours.sewanin += snapshot.monthlyStaffHours.sewanin;
-                  totalMonthlyStaffHours.seikatsu += snapshot.monthlyStaffHours.seikatsu;
-                  totalMonthlyStaffHours.kasanTotal += snapshot.monthlyStaffHours.kasanTotal;
-                  totalMonthlyStaffHours.sewaninKasan += snapshot.monthlyStaffHours.sewaninKasan;
-                  totalMonthlyStaffHours.seikatsuKasan += snapshot.monthlyStaffHours.seikatsuKasan;
-                }
               });
 
               return (
@@ -2361,7 +2348,9 @@ function AppContent() {
                   let totalKasan = 0;
                   let totalSewaninKasan = 0;
                   let totalSeikatsuKasan = 0;
-                  let totalMonthly: any = null;
+                  const totalMonthly = sumDisplayMonthlyStaffHours(
+                    Object.values(savedSnapshot).map((snapshot) => snapshot.monthlyStaffHours)
+                  );
 
                   Object.values(savedSnapshot).forEach(snapshot => {
                     totalSewanin += snapshot.sewaninTotal;
@@ -2369,25 +2358,6 @@ function AppContent() {
                     totalKasan += snapshot.kasanTotal;
                     totalSewaninKasan += snapshot.sewaninKasan || 0;
                     totalSeikatsuKasan += snapshot.seikatsuKasan || 0;
-
-                    if (snapshot.monthlyStaffHours) {
-                      if (!totalMonthly) {
-                        totalMonthly = {
-                          weekdaysInMonth: snapshot.monthlyStaffHours.weekdaysInMonth,
-                          totalMonthlyHours: snapshot.monthlyStaffHours.totalMonthlyHours,
-                          sewanin: 0,
-                          seikatsu: 0,
-                          kasanTotal: 0,
-                          sewaninKasan: 0,
-                          seikatsuKasan: 0
-                        };
-                      }
-                      totalMonthly.sewanin += snapshot.monthlyStaffHours.sewanin || 0;
-                      totalMonthly.seikatsu += snapshot.monthlyStaffHours.seikatsu || 0;
-                      totalMonthly.kasanTotal += snapshot.monthlyStaffHours.kasanTotal || 0;
-                      totalMonthly.sewaninKasan += snapshot.monthlyStaffHours.sewaninKasan || 0;
-                      totalMonthly.seikatsuKasan += snapshot.monthlyStaffHours.seikatsuKasan || 0;
-                    }
                   });
 
                   return (
@@ -2505,8 +2475,6 @@ function AppContent() {
                             calculationPattern?: string | null;
                           }> = [];
 
-                          let buildingMonthlyStaffHours: any = undefined;
-
                           ghCodes.forEach(ghCode => {
                             const snapshot = savedSnapshot[ghCode];
                             if (!snapshot) return;
@@ -2521,26 +2489,11 @@ function AppContent() {
                               allUnits.push(...snapshot.units);
                             }
 
-                            // 月間配置時間の集約
-                            if (snapshot.monthlyStaffHours) {
-                              if (!buildingMonthlyStaffHours) {
-                                buildingMonthlyStaffHours = {
-                                  weekdaysInMonth: snapshot.monthlyStaffHours.weekdaysInMonth,
-                                  totalMonthlyHours: snapshot.monthlyStaffHours.totalMonthlyHours,
-                                  sewanin: 0,
-                                  seikatsu: 0,
-                                  kasanTotal: 0,
-                                  sewaninKasan: 0,
-                                  seikatsuKasan: 0
-                                };
-                              }
-                              buildingMonthlyStaffHours.sewanin += snapshot.monthlyStaffHours.sewanin || 0;
-                              buildingMonthlyStaffHours.seikatsu += snapshot.monthlyStaffHours.seikatsu || 0;
-                              buildingMonthlyStaffHours.kasanTotal += snapshot.monthlyStaffHours.kasanTotal || 0;
-                              buildingMonthlyStaffHours.sewaninKasan += snapshot.monthlyStaffHours.sewaninKasan || 0;
-                              buildingMonthlyStaffHours.seikatsuKasan += snapshot.monthlyStaffHours.seikatsuKasan || 0;
-                            }
                           });
+
+                          const buildingMonthlyStaffHours = sumDisplayMonthlyStaffHours(
+                            ghCodes.map((ghCode) => savedSnapshot[ghCode]?.monthlyStaffHours)
+                          );
 
                           buildingSnapshots[baseCode] = {
                             ghName: facility.name,
