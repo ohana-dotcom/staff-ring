@@ -590,7 +590,7 @@ function fetchResidents(ghCode, referenceDate) {
       return [];
     }
 
-    var dataRange = sheet.getRange(DATA_START_ROW, 1, lastRow - DATA_START_ROW + 1, 25); // A列(1)からY列(25)
+    var dataRange = sheet.getRange(DATA_START_ROW, 1, lastRow - DATA_START_ROW + 1, 28); // A列(1)からAB列(28)
     var values = dataRange.getValues();
 
     // デバッグ：最初の数行のデータを確認
@@ -619,8 +619,8 @@ function fetchResidents(ghCode, referenceDate) {
       var residentName = row[8];    // I列: 利用者名
       var usageStart = row[9];      // J列: 入所日
       var exitDate = row[11];       // L列: 退所日
-      var kubun = row[23];          // X列: 障がい支援区分
-      var certPeriodStr = row[24];  // Y列: 障がい支援区分の認定有効期間
+      var kubun = row[26];          // AA列: 障がい支援区分
+      var certPeriodStr = row[27];  // AB列: 障がい支援区分の認定有効期間
 
       // 「退所者リスト」行の検出
       // I列またはC列に「退所者リスト」が含まれているかチェック
