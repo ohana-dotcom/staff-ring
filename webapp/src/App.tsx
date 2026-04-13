@@ -124,7 +124,7 @@ function sumDisplayMonthlyStaffHours(
     if (!total) {
       total = {
         weekdaysInMonth: monthlyStaffHours.weekdaysInMonth,
-        totalMonthlyHours: 0,
+        totalMonthlyHours: Math.ceil(monthlyStaffHours.totalMonthlyHours || 0),
         sewanin: 0,
         seikatsu: 0,
         kasanTotal: 0,
@@ -133,7 +133,6 @@ function sumDisplayMonthlyStaffHours(
       };
     }
 
-    total.totalMonthlyHours += Math.ceil(monthlyStaffHours.totalMonthlyHours || 0);
     total.sewanin += Math.ceil(monthlyStaffHours.sewanin || 0);
     total.seikatsu += Math.ceil(monthlyStaffHours.seikatsu || 0);
     total.kasanTotal += Math.ceil(monthlyStaffHours.kasanTotal || 0);
