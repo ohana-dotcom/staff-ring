@@ -608,6 +608,7 @@ function fetchResidents(ghCode, referenceDate) {
 
     var residents = [];
     var isInRetiredSection = false; // 退所者リストセクションにいるかどうか
+    var lastGhName = ''; // 直近の有効なC列(GH名)を継承するための保持用
 
     // 利用者マスタの各行を処理
     for (var i = 0; i < values.length; i++) {
@@ -621,6 +622,14 @@ function fetchResidents(ghCode, referenceDate) {
       var exitDate = row[11];       // L列: 退所日
       var kubun = row[26];          // AA列: 障がい支援区分
       var certPeriodStr = row[27];  // AB列: 障がい支援区分の認定有効期間
+
+      // C列(GH名)の継承：ブロック先頭行だけGH名が入っている書式に対応
+      // 値があれば最新ブロックとして記憶、空欄なら直近の値を引き継ぐ
+      if (ghName && String(ghName).trim() !== '') {
+        lastGhName = ghName;
+      } else {
+        ghName = lastGhName;
+      }
 
       // 「退所者リスト」行の検出
       // I列またはC列に「退所者リスト」が含まれているかチェック
