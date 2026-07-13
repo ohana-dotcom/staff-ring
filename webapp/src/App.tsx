@@ -36,6 +36,7 @@ import {
 import { FacilityTable } from './components/FacilityTable';
 import { StaffingResult } from './components/StaffingResult';
 import { SaveConfirmation } from './components/SaveConfirmation';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { useGhMeta } from './hooks/useGhMeta';
 import { apiClient } from './lib/api';
 import type { Average, CalcResponse, HistoricalResult, MonthlyStaffHours } from './types/api';
@@ -2603,7 +2604,9 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <AppContent />
+        <ErrorBoundary>
+          <AppContent />
+        </ErrorBoundary>
       </ThemeProvider>
     </QueryClientProvider>
   );
