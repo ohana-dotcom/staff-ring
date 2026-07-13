@@ -1295,7 +1295,11 @@ function AppContent() {
   const facilities = ghMetaData?.facilities || [];
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', bgcolor: 'background.default' }}>
+    <Box
+      className="notranslate"
+      translate="no"
+      sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', bgcolor: 'background.default' }}
+    >
       {/* ヘッダー */}
       <AppBar position="sticky" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider', borderRadius: 0 }}>
         <Toolbar>
