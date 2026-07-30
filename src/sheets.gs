@@ -1136,7 +1136,7 @@ function saveCalculationResults(params) {
     };
 
     // 見出し（B列）
-    sheet.getRange(43, 2).setValue('【参考】切り上げなしの計算値');
+    sheet.getRange(43, 2).setValue('【参考】平均(切上なし)・配置時間(全体合算・切上1回)');
 
     // 行44〜49: 区分別平均（素の値）
     var rawLabels = ['区分1以下', '区分2', '区分3', '区分4', '区分5', '区分6'];
@@ -1152,75 +1152,147 @@ function saveCalculationResults(params) {
     sheet.getRange(50, 2).setValue('合計平均（切上なし）');
     sheet.getRange(50, targetCol).setValue(round2(rawTotal));
 
-    // 週の素の配置時間: 常勤人数を切り上げずにそのまま×40
-    var rawSewaninWeek = rawTotal / 6 * 40;
-    var rawSeikatsuWeek = (
-      (results.average.byKubun['3'] || 0) / 9 +
-      (results.average.byKubun['4'] || 0) / 6 +
-      (results.average.byKubun['5'] || 0) / 4 +
-      (results.average.byKubun['6'] || 0) / 2.5
-    ) * 40;
-    var rawKasanWeek = rawTotal / 12 * 40;
+    // ===== 行51〜57: 全ユニット合算・切上げ1回の配置時間（各ユニットへ按分） =====
+    // 全ユニット（全テンプレート）の素の平均（行44〜50）を合算し、常勤人数の切り上げを
+    // 「合算後に1回だけ」行った配置時間を、各ユニットの利用者数比で按分して書き込む。
+    // → 全シートの行51〜57を合計すると「合算・切上1回」の総時間に一致する。
+    // 保存のたびに、データがある全ユニットのシートをまとめて最新の合算値で更新する。
+    try {
+      var ceil1 = function(v) { return Math.ceil(v * 10) / 10; };
 
-    // 加算配分は利用者が決めた配分比率（行22:23）を素の加算合計に適用する
-    var allocSewanin = results.allocation ? (results.allocation.sewanin || 0) : 0;
-    var allocSeikatsu = results.allocation ? (results.allocation.seikatsu || 0) : 0;
-    var allocSum = allocSewanin + allocSeikatsu;
-    var sewaninRatio = allocSum > 0 ? allocSewanin / allocSum : 0.5;
+      // 1) 全ユニットの素の平均を収集（保存中のユニットはメモリ上の最新値を使用）
+      var allProps = PropertiesService.getScriptProperties().getProperties();
+      var currentPropKey = 'TEMPLATE_SPREADSHEET_' + ghId.toUpperCase().replace(/-/g, '_');
+      var unitList = [];
 
-    var rawKasanWeekSewanin = rawKasanWeek * sewaninRatio;
-    var rawKasanWeekSeikatsu = rawKasanWeek - rawKasanWeekSewanin;
+      for (var propKey in allProps) {
+        if (propKey.indexOf('TEMPLATE_SPREADSHEET_') !== 0) continue;
 
-    // 行51: 世話人（週・切上なし）「XX.XX(YY.YY)」形式
-    var rawSewaninText = round2(rawSewaninWeek + rawKasanWeekSewanin) + '(' + round2(rawKasanWeekSewanin) + ')';
-    sheet.getRange(51, 2).setValue('世話人 週（切上なし）');
-    sheet.getRange(51, targetCol).setValue(rawSewaninText);
+        var unitInfo = {
+          isCurrent: (propKey === currentPropKey),
+          sheet: null,
+          total: 0,
+          byKubun: { '3': 0, '4': 0, '5': 0, '6': 0 },
+          allocRatio: 0.5
+        };
 
-    // 行52: 生活支援員（週・切上なし）「XX.XX(YY.YY)」形式
-    var rawSeikatsuText = round2(rawSeikatsuWeek + rawKasanWeekSeikatsu) + '(' + round2(rawKasanWeekSeikatsu) + ')';
-    sheet.getRange(52, 2).setValue('生活支援員 週（切上なし）');
-    sheet.getRange(52, targetCol).setValue(rawSeikatsuText);
+        if (unitInfo.isCurrent) {
+          // 保存中のユニット: 最新値を使用
+          unitInfo.sheet = sheet;
+          unitInfo.total = results.average.total || 0;
+          unitInfo.byKubun['3'] = results.average.byKubun['3'] || 0;
+          unitInfo.byKubun['4'] = results.average.byKubun['4'] || 0;
+          unitInfo.byKubun['5'] = results.average.byKubun['5'] || 0;
+          unitInfo.byKubun['6'] = results.average.byKubun['6'] || 0;
+          var curSew = results.allocation ? (results.allocation.sewanin || 0) : 0;
+          var curSei = results.allocation ? (results.allocation.seikatsu || 0) : 0;
+          unitInfo.allocRatio = (curSew + curSei) > 0 ? curSew / (curSew + curSei) : 0.5;
+        } else {
+          // 他ユニット: 保存済みの素の平均（行44〜50）を読む。未保存ならスキップ
+          try {
+            var otherSs = SpreadsheetApp.openById(allProps[propKey]);
+            var otherSheet = otherSs.getSheetByName(sheetName);
+            if (!otherSheet) continue;
 
-    // 行53: 加算時間合計（週・切上なし）
-    sheet.getRange(53, 2).setValue('加算時間 週（切上なし）');
-    sheet.getRange(53, targetCol).setValue(round2(rawKasanWeek));
+            var refVals = otherSheet.getRange(44, targetCol, 7, 1).getValues();
+            var otherTotal = Number(refVals[6][0]);
+            if (!otherTotal || isNaN(otherTotal)) continue; // この月の保存データなし
 
-    // 行54〜57: 月の配置時間（切上なし）
-    if (results.monthlyStaffHours) {
-      var rawWeekdays = results.monthlyStaffHours.weekdaysInMonth || 0;
+            unitInfo.sheet = otherSheet;
+            unitInfo.total = otherTotal;
+            unitInfo.byKubun['3'] = Number(refVals[2][0]) || 0;
+            unitInfo.byKubun['4'] = Number(refVals[3][0]) || 0;
+            unitInfo.byKubun['5'] = Number(refVals[4][0]) || 0;
+            unitInfo.byKubun['6'] = Number(refVals[5][0]) || 0;
 
-      // 行54: 平日日数×8時間（もともと整数のため丸め不要）
-      sheet.getRange(54, 2).setValue('総月間時間（切上なし）');
-      sheet.getRange(54, targetCol).setValue(rawWeekdays * 8);
+            // 加算配分の比率は各ユニットの保存値（行22:23）を使う
+            var allocVals = otherSheet.getRange(22, targetCol, 2, 1).getValues();
+            var oSew = Number(allocVals[0][0]) || 0;
+            var oSei = Number(allocVals[1][0]) || 0;
+            unitInfo.allocRatio = (oSew + oSei) > 0 ? oSew / (oSew + oSei) : 0.5;
+          } catch (eOpen) {
+            Logger.log('Aggregate: skip unit ' + propKey + ' (' + eOpen.message + ')');
+            continue;
+          }
+        }
 
-      var rawSewaninMonth = rawTotal / 6 * rawWeekdays * 8;
-      var rawSeikatsuMonth = (
-        (results.average.byKubun['3'] || 0) / 9 +
-        (results.average.byKubun['4'] || 0) / 6 +
-        (results.average.byKubun['5'] || 0) / 4 +
-        (results.average.byKubun['6'] || 0) / 2.5
-      ) * rawWeekdays * 8;
-      var rawKasanMonth = rawTotal / 12 * rawWeekdays * 8;
+        unitList.push(unitInfo);
+      }
 
-      var rawKasanMonthSewanin = rawKasanMonth * sewaninRatio;
-      var rawKasanMonthSeikatsu = rawKasanMonth - rawKasanMonthSewanin;
+      // 2) 合算して常勤人数を計算し、切り上げは1回だけ
+      var aggTotal = 0;
+      var aggSeikatsuRawFTE = 0;
+      for (var u = 0; u < unitList.length; u++) {
+        aggTotal += unitList[u].total;
+        unitList[u].seikatsuRawFTE =
+          unitList[u].byKubun['3'] / 9 +
+          unitList[u].byKubun['4'] / 6 +
+          unitList[u].byKubun['5'] / 4 +
+          unitList[u].byKubun['6'] / 2.5;
+        aggSeikatsuRawFTE += unitList[u].seikatsuRawFTE;
+      }
 
-      // 行55: 世話人（月・切上なし）「XX.XX(YY.YY)」形式
-      var rawSewaninMonthText = round2(rawSewaninMonth + rawKasanMonthSewanin) + '(' + round2(rawKasanMonthSewanin) + ')';
-      sheet.getRange(55, 2).setValue('世話人 月（切上なし）');
-      sheet.getRange(55, targetCol).setValue(rawSewaninMonthText);
+      var aggSewaninFTE = ceil1(aggTotal / 6);        // 例: 18.73/6=3.13 → 3.2人
+      var aggSeikatsuFTE = ceil1(aggSeikatsuRawFTE);  // 例: 1.96 → 2.0人
+      var aggKasanFTE = ceil1(aggTotal / 12);         // 例: 18.73/12=1.57 → 1.6人
 
-      // 行56: 生活支援員（月・切上なし）「XX.XX(YY.YY)」形式
-      var rawSeikatsuMonthText = round2(rawSeikatsuMonth + rawKasanMonthSeikatsu) + '(' + round2(rawKasanMonthSeikatsu) + ')';
-      sheet.getRange(56, 2).setValue('生活支援員 月（切上なし）');
-      sheet.getRange(56, targetCol).setValue(rawSeikatsuMonthText);
+      Logger.log('Aggregate (' + unitList.length + ' units): total=' + aggTotal +
+        ', FTE sewanin=' + aggSewaninFTE + ', seikatsu=' + aggSeikatsuFTE + ', kasan=' + aggKasanFTE +
+        ', weekly total=' + ((aggSewaninFTE + aggSeikatsuFTE + aggKasanFTE) * 40) + 'h');
 
-      // 行57: 加算時間合計（月・切上なし）
-      sheet.getRange(57, 2).setValue('加算時間 月（切上なし）');
-      sheet.getRange(57, targetCol).setValue(round2(rawKasanMonth));
+      // 3) 各ユニットの利用者数比で按分し、全ユニットのシートに書き込む
+      var monthlyFactor = results.monthlyStaffHours ? (results.monthlyStaffHours.weekdaysInMonth || 0) * 8 : 0;
+
+      for (var w = 0; w < unitList.length; w++) {
+        var unit = unitList[w];
+        var shareTotal = aggTotal > 0 ? unit.total / aggTotal : 0;
+        var shareSeikatsu = aggSeikatsuRawFTE > 0 ? unit.seikatsuRawFTE / aggSeikatsuRawFTE : 0;
+
+        // 週: 合算FTE×40 を按分
+        var aggSewaninWeek = aggSewaninFTE * 40 * shareTotal;
+        var aggSeikatsuWeek = aggSeikatsuFTE * 40 * shareSeikatsu;
+        var aggKasanWeek = aggKasanFTE * 40 * shareTotal;
+        var aggKasanWeekSew = aggKasanWeek * unit.allocRatio;
+        var aggKasanWeekSei = aggKasanWeek - aggKasanWeekSew;
+
+        unit.sheet.getRange(51, 2).setValue('世話人 週（全体合算・切上1回）');
+        unit.sheet.getRange(51, targetCol).setValue(round2(aggSewaninWeek + aggKasanWeekSew) + '(' + round2(aggKasanWeekSew) + ')');
+
+        unit.sheet.getRange(52, 2).setValue('生活支援員 週（全体合算・切上1回）');
+        unit.sheet.getRange(52, targetCol).setValue(round2(aggSeikatsuWeek + aggKasanWeekSei) + '(' + round2(aggKasanWeekSei) + ')');
+
+        unit.sheet.getRange(53, 2).setValue('加算時間 週（全体合算・切上1回）');
+        unit.sheet.getRange(53, targetCol).setValue(round2(aggKasanWeek));
+
+        // 月: 合算FTE×平日日数×8 を按分（同一対象月のため平日日数は共通）
+        if (monthlyFactor > 0) {
+          var aggSewaninMonth = aggSewaninFTE * monthlyFactor * shareTotal;
+          var aggSeikatsuMonth = aggSeikatsuFTE * monthlyFactor * shareSeikatsu;
+          var aggKasanMonth = aggKasanFTE * monthlyFactor * shareTotal;
+          var aggKasanMonthSew = aggKasanMonth * unit.allocRatio;
+          var aggKasanMonthSei = aggKasanMonth - aggKasanMonthSew;
+
+          unit.sheet.getRange(54, 2).setValue('総月間時間');
+          unit.sheet.getRange(54, targetCol).setValue(monthlyFactor);
+
+          unit.sheet.getRange(55, 2).setValue('世話人 月（全体合算・切上1回）');
+          unit.sheet.getRange(55, targetCol).setValue(round2(aggSewaninMonth + aggKasanMonthSew) + '(' + round2(aggKasanMonthSew) + ')');
+
+          unit.sheet.getRange(56, 2).setValue('生活支援員 月（全体合算・切上1回）');
+          unit.sheet.getRange(56, targetCol).setValue(round2(aggSeikatsuMonth + aggKasanMonthSei) + '(' + round2(aggKasanMonthSei) + ')');
+
+          unit.sheet.getRange(57, 2).setValue('加算時間 月（全体合算・切上1回）');
+          unit.sheet.getRange(57, targetCol).setValue(round2(aggKasanMonth));
+        }
+      }
+
+      Logger.log('Saved aggregated (single round-up) reference values to rows 51-57 of ' + unitList.length + ' unit sheets');
+    } catch (eAgg) {
+      // 参考値の書き込み失敗で保存全体を失敗させない
+      Logger.log('Warning: failed to write aggregated reference rows 51-57: ' + eAgg.message);
     }
 
-    Logger.log('Saved raw (non-rounded) reference values to rows 43-57');
+    Logger.log('Saved reference values to rows 43-57');
 
     return {
       success: true,
