@@ -1126,6 +1126,102 @@ function saveCalculationResults(params) {
       Logger.log('Saved calculation pattern: ' + patternNumber + ' to cell (42, ' + targetCol + ')');
     }
 
+    // ===== 行43〜57: 【参考】切り上げなしの計算値 =====
+    // 行28〜42（切り上げあり・従来どおり）はそのまま残し、比較用に素の値を下に併記する。
+    // staffHours は切り上げ済みのため使わず、素の平均（results.average）から再計算する。
+    // 各計算式は線形（割り算・掛け算のみ）なので、複数ユニット合算後の平均から直接計算しても
+    // ユニットごとに素の値を計算して合算した結果と一致する。
+    var round2 = function(v) {
+      return Math.round(v * 100) / 100; // 表示用: 小数第2位まで（四捨五入。切り上げはしない）
+    };
+
+    // 見出し（B列）
+    sheet.getRange(43, 2).setValue('【参考】切り上げなしの計算値');
+
+    // 行44〜49: 区分別平均（素の値）
+    var rawLabels = ['区分1以下', '区分2', '区分3', '区分4', '区分5', '区分6'];
+    for (var i = 0; i < kubunOrder.length; i++) {
+      var rawKubun = kubunOrder[i];
+      var rawAvg = results.average.byKubun[rawKubun] || 0;
+      sheet.getRange(44 + i, 2).setValue(rawLabels[i] + '（切上なし）');
+      sheet.getRange(44 + i, targetCol).setValue(round2(rawAvg));
+    }
+
+    // 行50: 合計平均（素の値）
+    var rawTotal = results.average.total || 0;
+    sheet.getRange(50, 2).setValue('合計平均（切上なし）');
+    sheet.getRange(50, targetCol).setValue(round2(rawTotal));
+
+    // 週の素の配置時間: 常勤人数を切り上げずにそのまま×40
+    var rawSewaninWeek = rawTotal / 6 * 40;
+    var rawSeikatsuWeek = (
+      (results.average.byKubun['3'] || 0) / 9 +
+      (results.average.byKubun['4'] || 0) / 6 +
+      (results.average.byKubun['5'] || 0) / 4 +
+      (results.average.byKubun['6'] || 0) / 2.5
+    ) * 40;
+    var rawKasanWeek = rawTotal / 12 * 40;
+
+    // 加算配分は利用者が決めた配分比率（行22:23）を素の加算合計に適用する
+    var allocSewanin = results.allocation ? (results.allocation.sewanin || 0) : 0;
+    var allocSeikatsu = results.allocation ? (results.allocation.seikatsu || 0) : 0;
+    var allocSum = allocSewanin + allocSeikatsu;
+    var sewaninRatio = allocSum > 0 ? allocSewanin / allocSum : 0.5;
+
+    var rawKasanWeekSewanin = rawKasanWeek * sewaninRatio;
+    var rawKasanWeekSeikatsu = rawKasanWeek - rawKasanWeekSewanin;
+
+    // 行51: 世話人（週・切上なし）「XX.XX(YY.YY)」形式
+    var rawSewaninText = round2(rawSewaninWeek + rawKasanWeekSewanin) + '(' + round2(rawKasanWeekSewanin) + ')';
+    sheet.getRange(51, 2).setValue('世話人 週（切上なし）');
+    sheet.getRange(51, targetCol).setValue(rawSewaninText);
+
+    // 行52: 生活支援員（週・切上なし）「XX.XX(YY.YY)」形式
+    var rawSeikatsuText = round2(rawSeikatsuWeek + rawKasanWeekSeikatsu) + '(' + round2(rawKasanWeekSeikatsu) + ')';
+    sheet.getRange(52, 2).setValue('生活支援員 週（切上なし）');
+    sheet.getRange(52, targetCol).setValue(rawSeikatsuText);
+
+    // 行53: 加算時間合計（週・切上なし）
+    sheet.getRange(53, 2).setValue('加算時間 週（切上なし）');
+    sheet.getRange(53, targetCol).setValue(round2(rawKasanWeek));
+
+    // 行54〜57: 月の配置時間（切上なし）
+    if (results.monthlyStaffHours) {
+      var rawWeekdays = results.monthlyStaffHours.weekdaysInMonth || 0;
+
+      // 行54: 平日日数×8時間（もともと整数のため丸め不要）
+      sheet.getRange(54, 2).setValue('総月間時間（切上なし）');
+      sheet.getRange(54, targetCol).setValue(rawWeekdays * 8);
+
+      var rawSewaninMonth = rawTotal / 6 * rawWeekdays * 8;
+      var rawSeikatsuMonth = (
+        (results.average.byKubun['3'] || 0) / 9 +
+        (results.average.byKubun['4'] || 0) / 6 +
+        (results.average.byKubun['5'] || 0) / 4 +
+        (results.average.byKubun['6'] || 0) / 2.5
+      ) * rawWeekdays * 8;
+      var rawKasanMonth = rawTotal / 12 * rawWeekdays * 8;
+
+      var rawKasanMonthSewanin = rawKasanMonth * sewaninRatio;
+      var rawKasanMonthSeikatsu = rawKasanMonth - rawKasanMonthSewanin;
+
+      // 行55: 世話人（月・切上なし）「XX.XX(YY.YY)」形式
+      var rawSewaninMonthText = round2(rawSewaninMonth + rawKasanMonthSewanin) + '(' + round2(rawKasanMonthSewanin) + ')';
+      sheet.getRange(55, 2).setValue('世話人 月（切上なし）');
+      sheet.getRange(55, targetCol).setValue(rawSewaninMonthText);
+
+      // 行56: 生活支援員（月・切上なし）「XX.XX(YY.YY)」形式
+      var rawSeikatsuMonthText = round2(rawSeikatsuMonth + rawKasanMonthSeikatsu) + '(' + round2(rawKasanMonthSeikatsu) + ')';
+      sheet.getRange(56, 2).setValue('生活支援員 月（切上なし）');
+      sheet.getRange(56, targetCol).setValue(rawSeikatsuMonthText);
+
+      // 行57: 加算時間合計（月・切上なし）
+      sheet.getRange(57, 2).setValue('加算時間 月（切上なし）');
+      sheet.getRange(57, targetCol).setValue(round2(rawKasanMonth));
+    }
+
+    Logger.log('Saved raw (non-rounded) reference values to rows 43-57');
+
     return {
       success: true,
       spreadsheetId: spreadsheetId,

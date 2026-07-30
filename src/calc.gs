@@ -95,12 +95,14 @@ function computeAverage(patternContext) {
     if (pattern === 1) {
       var capacity = patternContext.capacity || 0;
       var adjustedCapacity = capacity * 0.9;
+      // 合計平均（世話人・加算の計算根拠）は 定員 × 0.9
       result.total = Math.round(adjustedCapacity * 100) / 100;
 
-      // 仕様: 区分3に定員×0.9を設定（区分3の利用者として計算）
-      result.byKubun['3'] = adjustedCapacity;
+      // 仕様: 区分3に定員を設定（生活支援員の計算根拠。例：定員5名なら5として計算）
+      // ※ 合計平均（total）は 定員×0.9 だが、区分3は定員そのままを使う
+      result.byKubun['3'] = capacity;
 
-      Logger.log('Pattern 1: capacity=' + capacity + ', average=' + result.total + ', kubun3=' + adjustedCapacity);
+      Logger.log('Pattern 1: capacity=' + capacity + ', average=' + result.total + ', kubun3=' + capacity);
       return result;
     }
 
