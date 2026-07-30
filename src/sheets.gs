@@ -1160,6 +1160,14 @@ function saveCalculationResults(params) {
     try {
       var ceil1 = function(v) { return Math.ceil(v * 10) / 10; };
 
+      // 加算配分の比率は施設全体で1つの設定（画面のスライダー値）。
+      // 保存時に渡された配分から比率を求め、全ユニットに同じ比率を適用する。
+      // 例: 世話人100% → 加算は全額世話人へ（生活支援員には配分しない）
+      var setSew = results.allocation ? (results.allocation.sewanin || 0) : 0;
+      var setSei = results.allocation ? (results.allocation.seikatsu || 0) : 0;
+      var facilitySewaninRatio = (setSew + setSei) > 0 ? setSew / (setSew + setSei) : 0.5;
+      Logger.log('Aggregate: kasan allocation ratio (sewanin) = ' + facilitySewaninRatio);
+
       // 1) 全ユニットの素の平均を収集（保存中のユニットはメモリ上の最新値を使用）
       var allProps = PropertiesService.getScriptProperties().getProperties();
       var currentPropKey = 'TEMPLATE_SPREADSHEET_' + ghId.toUpperCase().replace(/-/g, '_');
@@ -1173,7 +1181,7 @@ function saveCalculationResults(params) {
           sheet: null,
           total: 0,
           byKubun: { '3': 0, '4': 0, '5': 0, '6': 0 },
-          allocRatio: 0.5
+          allocRatio: facilitySewaninRatio
         };
 
         if (unitInfo.isCurrent) {
@@ -1184,9 +1192,6 @@ function saveCalculationResults(params) {
           unitInfo.byKubun['4'] = results.average.byKubun['4'] || 0;
           unitInfo.byKubun['5'] = results.average.byKubun['5'] || 0;
           unitInfo.byKubun['6'] = results.average.byKubun['6'] || 0;
-          var curSew = results.allocation ? (results.allocation.sewanin || 0) : 0;
-          var curSei = results.allocation ? (results.allocation.seikatsu || 0) : 0;
-          unitInfo.allocRatio = (curSew + curSei) > 0 ? curSew / (curSew + curSei) : 0.5;
         } else {
           // 他ユニット: 保存済みの素の平均（行44〜50）を読む。未保存ならスキップ
           try {
@@ -1205,11 +1210,7 @@ function saveCalculationResults(params) {
             unitInfo.byKubun['5'] = Number(refVals[4][0]) || 0;
             unitInfo.byKubun['6'] = Number(refVals[5][0]) || 0;
 
-            // 加算配分の比率は各ユニットの保存値（行22:23）を使う
-            var allocVals = otherSheet.getRange(22, targetCol, 2, 1).getValues();
-            var oSew = Number(allocVals[0][0]) || 0;
-            var oSei = Number(allocVals[1][0]) || 0;
-            unitInfo.allocRatio = (oSew + oSei) > 0 ? oSew / (oSew + oSei) : 0.5;
+            // 加算配分の比率は施設共通の設定（保存時に渡された配分）を全ユニットに適用する
           } catch (eOpen) {
             Logger.log('Aggregate: skip unit ' + propKey + ' (' + eOpen.message + ')');
             continue;
