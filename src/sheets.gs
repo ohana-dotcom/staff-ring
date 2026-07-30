@@ -1241,7 +1241,11 @@ function saveCalculationResults(params) {
         ', weekly total=' + ((aggSewaninFTE + aggSeikatsuFTE + aggKasanFTE) * 40) + 'h');
 
       // 3) 各ユニットの利用者数比で按分し、全ユニットのシートに書き込む
-      var monthlyFactor = results.monthlyStaffHours ? (results.monthlyStaffHours.weekdaysInMonth || 0) * 8 : 0;
+      // 月の値は「週40hペース × 月の日数/7」で書く。
+      // シフト作成ツールが月の値を「×7÷月の日数」で週換算するため、この形式にすると
+      // 週換算後がちょうど FTE×40（例: 272h/週）に一致する。
+      var daysInMonth = new Date(targetYear, targetMonth, 0).getDate();
+      var monthlyFactor = 40 * daysInMonth / 7;
 
       for (var w = 0; w < unitList.length; w++) {
         var unit = unitList[w];
@@ -1273,7 +1277,9 @@ function saveCalculationResults(params) {
           var aggKasanMonthSei = aggKasanMonth - aggKasanMonthSew;
 
           unit.sheet.getRange(54, 2).setValue('総月間時間');
-          unit.sheet.getRange(54, targetCol).setValue(monthlyFactor);
+          unit.sheet.getRange(54, targetCol).setValue(
+            results.monthlyStaffHours ? (results.monthlyStaffHours.weekdaysInMonth || 0) * 8 : 0
+          );
 
           unit.sheet.getRange(55, 2).setValue('世話人 月（全体合算・切上1回）');
           unit.sheet.getRange(55, targetCol).setValue(round2(aggSewaninMonth + aggKasanMonthSew) + '(' + round2(aggKasanMonthSew) + ')');
